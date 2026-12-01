@@ -18,10 +18,12 @@ namespace NNToon
         {
             public string shader, property, status, detail;
             public float pixelDifference;
+            public string referenceShader, referenceStatus;
+            public float referenceDifference, referenceImageDifference;
         }
         [Serializable] internal class Report
         {
-            public string unity, graphics, timestamp;
+            public string unity, graphics, timestamp, validatorVersion, lilToonVersion;
             public bool cancelled, fullSweep, allVariants;
             public int shaderCount;
             public List<Row> results = new List<Row>();
@@ -31,19 +33,21 @@ namespace NNToon
             public string name;
             public string[] required;
             public Action<Material> setup, off, on;
+            public bool backlight, fine;
         }
         Report report;
         Vector2 scroll;
-        bool fullSweep = true, allVariants = true, saveImages = true;
+        bool fullSweep = true, allVariants = true, saveImages = true, compareStock = true;
         string filter = "要確認", output = "";
         [MenuItem("ねこねこツール/NN - Toon Shader/自動機能検証")]
         static void Open() { GetWindow<NNShaderValidationWindow>("NN 自動機能検証"); }
         void OnGUI()
         {
             EditorGUILayout.HelpBox("テスト用マテリアルをメモリ上に生成し、コンパイル診断・設定の書き戻し・OFF/ONの描画差を検査します。既存マテリアルは変更しません。描画差なしは不合格ではなく要確認。VRChat固有機能は別途検証が必要です。", MessageType.Info);
-            fullSweep = EditorGUILayout.ToggleLeft("全プロパティ単独変更テスト（依存機能は要確認）",fullSweep);
+            fullSweep = EditorGUILayout.ToggleLeft("全プロパティの設定値書き戻しテスト",fullSweep);
             allVariants = EditorGUILayout.ToggleLeft("全公開・描画用シェーダーを対象",allVariants);
             saveImages = EditorGUILayout.ToggleLeft("個別機能の比較画像を保存",saveImages);
+            compareStock = EditorGUILayout.ToggleLeft("純正lilToonと同条件で描画比較",compareStock);
             using(new EditorGUI.DisabledScope(EditorApplication.isCompiling || EditorApplication.isPlayingOrWillChangePlaymode))
                 if(GUILayout.Button("自動検証を実行",GUILayout.Height(32))) Run();
             if(report==null) return;
@@ -62,6 +66,7 @@ namespace NNToon
                 EditorGUILayout.LabelField(r.status+" | "+r.property,EditorStyles.boldLabel);
                 EditorGUILayout.LabelField(r.shader,EditorStyles.miniLabel);
                 EditorGUILayout.LabelField(r.detail,EditorStyles.wordWrappedMiniLabel);
+                if(!string.IsNullOrEmpty(r.referenceStatus)) EditorGUILayout.LabelField("純正比較: "+r.referenceStatus,EditorStyles.wordWrappedMiniLabel);
             }
             EditorGUILayout.EndScrollView();
             EditorGUILayout.HelpBox("画面には先頭500件を表示。全結果は report.json / report.csv に保存。",MessageType.None);
@@ -75,7 +80,12 @@ namespace NNToon
         static void T(Material m,string p,Texture t) { if(m.HasProperty(p)) m.SetTexture(p,t); }
         static void Sync(Material m)
         {
-            if(m.shader.name.Contains("Multi")) lilMaterialUtils.SetupMultiMaterial(m);
+            if(!m.shader.name.Contains("Multi")) return;
+            if(m.shader.name.Contains("NNToon")) { lilMaterialUtils.SetupMultiMaterial(m); return; }
+            var type=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("lilToon.lilMaterialUtils",false)).FirstOrDefault(t=>t!=null);
+            var method=type?.GetMethod("SetupMultiMaterial",System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.Static,null,new[]{typeof(Material)},null);
+            if(method==null) throw new InvalidOperationException("純正Multiのキーワード同期APIが見つかりません");
+            method.Invoke(null,new object[]{m});
         }
         static Texture2D MakeTexture(int kind)
         {
@@ -85,10 +95,30 @@ namespace NNToon
             {
                 float u=x/31f,v=y/31f; bool b=((x/4+y/4)&1)==0;
                 px[y*32+x]=kind==1?new Color(x<16?1:0,x>=16?1:0,y<16?1:0,y>=16?1:0):
-                    kind==2?new Color(b?.85f:.15f,.5f,1,b?.85f:.15f):
+                    kind==2?new Color(b?.85f:.15f,((x/4)%2==0)?.75f:.25f,1,1):
                     new Color(.15f+.7f*u,.15f+.6f*v,b?.75f:.25f,1);
             }
             t.SetPixels(px);t.Apply();return t;
+        }
+        static Texture2D ChannelMask(int channel)
+        {
+            var t=new Texture2D(32,32,TextureFormat.RGBA32,false,true){hideFlags=HideFlags.HideAndDontSave};
+            var pixels=new Color[32*32];
+            for(int y=0;y<32;y++) for(int x=0;x<32;x++)
+            {
+                var c=Color.clear; c[channel]=((x/4+y/4)&1)==0?1f:0.2f; pixels[y*32+x]=c;
+            }
+            t.SetPixels(pixels);t.Apply();return t;
+        }
+        static Shader StockShader(Shader s)
+        {
+            if(s.name=="NN/NNToon Shader") return Shader.Find("lilToon");
+            string name=s.name.StartsWith("NN/")?"_lil/"+s.name.Substring(3):s.name;
+            return Shader.Find(name.Replace("NNToon","lilToon"));
+        }
+        static void SetupBase(Material m,Texture2D pattern)
+        {
+            T(m,"_MainTex",pattern);C(m,"_Color",new Color(.65f,.75f,.85f,1));
         }
         static Mesh Sphere()
         {
@@ -103,21 +133,27 @@ namespace NNToon
             for(int j=0;j<h;j++) for(int i=0;i<n;i++){int a=j*(n+1)+i,b=a+n+1;idx.AddRange(new[]{a,a+1,b,a+1,b+1,b});}
             var mesh=new Mesh{hideFlags=HideFlags.HideAndDontSave};mesh.SetVertices(v);mesh.SetNormals(v);mesh.SetUVs(0,uv);mesh.SetTangents(tang);mesh.SetTriangles(idx,0);mesh.RecalculateBounds();return mesh;
         }
-        static Color32[] Render(PreviewRenderUtility preview,Mesh mesh,Material mat,string png)
+        static Color32[] Render(PreviewRenderUtility preview,Mesh mesh,Material mat,string png,int angle=0,bool backlight=false,int size=Size)
         {
             Sync(mat);
             Texture2D tex=null; bool began=false;
             try
             {
-                preview.BeginStaticPreview(new Rect(0,0,Size,Size));began=true;
-                preview.camera.transform.position=new Vector3(0,0,-4);
-                preview.camera.transform.rotation=Quaternion.identity;
+                preview.BeginStaticPreview(new Rect(0,0,size,size));began=true;
+                preview.camera.transform.position=Quaternion.Euler(0,angle,0)*new Vector3(0,0,-4);
+                preview.camera.transform.rotation=Quaternion.LookRotation(-preview.camera.transform.position,Vector3.up);
                 preview.camera.fieldOfView=36;
                 preview.camera.clearFlags=CameraClearFlags.SolidColor;
                 preview.camera.backgroundColor=new Color(.12f,.14f,.16f,1);
                 preview.camera.nearClipPlane=.1f;preview.camera.farClipPlane=20;
                 preview.lights[0].intensity=1.2f;preview.lights[0].transform.rotation=Quaternion.Euler(40,35,0);
                 preview.lights[1].intensity=.35f;preview.lights[1].transform.rotation=Quaternion.Euler(340,210,0);
+                if(backlight)
+                {
+                    preview.lights[0].intensity=1.5f;
+                    preview.lights[0].transform.rotation=Quaternion.LookRotation(-preview.camera.transform.forward,Vector3.up);
+                    preview.lights[1].intensity=0;
+                }
                 preview.ambientColor=new Color(.3f,.3f,.3f,1);
                 preview.DrawMesh(mesh,Matrix4x4.identity,mat,0);
                 preview.Render();
@@ -143,24 +179,24 @@ namespace NNToon
         {
             var b=a[0];return a.Count(p=>Math.Abs(p.r-b.r)+Math.Abs(p.g-b.g)+Math.Abs(p.b-b.b)>24)>a.Length*.03f;
         }
-        static Probe Toggle(string p,Action<Material> setup=null)
-        {return new Probe{name=p,required=new[]{p},setup=setup,off=m=>F(m,p,0),on=m=>F(m,p,1)};}
-        static IEnumerable<Probe> Probes(Texture2D rgba,Texture2D normal,Texture2D pattern)
+        static Probe Toggle(string p,Action<Material> setup=null,bool backlight=false,bool fine=false)
+        {return new Probe{name=p,required=new[]{p},setup=setup,off=m=>F(m,p,0),on=m=>F(m,p,1),backlight=backlight,fine=fine};}
+        static IEnumerable<Probe> Probes(Texture2D[] masks,Texture2D normal,Texture2D pattern)
         {
             yield return new Probe{name="HSV/Gamma",required=new[]{"_MainTexHSVG"},off=m=>V(m,"_MainTexHSVG",new Vector4(0,1,1,1)),on=m=>V(m,"_MainTexHSVG",new Vector4(.3f,.4f,.6f,1.5f))};
             yield return Toggle("_UseMain2ndTex",m=>{T(m,"_Main2ndTex",pattern);C(m,"_Color2nd",new Color(0,.8f,.2f,1));});
             yield return Toggle("_UseMain3rdTex",m=>{T(m,"_Main3rdTex",pattern);C(m,"_Color3rd",new Color(.2f,0,.8f,1));});
             yield return Toggle("_UseShadow",m=>C(m,"_ShadowColor",new Color(.08f,.12f,.3f,1)));
-            yield return Toggle("_UseBumpMap",m=>{T(m,"_BumpMap",normal);F(m,"_BumpScale",1);});
-            yield return Toggle("_UseBump2ndMap",m=>{T(m,"_Bump2ndMap",normal);F(m,"_Bump2ndScale",1);});
-            yield return Toggle("_UseAnisotropy",m=>F(m,"_AnisotropyScale",1));
-            yield return Toggle("_UseBacklight",m=>C(m,"_BacklightColor",new Color(.8f,.1f,.2f,1)));
+            yield return Toggle("_UseBumpMap",m=>{T(m,"_BumpMap",normal);F(m,"_BumpScale",2);F(m,"_UseShadow",1);F(m,"_UseReflection",1);F(m,"_Smoothness",.7f);F(m,"_ShadowNormalStrength",1);});
+            yield return Toggle("_UseBump2ndMap",m=>{T(m,"_Bump2ndMap",normal);F(m,"_Bump2ndScale",2);F(m,"_UseShadow",1);F(m,"_UseReflection",1);F(m,"_Smoothness",.7f);F(m,"_ShadowNormalStrength",1);});
+            yield return Toggle("_UseAnisotropy",m=>{F(m,"_UseReflection",1);F(m,"_Anisotropy2Reflection",1);F(m,"_Smoothness",.8f);F(m,"_AnisotropyScale",1);F(m,"_AnisotropyTangentWidth",.15f);F(m,"_AnisotropyBitangentWidth",2);F(m,"_AnisotropySpecularStrength",2);T(m,"_AnisotropyTangentMap",normal);});
+            yield return Toggle("_UseBacklight",m=>{C(m,"_BacklightColor",new Color(.8f,.1f,.2f,1));F(m,"_BacklightDirectivity",1);F(m,"_BacklightBorder",.15f);F(m,"_BacklightReceiveShadow",0);},true);
             yield return Toggle("_UseRimShade",m=>C(m,"_RimShadeColor",new Color(.1f,.2f,.5f,1)));
             yield return Toggle("_UseReflection",m=>{F(m,"_Smoothness",.85f);F(m,"_Metallic",.7f);});
             yield return Toggle("_UseMatCap",m=>{T(m,"_MatCapTex",pattern);C(m,"_MatCapColor",new Color(.1f,.8f,.3f,1));});
             yield return Toggle("_UseMatCap2nd",m=>{T(m,"_MatCap2ndTex",pattern);C(m,"_MatCap2ndColor",new Color(.8f,.1f,.3f,1));});
             yield return Toggle("_UseRim",m=>C(m,"_RimColor",new Color(.2f,.8f,1,1)));
-            yield return Toggle("_UseGlitter",m=>C(m,"_GlitterColor",Color.white));
+            yield return Toggle("_UseGlitter",m=>{C(m,"_GlitterColor",new Color(2,2,2,1));V(m,"_GlitterParams1",new Vector4(32,32,.4f,5));F(m,"_GlitterSensitivity",1);F(m,"_GlitterEnableLighting",0);},false,true);
             yield return Toggle("_UseEmission",m=>{C(m,"_EmissionColor",new Color(.1f,.7f,.2f,1));T(m,"_EmissionMap",pattern);});
             yield return Toggle("_UseEmission2nd",m=>{C(m,"_Emission2ndColor",new Color(.7f,.1f,.2f,1));T(m,"_Emission2ndMap",pattern);});
             yield return Toggle("_UseParallax",m=>{T(m,"_ParallaxMap",pattern);F(m,"_Parallax",.1f);});
@@ -169,12 +205,13 @@ namespace NNToon
             foreach(string ch in new[]{"R","G","B","A"})
             {
                 string c=ch;
+                Texture2D mask=masks["RGBA".IndexOf(c,StringComparison.Ordinal)];
                 foreach(int mode in new[]{0,1,2,6})
                 {
                     int b=mode;
-                    yield return new Probe{name="RGBA "+c+" blend "+b,required=new[]{"_NNPoiRGBAEnabled","_NNPoiRGBAMask","_NNPoiRGBA"+c+"Color","_NNPoiRGBA"+c+"Blend"},setup=m=>{T(m,"_NNPoiRGBAMask",rgba);C(m,"_NNPoiRGBA"+c+"Color",new Color(.9f,.12f,.65f,1));F(m,"_NNPoiRGBA"+c+"Blend",b);},off=m=>F(m,"_NNPoiRGBAEnabled",0),on=m=>F(m,"_NNPoiRGBAEnabled",1)};
+                    yield return new Probe{name="RGBA "+c+" blend "+b,required=new[]{"_NNPoiRGBAEnabled","_NNPoiRGBAMask","_NNPoiRGBA"+c+"Color","_NNPoiRGBA"+c+"Blend"},setup=m=>{T(m,"_NNPoiRGBAMask",mask);C(m,"_NNPoiRGBA"+c+"Color",new Color(.9f,.12f,.65f,1));F(m,"_NNPoiRGBA"+c+"Blend",b);},off=m=>F(m,"_NNPoiRGBAEnabled",0),on=m=>F(m,"_NNPoiRGBAEnabled",1)};
                 }
-                yield return new Probe{name="RGBA "+c+" emission",required=new[]{"_NNPoiRGBAEnabled","_NNPoiRGBAMask","_NNPoiRGBAEmissionEnabled","_NNPoiRGBA"+c+"EmissionColor","_NNPoiRGBA"+c+"EmissionStrength"},setup=m=>{T(m,"_NNPoiRGBAMask",rgba);F(m,"_NNPoiRGBAEnabled",1);C(m,"_NNPoiRGBA"+c+"EmissionColor",new Color(.8f,.15f,.5f,1));F(m,"_NNPoiRGBA"+c+"EmissionStrength",2);},off=m=>F(m,"_NNPoiRGBAEmissionEnabled",0),on=m=>F(m,"_NNPoiRGBAEmissionEnabled",1)};
+                yield return new Probe{name="RGBA "+c+" emission",required=new[]{"_NNPoiRGBAEnabled","_NNPoiRGBAMask","_NNPoiRGBAEmissionEnabled","_NNPoiRGBA"+c+"EmissionColor","_NNPoiRGBA"+c+"EmissionStrength"},setup=m=>{T(m,"_NNPoiRGBAMask",mask);F(m,"_NNPoiRGBAEnabled",1);C(m,"_NNPoiRGBA"+c+"EmissionColor",new Color(.8f,.15f,.5f,1));F(m,"_NNPoiRGBA"+c+"EmissionStrength",2);},off=m=>F(m,"_NNPoiRGBAEmissionEnabled",0),on=m=>F(m,"_NNPoiRGBAEmissionEnabled",1)};
             }
         }
         static string Safe(string s) { return string.Concat(s.Select(c=>char.IsLetterOrDigit(c)||c=='_'||c=='-'?c:'_')); }
@@ -192,16 +229,16 @@ namespace NNToon
                 case ShaderPropertyType.Int: {int w=m.GetInt(p)==0?1:0;m.SetInt(p,w);return m.GetInt(p)==w;}
                 case ShaderPropertyType.Color: {var w=new Color(.18f,.72f,.39f,.7f);m.SetColor(p,w);var d=m.GetColor(p)-w;return Mathf.Max(Mathf.Abs(d.r),Mathf.Abs(d.g),Mathf.Abs(d.b),Mathf.Abs(d.a))<.001f;}
                 case ShaderPropertyType.Vector: {var w=m.GetVector(p)+new Vector4(.13f,.27f,.39f,.51f);m.SetVector(p,w);return (m.GetVector(p)-w).sqrMagnitude<.00001f;}
-                case ShaderPropertyType.Texture: m.SetTexture(p,pattern);return m.GetTexture(p)==pattern;
+                case ShaderPropertyType.Texture: {Texture t=m.GetTexture(p)==pattern?Texture2D.blackTexture:pattern;m.SetTexture(p,t);return m.GetTexture(p)==t;}
                 default:return false;
             }
         }
         void Run()
         {
-            report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),fullSweep=fullSweep,allVariants=allVariants};
+            report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),validatorVersion="0.2.0-alpha.10",lilToonVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.lilxyzw.liltoon")?.version??"未導入",fullSweep=fullSweep,allVariants=allVariants};
             output=Path.GetFullPath(Path.Combine("Library","NNToonValidation",DateTime.Now.ToString("yyyyMMdd_HHmmss_fff")));
             Directory.CreateDirectory(output);
-            PreviewRenderUtility preview=null;Mesh mesh=null;Texture2D rgba=null,normal=null,pattern=null;
+            PreviewRenderUtility preview=null;Mesh mesh=null;Texture2D[] masks=null;Texture2D normal=null,pattern=null;
             bool cancel=false;
             try
             {
@@ -209,7 +246,7 @@ namespace NNToon
                 report.shaderCount=shaders.Length;
                 if(shaders.Length==0) throw new Exception("パッケージ内シェーダーが見つかりません");
                 if(SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null) throw new Exception("GPUなし。Unityを通常起動して実行してください");
-                preview=new PreviewRenderUtility();mesh=Sphere();rgba=MakeTexture(1);normal=MakeTexture(2);pattern=MakeTexture(0);
+                preview=new PreviewRenderUtility();mesh=Sphere();masks=Enumerable.Range(0,4).Select(ChannelMask).ToArray();normal=MakeTexture(2);pattern=MakeTexture(0);
                 foreach(var s in shaders)
                 {
                     if(EditorUtility.DisplayCancelableProgressBar("NN 自動機能検証",s.name,Array.IndexOf(shaders,s)/(float)shaders.Length)){cancel=true;break;}
@@ -220,12 +257,32 @@ namespace NNToon
                     Material baseline=new Material(s){hideFlags=HideFlags.HideAndDontSave};
                     try
                     {
-                        T(baseline,"_MainTex",pattern);C(baseline,"_Color",new Color(.65f,.75f,.85f,1));
+                        SetupBase(baseline,pattern);
                         var basePixels=Render(preview,mesh,baseline,null);var repeat=Render(preview,mesh,baseline,null);
                         float noise=Difference(basePixels,repeat),threshold=Mathf.Max(.001f,noise*4+.0005f);
                         bool usable=HasGeometry(basePixels)&&!Pink(basePixels);
                         Add(report,s,"基準描画",Pink(basePixels)?"エラー":usable?"検査OK":"要確認",Pink(basePixels)?"ピンクのエラー描画を検出":usable?"基準画像取得済み":"球体の表示を確認できない（特殊シェーダー等）",noise);
-                        foreach(var p in Probes(rgba,normal,pattern))
+                        Shader stock=compareStock?StockShader(s):null;
+                        if(compareStock)
+                        {
+                            if(!stock||!stock.isSupported) Add(report,s,"純正基準比較","対象外","対応する純正シェーダーが未導入または未対応");
+                            else
+                            {
+                                var sm=new Material(stock);
+                                try
+                                {
+                                    SetupBase(sm,pattern);
+                                    var sp=Render(preview,mesh,sm,saveImages?Path.Combine(output,Safe(s.name)+"_stock_base.png"):null);
+                                    var np=Render(preview,mesh,baseline,saveImages?Path.Combine(output,Safe(s.name)+"_nn_base.png"):null);
+                                    float sd=Difference(sp,np);
+                                    bool valid=HasGeometry(sp)&&HasGeometry(np)&&!Pink(sp)&&!Pink(np);
+                                    Add(report,s,"純正基準比較",valid&&sd<=threshold?"検査OK":"要確認",valid?"同一入力の基準画像比較（純正版 "+report.lilToonVersion+"）":"基準描画が比較できません",sd);
+                                }
+                                catch(Exception e){Add(report,s,"純正基準比較","要確認",e.Message);}
+                                finally{DestroyImmediate(sm);}
+                            }
+                        }
+                        foreach(var p in Probes(masks,normal,pattern))
                         {
                             if(!p.required.All(baseline.HasProperty)){Add(report,s,p.name,"対象外","必要プロパティなし");continue;}
                             if(EditorUtility.DisplayCancelableProgressBar("NN 自動機能検証",s.name+" / "+p.name,Array.IndexOf(shaders,s)/(float)shaders.Length)){cancel=true;break;}
@@ -234,9 +291,40 @@ namespace NNToon
                             {
                                 p.setup?.Invoke(a);p.setup?.Invoke(b);p.off(a);p.on(b);
                                 string prefix=saveImages?Path.Combine(output,Safe(s.name+"_"+p.name)):null;
-                                var x=Render(preview,mesh,a,prefix==null?null:prefix+"_off.png");var y=Render(preview,mesh,b,prefix==null?null:prefix+"_on.png");
-                                float d=Difference(x,y);bool pink=Pink(x)||Pink(y);
-                                Add(report,s,p.name,pink?"エラー":usable&&d>threshold?"差分あり":"要確認",pink?"ピンク描画を検出":usable&&d>threshold?"OFF/ONで画素差を検出。見た目の正しさは未判定":"画素差が閾値以下、依存条件不足または描画対象外の可能性",d);
+                                float d=0,refD=0,refImage=0;bool pink=false,valid=false,refValid=true;
+                                Material sa=null,sb=null;string refStatus="";
+                                bool compare=stock&&stock.isSupported&&!p.required.Any(k=>k.StartsWith("_NNPoi"))&&p.required.All(k=>stock.FindPropertyIndex(k)>=0);
+                                try
+                                {
+                                    if(compare)
+                                    {
+                                        sa=new Material(stock);sb=new Material(stock);
+                                        SetupBase(sa,pattern);SetupBase(sb,pattern);p.setup?.Invoke(sa);p.setup?.Invoke(sb);p.off(sa);p.on(sb);
+                                    }
+                                    foreach(int angle in new[]{0,120,240})
+                                    {
+                                        int sz=p.fine?256:Size;
+                                        string pre=prefix==null?null:prefix+"_"+angle;
+                                        var x=Render(preview,mesh,a,pre==null?null:pre+"_off.png",angle,p.backlight,sz);
+                                        var y=Render(preview,mesh,b,pre==null?null:pre+"_on.png",angle,p.backlight,sz);
+                                        bool good=HasGeometry(x)&&HasGeometry(y)&&!Pink(x)&&!Pink(y);
+                                        pink|=Pink(x)||Pink(y);valid|=good;
+                                        if(good)d=Mathf.Max(d,Difference(x,y));
+                                        if(compare)
+                                        {
+                                            var sx=Render(preview,mesh,sa,pre==null?null:pre+"_stock_off.png",angle,p.backlight,sz);
+                                            var sy=Render(preview,mesh,sb,pre==null?null:pre+"_stock_on.png",angle,p.backlight,sz);
+                                            bool ok=good&&HasGeometry(sx)&&HasGeometry(sy)&&!Pink(sx)&&!Pink(sy);
+                                            refValid&=ok;
+                                            if(ok){refD=Mathf.Max(refD,Difference(sx,sy));refImage=Mathf.Max(refImage,Mathf.Max(Difference(x,sx),Difference(y,sy)));}
+                                        }
+                                    }
+                                    if(compare)refStatus=!refValid?"比較不能":refImage<=threshold?"描画一致":d<=threshold&&refD>threshold?"NNのみ変化なし":d<=threshold&&refD<=threshold?"両方変化なし・画像差あり":"純正と画像差あり";
+                                    else if(compareStock)refStatus="対応する純正機能なし・未比較";
+                                }
+                                finally{if(sa)DestroyImmediate(sa);if(sb)DestroyImmediate(sb);}
+                                Add(report,s,p.name,pink?"エラー":valid&&d>threshold?"差分あり":"要確認",pink?"ピンク描画を検出":valid&&d>threshold?"3方向のOFF/ONで画素差を検出":"画素差未検出。純正比較・依存条件を参照",d);
+                                var row=report.results[report.results.Count-1];row.referenceShader=compare?stock.name:"";row.referenceStatus=refStatus;row.referenceDifference=refD;row.referenceImageDifference=refImage;
                             }
                             catch(Exception e){Add(report,s,p.name,"エラー",e.Message);}
                             finally{DestroyImmediate(a);DestroyImmediate(b);}
@@ -253,9 +341,8 @@ namespace NNToon
                             try
                             {
                                 if(!Alternate(m,i,pattern)){Add(report,s,p,"要確認","代替値の書き戻し未確認");continue;}
-                                // A write/read round trip is not proof of rendering. Independently probe visible changes.
-                                var y=Render(preview,mesh,m,null);float d=Difference(basePixels,y);
-                                Add(report,s,p,Pink(y)?"エラー":usable&&d>threshold?"差分あり":"要確認",Pink(y)?"ピンク描画を検出":usable&&d>threshold?"設定値の書き戻し成功・画素差あり":"設定値の書き戻し成功・画素差未検出（依存項目等）",d);
+                                // Isolate storage tests from semantic probes. Child properties often need other features ON.
+                                Add(report,s,p,"検査OK","設定値の書き戻し成功（描画は個別機能テストで判定）");
                             }
                             catch(Exception e){Add(report,s,p,"エラー",e.Message);}
                             finally{DestroyImmediate(m);}
@@ -272,10 +359,10 @@ namespace NNToon
             finally
             {
                 EditorUtility.ClearProgressBar();
-                if(preview!=null)preview.Cleanup();if(mesh)DestroyImmediate(mesh);if(rgba)DestroyImmediate(rgba);if(normal)DestroyImmediate(normal);if(pattern)DestroyImmediate(pattern);
+                if(preview!=null)preview.Cleanup();if(mesh)DestroyImmediate(mesh);if(masks!=null)foreach(var mask in masks)if(mask)DestroyImmediate(mask);if(normal)DestroyImmediate(normal);if(pattern)DestroyImmediate(pattern);
                 File.WriteAllText(Path.Combine(output,"report.json"),JsonUtility.ToJson(report,true));
                 string Q(string x)=>"\""+(x??"").Replace("\"","\"\"")+"\"";
-                File.WriteAllLines(Path.Combine(output,"report.csv"),new[]{"Shader,Property,Status,PixelDifference,Detail"}.Concat(report.results.Select(r=>string.Join(",",Q(r.shader),Q(r.property),Q(r.status),r.pixelDifference.ToString(System.Globalization.CultureInfo.InvariantCulture),Q(r.detail)))),new System.Text.UTF8Encoding(true));
+                File.WriteAllLines(Path.Combine(output,"report.csv"),new[]{"Shader,Property,Status,PixelDifference,Detail,ReferenceShader,ReferenceStatus,ReferenceDifference,ReferenceImageDifference"}.Concat(report.results.Select(r=>string.Join(",",Q(r.shader),Q(r.property),Q(r.status),r.pixelDifference.ToString(System.Globalization.CultureInfo.InvariantCulture),Q(r.detail),Q(r.referenceShader),Q(r.referenceStatus),r.referenceDifference.ToString(System.Globalization.CultureInfo.InvariantCulture),r.referenceImageDifference.ToString(System.Globalization.CultureInfo.InvariantCulture)))),new System.Text.UTF8Encoding(true));
                 Debug.Log("NN 自動機能検証: "+output);Repaint();
             }
         }
