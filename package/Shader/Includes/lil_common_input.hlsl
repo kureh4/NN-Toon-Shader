@@ -824,6 +824,13 @@ CBUFFER_START(UnityPerMaterial)
     float _NNPoiHue;
     float _NNPoiHueSpeed;
     float _NNPoiRGBAEnabled;
+    #if !defined(LIL_MULTI) && !defined(LIL_FUR) && !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+        float _NNPoiRGBANormalEnabled;
+        float _NNPoiRGBARNormalStrength;
+        float _NNPoiRGBAGNormalStrength;
+        float _NNPoiRGBABNormalStrength;
+        float _NNPoiRGBAANormalStrength;
+    #endif
     float _NNPoiRGBAEmissionEnabled;
     float4 _NNPoiRGBAREmissionColor;
     float _NNPoiRGBAREmissionStrength;
@@ -944,6 +951,12 @@ uint _UdonForceSceneLighting;
 // Custom properties
 #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
     TEXTURE2D(_NNPoiRGBAMask);
+    #if !defined(LIL_MULTI) && !defined(LIL_FUR) && !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+        TEXTURE2D(_NNPoiRGBARNormalMap);
+        TEXTURE2D(_NNPoiRGBAGNormalMap);
+        TEXTURE2D(_NNPoiRGBABNormalMap);
+        TEXTURE2D(_NNPoiRGBAANormalMap);
+    #endif
 #endif
 
 #if defined(LIL_CUSTOM_TEXTURES)

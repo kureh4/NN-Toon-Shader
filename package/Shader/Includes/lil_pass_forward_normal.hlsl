@@ -296,6 +296,37 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
                     OVERRIDE_NORMAL_2ND
                 #endif
 
+                #if !defined(LIL_MULTI) && !defined(LIL_FUR) && !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+                    if (_NNPoiRGBAEnabled > 0.5 && _NNPoiRGBANormalEnabled > 0.5)
+                    {
+                        float4 nnNormalMask = saturate(LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, fd.uvMain));
+                        float nnRWeight = nnNormalMask.r * max(0.0, _NNPoiRGBARNormalStrength);
+                        if (nnRWeight > 0.0)
+                        {
+                            float3 nnRNormal = lilUnpackNormalScale(LIL_SAMPLE_2D(_NNPoiRGBARNormalMap, sampler_MainTex, fd.uvMain), nnRWeight);
+                            normalmap = lilBlendNormal(normalmap, nnRNormal);
+                        }
+                        float nnGWeight = nnNormalMask.g * max(0.0, _NNPoiRGBAGNormalStrength);
+                        if (nnGWeight > 0.0)
+                        {
+                            float3 nnGNormal = lilUnpackNormalScale(LIL_SAMPLE_2D(_NNPoiRGBAGNormalMap, sampler_MainTex, fd.uvMain), nnGWeight);
+                            normalmap = lilBlendNormal(normalmap, nnGNormal);
+                        }
+                        float nnBWeight = nnNormalMask.b * max(0.0, _NNPoiRGBABNormalStrength);
+                        if (nnBWeight > 0.0)
+                        {
+                            float3 nnBNormal = lilUnpackNormalScale(LIL_SAMPLE_2D(_NNPoiRGBABNormalMap, sampler_MainTex, fd.uvMain), nnBWeight);
+                            normalmap = lilBlendNormal(normalmap, nnBNormal);
+                        }
+                        float nnAWeight = nnNormalMask.a * max(0.0, _NNPoiRGBAANormalStrength);
+                        if (nnAWeight > 0.0)
+                        {
+                            float3 nnANormal = lilUnpackNormalScale(LIL_SAMPLE_2D(_NNPoiRGBAANormalMap, sampler_MainTex, fd.uvMain), nnAWeight);
+                            normalmap = lilBlendNormal(normalmap, nnANormal);
+                        }
+                    }
+                #endif
+
                 fd.N = normalize(mul(normalmap, fd.TBN));
                 fd.N = fd.facing < (_FlipNormal-1.0) ? -fd.N : fd.N;
             #else

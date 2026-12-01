@@ -2,6 +2,16 @@ Shader "Hidden/NNToonTessellationCutoutOutline"
 {
     Properties
     {
+        [Enum(Off,0,On,1)] _NNPoiRGBANormalEnabled ("RGBA Normal Enabled", Float) = 0
+        [Normal][NoScaleOffset] _NNPoiRGBARNormalMap ("RGBA R Normal Map", 2D) = "bump" {}
+        _NNPoiRGBARNormalStrength ("RGBA R Normal Strength", Range(0,2)) = 0
+        [Normal][NoScaleOffset] _NNPoiRGBAGNormalMap ("RGBA G Normal Map", 2D) = "bump" {}
+        _NNPoiRGBAGNormalStrength ("RGBA G Normal Strength", Range(0,2)) = 0
+        [Normal][NoScaleOffset] _NNPoiRGBABNormalMap ("RGBA B Normal Map", 2D) = "bump" {}
+        _NNPoiRGBABNormalStrength ("RGBA B Normal Strength", Range(0,2)) = 0
+        [Normal][NoScaleOffset] _NNPoiRGBAANormalMap ("RGBA A Normal Map", 2D) = "bump" {}
+        _NNPoiRGBAANormalStrength ("RGBA A Normal Strength", Range(0,2)) = 0
+
         [Enum(Off,0,On,1)] _NNPoiRGBAEmissionEnabled ("RGBA Emission Enabled", Float) = 0
         [HDR] _NNPoiRGBAREmissionColor ("RGBA R Emission Color", Color) = (0,0,0,1)
         _NNPoiRGBAREmissionStrength ("RGBA R Emission Strength", Range(0,10)) = 0

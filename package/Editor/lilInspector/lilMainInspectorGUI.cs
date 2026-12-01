@@ -670,6 +670,32 @@ namespace NNToon
                                                 m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"Color"), channel+" 色（Alpha = 強度）");
                                                 m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"Blend"), channel+" 合成方式");
                                             }
+                                            if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiRGBANormalEnabled")))
+                                            {
+                                                lilEditorGUI.DrawLine();
+                                                EditorGUILayout.LabelField("RGBA チャンネル別法線 / Normal", boldLabel);
+                                                var nnNormal = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBANormalEnabled");
+                                                m_MaterialEditor.ShaderProperty(nnNormal, "法線を有効");
+                                                if(nnNormal.hasMixedValue || nnNormal.floatValue > 0.5f)
+                                                {
+                                                    EditorGUI.indentLevel++;
+                                                    foreach(string channel in new[]{"R","G","B","A"})
+                                                    {
+                                                        var tex = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"NormalMap");
+                                                        var strength = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"NormalStrength");
+                                                        m_MaterialEditor.TexturePropertySingleLine(new GUIContent(channel+" ノーマルマップ"), tex);
+                                                        m_MaterialEditor.ShaderProperty(strength, channel+" 法線強度");
+                                                        if(tex.textureValue != null && !tex.hasMixedValue)
+                                                        {
+                                                            var importer = AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(tex.textureValue)) as TextureImporter;
+                                                            if(importer != null && importer.textureType != TextureImporterType.NormalMap)
+                                                                EditorGUILayout.HelpBox(channel+" のテクスチャを Normal map としてインポートしてください。", MessageType.Warning);
+                                                        }
+                                                    }
+                                                    EditorGUI.indentLevel--;
+                                                    EditorGUILayout.HelpBox("メインUVを使用し、標準ノーマルにR/G/B/A順で合成します。標準法線機能がコンパイルされている通常描画パスが対象です。", MessageType.Info);
+                                                }
+                                            }
                                             if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiRGBAEmissionEnabled")))
                                             {
                                                 lilEditorGUI.DrawLine();
