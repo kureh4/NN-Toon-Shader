@@ -1,9 +1,9 @@
 {
   "name": "jp.nekoneko.nntoon",
   "displayName": "NN - Toon Shader (Foundation Alpha)",
-  "version": "0.2.0-alpha.15",
+  "version": "0.2.0-alpha.16",
   "unity": "2022.3",
-  "description": "lilToon-first NN shader with RGBA normal, reflection and texture support for standard Multi and MultiOutline; Unity validation pending.",
+  "description": "lilToon-first NN shader with RGBA fur strand textures and emission, plus base surface normal and PBR; Unity validation pending.",
   "author": {
     "name": "ねこねこ",
     "url": "https://github.com/kureh4"
@@ -11,6 +11,6 @@
   "license": "MIT",
   "vpmDependencies": {},
   "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
-  "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.15.zip",
+  "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.16.zip",
   "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html"
 }

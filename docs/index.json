@@ -291,6 +291,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.15.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "7fd77be26bc91031dba067f0f330206bcbc08ed9f8bbb100d9f1c03bcfd46cde"
+        },
+        "0.2.0-alpha.16": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.16",
+          "unity": "2022.3",
+          "description": "lilToon-first NN shader with RGBA fur strand textures and emission, plus base surface normal and PBR; Unity validation pending.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.16.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "fc1773efdd015672ec365796e6c2ef047659d79f3c2a47cb1d49d70734c888c8"
         }
       }
     }

@@ -119,6 +119,15 @@ namespace NNToon
         static void SetupBase(Material m,Texture2D pattern)
         {
             T(m,"_MainTex",pattern);C(m,"_Color",new Color(.65f,.75f,.85f,1));
+            // Same controlled fur geometry for NN and stock reference.
+            if(m.shader.name.Contains("Fur") && m.HasProperty("_FurVector"))
+            {
+                V(m,"_FurVector",new Vector4(0,0,1,.12f));
+                F(m,"_FurLayerNum",3);F(m,"_FurRandomize",0);
+                T(m,"_FurMask",Texture2D.whiteTexture);
+                T(m,"_FurLengthMask",Texture2D.whiteTexture);
+                T(m,"_FurNoiseMask",Texture2D.whiteTexture);
+            }
         }
         static Mesh Sphere()
         {
@@ -136,6 +145,7 @@ namespace NNToon
         static Color32[] Render(PreviewRenderUtility preview,Mesh mesh,Material mat,string png,int angle=0,bool backlight=false,int size=Size)
         {
             Sync(mat);
+            if(mat.shader.name.Contains("Fur")) size=Mathf.Max(size,192);
             Texture2D tex=null; bool began=false;
             try
             {
@@ -249,7 +259,7 @@ namespace NNToon
         }
         void Run()
         {
-            report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),validatorVersion="0.2.0-alpha.15",lilToonVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.lilxyzw.liltoon")?.version??"未導入",fullSweep=fullSweep,allVariants=allVariants};
+            report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),validatorVersion="0.2.0-alpha.16",lilToonVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.lilxyzw.liltoon")?.version??"未導入",fullSweep=fullSweep,allVariants=allVariants};
             output=Path.GetFullPath(Path.Combine("Library","NNToonValidation",DateTime.Now.ToString("yyyyMMdd_HHmmss_fff")));
             Directory.CreateDirectory(output);
             PreviewRenderUtility preview=null;Mesh mesh=null;Texture2D[] masks=null;Texture2D normal=null,pattern=null;

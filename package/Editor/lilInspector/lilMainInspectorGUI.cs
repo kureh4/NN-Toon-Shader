@@ -751,7 +751,7 @@ namespace NNToon
                                                         }
                                                     }
                                                     EditorGUI.indentLevel--;
-                                                    EditorGUILayout.HelpBox("メインUVを使用し、標準ノーマルにR/G/B/A順で合成します。通常Multiでは必要な法線キーワードを自動同期します。MultiFur/MultiRefractionは未対応です。", MessageType.Info);
+                                                    EditorGUILayout.HelpBox("メインUVを使用し、標準ノーマルにR/G/B/A順で合成します。Multiでは必要な法線キーワードを自動同期します。Furの法線とPBRは土台メッシュのみ対応（毛束自体は対象外）。MultiRefractionは未対応です。", MessageType.Info);
                                                 }
                                             }
                                             if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiRGBAEmissionEnabled")))
