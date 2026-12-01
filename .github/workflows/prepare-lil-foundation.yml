@@ -1,0 +1,32 @@
+name: Prepare lilToon-first foundation (draft)
+on:
+  push:
+    branches: [dev/liltoon-foundation]
+    paths:
+      - tools/prepare_lil_foundation.py
+      - .github/workflows/prepare-lil-foundation.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev/liltoon-foundation
+      - uses: actions/checkout@v4
+        with:
+          repository: lilxyzw/lilToon
+          ref: e698a2f791bd28dd1aabf227c74f14bedeca3587
+          path: .upstream-lil
+          persist-credentials: false
+      - name: Build isolated foundation candidate
+        run: python3 tools/prepare_lil_foundation.py
+      - name: Commit candidate to draft branch only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A package foundation-report.json
+          git commit -m "Prepare lilToon 2.4.1 foundation candidate; not a VCC release"
+          git push origin HEAD:dev/liltoon-foundation
