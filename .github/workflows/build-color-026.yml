@@ -1,0 +1,26 @@
+name: Build NN v0.2.0-alpha.6 color extensions
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/build-color-026.yml
+      - tools/port_color_026.py
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Integrate color extensions and verify shader identities
+        run: python3 tools/port_color_026.py
+      - name: Stage VCC release
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f package docs/index.json docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.6.zip extension-026-report.json
+          git commit -m "Release OKLab hue animation and RGBA masking with preserved shader GUIDs"
+          git push origin HEAD:refs/heads/release/0.2.0-alpha.6

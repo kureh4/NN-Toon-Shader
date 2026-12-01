@@ -66,4 +66,47 @@ float3 NNPoiChromatizeMain(float3 rgb, float amount)
         return NNPoiApplyChromatize(max(rgb, 0.0), amount);
     #endif
 }
+
+// Poiyomi Toon 10.0.31: OKLab hue shift/select (source formula, renamed symbols).
+half3 NNPoiHueShiftOKLab(half3 color, half shift, half selectOrShift)
+{
+	float3 oklab = NNPoi_linear_srgb_to_oklab(color);
+	float chroma = length(oklab.yz);
+	
+	oklab.y = selectOrShift > 0.5 ? oklab.y : chroma;
+	oklab.z = selectOrShift > 0.5 ? oklab.z : 0;
+	float s, c;
+	sincos(shift * 6.283185307179586, s, c);
+	oklab.yz = float2(c * oklab.y - s * oklab.z, s * oklab.y + c * oklab.z);
+	
+	return NNPoi_oklab_to_linear_srgb(oklab);
+}
+
+// NN adapter: Unity time in seconds; rotation mode with zero shift is an exact no-op.
+float3 NNPoiHueMain(float3 rgb, float enabled, float shift, float speed, float selectOrShift)
+{
+    if (enabled < 0.5) return rgb;
+    if (selectOrShift > 0.5 && shift == 0.0 && speed == 0.0) return rgb;
+    float turn = frac(shift + speed * _Time.y);
+    #if defined(LIL_COLORSPACE_GAMMA)
+        float3 linearColor = lilSRGBToLinear(max(rgb, 0.0));
+        return lilLinearToSRGB(max(NNPoiHueShiftOKLab(linearColor, turn, selectOrShift), 0.0));
+    #else
+        return NNPoiHueShiftOKLab(max(rgb, 0.0), turn, selectOrShift);
+    #endif
+}
+
+// Poiyomi RGBABlendColor albedo part, adapted to lilToon. Four supported
+// customBlend modes retain the original equations. Emission, normals, PBR,
+// per-channel textures and global mask routing are not part of this port.
+float3 NNPoiRGBAColor(float3 baseColor, float mask, float4 color, float mode)
+{
+    float alpha = mask * saturate(color.a);
+    if (alpha <= 0.0) return baseColor;
+    float3 mixed = color.rgb;
+    if (mode == 1.0) mixed = min(baseColor, color.rgb);
+    else if (mode == 2.0) mixed = baseColor * color.rgb;
+    else if (mode == 6.0) mixed = 1.0 - (1.0 - baseColor) * (1.0 - color.rgb);
+    return lerp(baseColor, mixed, alpha);
+}
 #endif

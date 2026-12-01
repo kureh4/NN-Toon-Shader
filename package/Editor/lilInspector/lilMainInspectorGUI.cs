@@ -642,6 +642,39 @@ namespace NNToon
                                         if(nnChroma.hasMixedValue || nnChroma.floatValue != 0)
                                             EditorGUILayout.HelpBox("追加の色度補正は描画時に適用されます。lilToon標準の焼き込みには含まれません。", MessageType.Info);
                                     }
+                                    // NN extensions use native MaterialEditor controls; do not switch shader assets.
+                                    if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiHueEnabled")))
+                                    {
+                                        lilEditorGUI.DrawLine();
+                                        EditorGUILayout.LabelField("Poiyomi / OKLab 色相アニメーション", boldLabel);
+                                        var nnHueEnabled = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiHueEnabled");
+                                        m_MaterialEditor.ShaderProperty(nnHueEnabled, "有効");
+                                        if(nnHueEnabled.hasMixedValue || nnHueEnabled.floatValue > 0.5f)
+                                        {
+                                            EditorGUI.indentLevel++;
+                                            m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiHueMode"), "色相モード");
+                                            m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiHue"), "色相");
+                                            m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiHueSpeed"), "回転速度（周/秒）");
+                                            EditorGUI.indentLevel--;
+                                        }
+                                        lilEditorGUI.DrawLine();
+                                        EditorGUILayout.LabelField("Poiyomi / RGBA カラーマスク", boldLabel);
+                                        var nnRGBA = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBAEnabled");
+                                        m_MaterialEditor.ShaderProperty(nnRGBA, "有効");
+                                        if(nnRGBA.hasMixedValue || nnRGBA.floatValue > 0.5f)
+                                        {
+                                            EditorGUI.indentLevel++;
+                                            m_MaterialEditor.TexturePropertySingleLine(new GUIContent("RGBA マスク"), MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBAMask"));
+                                            foreach(string channel in new[]{"R","G","B","A"})
+                                            {
+                                                m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"Color"), channel+" 色（Alpha = 強度）");
+                                                m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"Blend"), channel+" 合成方式");
+                                            }
+                                            EditorGUI.indentLevel--;
+                                        }
+                                        if(nnRGBA.hasMixedValue || nnRGBA.floatValue > 0.5f || nnHueEnabled.hasMixedValue || nnHueEnabled.floatValue > 0.5f)
+                                            EditorGUILayout.HelpBox("追加機能は描画時に適用されます。標準テクスチャ焼き込みには含まれません。", MessageType.Info);
+                                    }
                                     EditorGUILayout.EndVertical();
                                 //}
                                 EditorGUILayout.EndVertical();
