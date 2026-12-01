@@ -171,7 +171,8 @@ namespace NekoNeko.NNToon {
     public override void OnGUI(MaterialEditor materialEditor,MaterialProperty[] props){
         editor=materialEditor;map=props.GroupBy(p=>p.name).ToDictionary(g=>g.Key,g=>g.First());info=Alpha.Data.properties.Where(p=>map.ContainsKey(p.name)).GroupBy(p=>p.name).ToDictionary(g=>g.Key,g=>g.First());drawn.Clear();
         if(!styled||skin!=EditorGUIUtility.isProSkin){LilInspectorGUI.InitializeGUIStyles();styled=true;skin=EditorGUIUtility.isProSkin;}
-        EditorGUILayout.LabelField("NN - Toon Shader  v0.1.4-alpha.1",LilInspectorGUI.boldLabel);
+        EditorGUILayout.LabelField("NN - Toon Shader  v0.1.5-alpha.1",LilInspectorGUI.boldLabel);
+        NNUpdateNotice.Draw(Japanese);
         int lang=EditorGUILayout.Popup("Language",Japanese?0:1,new[]{"日本語","English"});if((lang==0)!=Japanese)Japanese=lang==0;
         tab=GUILayout.Toolbar(tab,new[]{L("sEditorModeAdvanced"),L("sEditorModePreset"),L("sEditorModeShaderSetting")});EditorGUILayout.Space();
         EditorGUI.BeginChangeCheck();
