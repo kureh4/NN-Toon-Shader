@@ -824,6 +824,15 @@ CBUFFER_START(UnityPerMaterial)
     float _NNPoiHue;
     float _NNPoiHueSpeed;
     float _NNPoiRGBAEnabled;
+    float _NNPoiRGBAEmissionEnabled;
+    float4 _NNPoiRGBAREmissionColor;
+    float _NNPoiRGBAREmissionStrength;
+    float4 _NNPoiRGBAGEmissionColor;
+    float _NNPoiRGBAGEmissionStrength;
+    float4 _NNPoiRGBABEmissionColor;
+    float _NNPoiRGBABEmissionStrength;
+    float4 _NNPoiRGBAAEmissionColor;
+    float _NNPoiRGBAAEmissionStrength;
     float4 _NNPoiRGBARColor;
     float _NNPoiRGBARBlend;
     float4 _NNPoiRGBAGColor;

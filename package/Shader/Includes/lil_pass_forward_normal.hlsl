@@ -578,6 +578,17 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
                 #endif
             #endif
 
+            #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+                if (_NNPoiRGBAEnabled > 0.5 && _NNPoiRGBAEmissionEnabled > 0.5)
+                {
+                    float4 nnEmissionMask = saturate(LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, fd.uvMain));
+                    fd.emissionColor += nnEmissionMask.r * _NNPoiRGBAREmissionColor.rgb * max(0.0, _NNPoiRGBAREmissionStrength);
+                    fd.emissionColor += nnEmissionMask.g * _NNPoiRGBAGEmissionColor.rgb * max(0.0, _NNPoiRGBAGEmissionStrength);
+                    fd.emissionColor += nnEmissionMask.b * _NNPoiRGBABEmissionColor.rgb * max(0.0, _NNPoiRGBABEmissionStrength);
+                    fd.emissionColor += nnEmissionMask.a * _NNPoiRGBAAEmissionColor.rgb * max(0.0, _NNPoiRGBAAEmissionStrength);
+                }
+            #endif
+
             BEFORE_BLEND_EMISSION
             OVERRIDE_BLEND_EMISSION
         #endif

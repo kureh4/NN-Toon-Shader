@@ -634,7 +634,7 @@ namespace NNToon
                                     if(isUseAlpha) lilEditorGUI.SetAlphaIsTransparencyGUI(mainTex);
                                     lilEditorGUI.DrawLine();
                                     DrawMainAdjustSettings(material);
-                                    if(material.HasProperty("_NNPoiChromatize"))
+                                    if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiChromatize")))
                                     {
                                         var nnChroma = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiChromatize");
                                         lilEditorGUI.DrawLine();
@@ -669,6 +669,23 @@ namespace NNToon
                                             {
                                                 m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"Color"), channel+" 色（Alpha = 強度）");
                                                 m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"Blend"), channel+" 合成方式");
+                                            }
+                                            if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiRGBAEmissionEnabled")))
+                                            {
+                                                lilEditorGUI.DrawLine();
+                                                EditorGUILayout.LabelField("RGBA チャンネル別発光 / Emission", boldLabel);
+                                                var nnEmission = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBAEmissionEnabled");
+                                                m_MaterialEditor.ShaderProperty(nnEmission, "発光を有効");
+                                                if(nnEmission.hasMixedValue || nnEmission.floatValue > 0.5f)
+                                                {
+                                                    EditorGUI.indentLevel++;
+                                                    foreach(string channel in new[]{"R","G","B","A"})
+                                                    {
+                                                        m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"EmissionColor"), channel+" 発光色 (HDR)");
+                                                        m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"EmissionStrength"), channel+" 発光強度");
+                                                    }
+                                                    EditorGUI.indentLevel--;
+                                                }
                                             }
                                             EditorGUI.indentLevel--;
                                         }

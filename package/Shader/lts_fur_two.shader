@@ -2,6 +2,16 @@ Shader "Hidden/NNToonFurTwoPass"
 {
     Properties
     {
+        [Enum(Off,0,On,1)] _NNPoiRGBAEmissionEnabled ("RGBA Emission Enabled", Float) = 0
+        [HDR] _NNPoiRGBAREmissionColor ("RGBA R Emission Color", Color) = (0,0,0,1)
+        _NNPoiRGBAREmissionStrength ("RGBA R Emission Strength", Range(0,10)) = 0
+        [HDR] _NNPoiRGBAGEmissionColor ("RGBA G Emission Color", Color) = (0,0,0,1)
+        _NNPoiRGBAGEmissionStrength ("RGBA G Emission Strength", Range(0,10)) = 0
+        [HDR] _NNPoiRGBABEmissionColor ("RGBA B Emission Color", Color) = (0,0,0,1)
+        _NNPoiRGBABEmissionStrength ("RGBA B Emission Strength", Range(0,10)) = 0
+        [HDR] _NNPoiRGBAAEmissionColor ("RGBA A Emission Color", Color) = (0,0,0,1)
+        _NNPoiRGBAAEmissionStrength ("RGBA A Emission Strength", Range(0,10)) = 0
+
         [Enum(Off,0,On,1)] _NNPoiHueEnabled ("Poiyomi Hue Enabled", Float) = 0
         [Enum(Select,0,Shift,1)] _NNPoiHueMode ("Poiyomi Hue Mode", Float) = 1
         _NNPoiHue ("Poiyomi OKLab Hue", Range(0,1)) = 0

@@ -1,0 +1,18 @@
+{
+  "version": "0.2.0-alpha.7",
+  "shader_files_with_new_properties": 44,
+  "shader_count": 66,
+  "existing_meta_unchanged": true,
+  "legacy_shader_bytes_unchanged": true,
+  "existing_properties_preserved": true,
+  "shader_names_unchanged": true,
+  "upstream_shader_property_sets_checked": 65,
+  "upstream_missing_properties_or_files": [],
+  "unity_tested": false,
+  "render_tested": false,
+  "limitations": [
+    "Emission implemented in full forward base normal pass only; dedicated fur/gem/lite and other paths not verified or implemented",
+    "RGBA normal/PBR/per-channel textures and standard baking not implemented",
+    "Property audit does not prove rendering or Inspector parity"
+  ]
+}
