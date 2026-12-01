@@ -314,7 +314,7 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
                     OVERRIDE_NORMAL_2ND
                 #endif
 
-                #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER) && (!defined(LIL_MULTI) || (!defined(LIL_REFRACTION) && !defined(LIL_REFRACTION_BLUR2)))
+                #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
                     if (_NNPoiRGBAEnabled > 0.5 && _NNPoiRGBANormalEnabled > 0.5)
                     {
                         float4 nnNormalMask = saturate(LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, fd.uvMain));
@@ -558,6 +558,16 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
                 fd.smoothness = _Smoothness;
                 #if defined(LIL_FEATURE_SmoothnessTex)
                     fd.smoothness *= LIL_SAMPLE_2D_ST(_SmoothnessTex, sampler_MainTex, fd.uvMain).r;
+                #endif
+                #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+                    if (_NNPoiRGBAEnabled > 0.5 && _NNPoiRGBAPBREnabled > 0.5)
+                    {
+                        float4 nnBlurMask = saturate(LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, fd.uvMain));
+                        fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBARSmoothness), saturate(nnBlurMask.r * _NNPoiRGBARSmoothnessWeight));
+                        fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBAGSmoothness), saturate(nnBlurMask.g * _NNPoiRGBAGSmoothnessWeight));
+                        fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBABSmoothness), saturate(nnBlurMask.b * _NNPoiRGBABSmoothnessWeight));
+                        fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBAASmoothness), saturate(nnBlurMask.a * _NNPoiRGBAASmoothnessWeight));
+                    }
                 #endif
                 fd.perceptualRoughness = fd.perceptualRoughness - fd.smoothness * fd.perceptualRoughness;
                 fd.roughness = fd.perceptualRoughness * fd.perceptualRoughness;

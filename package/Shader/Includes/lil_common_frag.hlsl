@@ -353,7 +353,7 @@
 #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
     #include "NNPoiChromatize.hlsl"
     #define NN_POI_MAIN_CHROMATIZE fd.col.rgb = NNPoiChromatizeMain(fd.col.rgb, _NNPoiChromatize);
-    #if (defined(LIL_PASS_FORWARD_NORMAL_INCLUDED) || defined(LIL_PASS_FORWARD_FUR_INCLUDED)) && !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER) && (!defined(LIL_MULTI) || (!defined(LIL_REFRACTION) && !defined(LIL_REFRACTION_BLUR2)))
+    #if (defined(LIL_PASS_FORWARD_NORMAL_INCLUDED) || defined(LIL_PASS_FORWARD_FUR_INCLUDED)) && !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
         #define NN_POI_TEXTURE_TINT_R \
             float4 nnTintR = _NNPoiRGBARColor; \
             if (_NNPoiRGBATextureEnabled > 0.5 && _NNPoiRGBARTextureWeight > 0.0 && nnPoiMask.r > 0.0 && nnTintR.a > 0.0) { \
@@ -1481,7 +1481,7 @@
         #endif
         {
             float3 reflectCol = 0;
-            #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER) && !defined(LIL_REFRACTION) && !defined(LIL_REFRACTION_BLUR2)
+            #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
                 bool nnPBRActive = _NNPoiRGBAEnabled > 0.5 && _NNPoiRGBAPBREnabled > 0.5;
                 float4 nnPBRMask = 0;
                 if (nnPBRActive) nnPBRMask = saturate(LIL_SAMPLE_2D(_NNPoiRGBAMask, samp, fd.uvMain));
@@ -1492,7 +1492,7 @@
                 #if defined(LIL_FEATURE_SmoothnessTex)
                     fd.smoothness *= LIL_SAMPLE_2D_ST(_SmoothnessTex, samp, fd.uvMain).r;
                 #endif
-                #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER) && !defined(LIL_REFRACTION) && !defined(LIL_REFRACTION_BLUR2)
+                #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
                     if (nnPBRActive)
                     {
                         fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBARSmoothness), saturate(nnPBRMask.r * _NNPoiRGBARSmoothnessWeight));
@@ -1510,7 +1510,7 @@
             #if defined(LIL_FEATURE_MetallicGlossMap)
                 metallic *= LIL_SAMPLE_2D_ST(_MetallicGlossMap, samp, fd.uvMain).r;
             #endif
-            #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER) && !defined(LIL_REFRACTION) && !defined(LIL_REFRACTION_BLUR2)
+            #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
                 if (nnPBRActive)
                 {
                     metallic = lerp(metallic, saturate(_NNPoiRGBARMetallic), saturate(nnPBRMask.r * _NNPoiRGBARMetallicWeight));

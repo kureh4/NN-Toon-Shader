@@ -1,0 +1,61 @@
+{
+  "version": "0.2.0-alpha.18",
+  "changed_shader_count": 3,
+  "changed_shader_files": [
+    "package/Shader/lts_ref.shader",
+    "package/Shader/lts_ref_blur.shader",
+    "package/Shader/ltsmulti_ref.shader"
+  ],
+  "shader_count": 66,
+  "new_properties": [
+    "_NNPoiRGBAAAlbedoTex",
+    "_NNPoiRGBAAMetallic",
+    "_NNPoiRGBAAMetallicWeight",
+    "_NNPoiRGBAANormalMap",
+    "_NNPoiRGBAANormalStrength",
+    "_NNPoiRGBAASmoothness",
+    "_NNPoiRGBAASmoothnessWeight",
+    "_NNPoiRGBAATextureWeight",
+    "_NNPoiRGBABAlbedoTex",
+    "_NNPoiRGBABMetallic",
+    "_NNPoiRGBABMetallicWeight",
+    "_NNPoiRGBABNormalMap",
+    "_NNPoiRGBABNormalStrength",
+    "_NNPoiRGBABSmoothness",
+    "_NNPoiRGBABSmoothnessWeight",
+    "_NNPoiRGBABTextureWeight",
+    "_NNPoiRGBAGAlbedoTex",
+    "_NNPoiRGBAGMetallic",
+    "_NNPoiRGBAGMetallicWeight",
+    "_NNPoiRGBAGNormalMap",
+    "_NNPoiRGBAGNormalStrength",
+    "_NNPoiRGBAGSmoothness",
+    "_NNPoiRGBAGSmoothnessWeight",
+    "_NNPoiRGBAGTextureWeight",
+    "_NNPoiRGBANormalEnabled",
+    "_NNPoiRGBAPBREnabled",
+    "_NNPoiRGBARAlbedoTex",
+    "_NNPoiRGBARMetallic",
+    "_NNPoiRGBARMetallicWeight",
+    "_NNPoiRGBARNormalMap",
+    "_NNPoiRGBARNormalStrength",
+    "_NNPoiRGBARSmoothness",
+    "_NNPoiRGBARSmoothnessWeight",
+    "_NNPoiRGBARTextureWeight",
+    "_NNPoiRGBATextureEnabled"
+  ],
+  "properties_per_file": {
+    "package/Shader/lts_ref.shader": 17,
+    "package/Shader/lts_ref_blur.shader": 17,
+    "package/Shader/ltsmulti_ref.shader": 35
+  },
+  "all_existing_meta_unchanged": true,
+  "legacy_shader_unchanged": true,
+  "default_off": true,
+  "unity_tested": false,
+  "limitations": [
+    "Reflection uses stock feature; RefractionBlur smoothness also affects blur when reflection is off",
+    "Dedicated backdrop probes require working GrabPass in Unity preview; no real Unity run yet",
+    "Unity shader variants and VRChat build retention not tested"
+  ]
+}

@@ -46,6 +46,16 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
     #if defined(LIL_FEATURE_SmoothnessTex)
         fd.smoothness *= LIL_SAMPLE_2D_ST(_SmoothnessTex, lil_sampler_linear_repeat, fd.uvMain).r;
     #endif
+    #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+        if (_NNPoiRGBAEnabled > 0.5 && _NNPoiRGBAPBREnabled > 0.5)
+        {
+            float4 nnBlurMask = saturate(LIL_SAMPLE_2D(_NNPoiRGBAMask, lil_sampler_linear_repeat, fd.uvMain));
+            fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBARSmoothness), saturate(nnBlurMask.r * _NNPoiRGBARSmoothnessWeight));
+            fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBAGSmoothness), saturate(nnBlurMask.g * _NNPoiRGBAGSmoothnessWeight));
+            fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBABSmoothness), saturate(nnBlurMask.b * _NNPoiRGBABSmoothnessWeight));
+            fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBAASmoothness), saturate(nnBlurMask.a * _NNPoiRGBAASmoothnessWeight));
+        }
+    #endif
     float perceptualRoughness = 1.0 - fd.smoothness;
     float roughness = perceptualRoughness * perceptualRoughness;
     #if !defined(LIL_LWTEX)

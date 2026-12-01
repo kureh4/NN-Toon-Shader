@@ -719,7 +719,7 @@ namespace NNToon
                                                 {
                                                     EditorGUI.indentLevel++;
                                                     if(m_MaterialEditor.targets.Any(t => t is Material mt && mt.HasProperty("_UseReflection") && mt.GetInt("_UseReflection") == 0))
-                                                        EditorGUILayout.HelpBox("標準の反射設定を有効にしてください。", MessageType.Warning);
+                                                        EditorGUILayout.HelpBox("反射への適用には標準の反射設定を有効にしてください。Refraction Blurのぼけには反射OFFでもSmoothnessが適用されます。", MessageType.Warning);
                                                     foreach(string channel in new[]{"R","G","B","A"})
                                                     {
                                                         EditorGUILayout.LabelField(channel+" チャンネル", boldLabel);
@@ -731,7 +731,7 @@ namespace NNToon
                                                         }
                                                     }
                                                     EditorGUI.indentLevel--;
-                                                    EditorGUILayout.HelpBox("標準の反射値・反射マップを基準に、R/G/B/A順でマスク合成します。合成強度0では元の値を維持します。", MessageType.Info);
+                                                    EditorGUILayout.HelpBox("標準の反射値・反射マップを基準に、R/G/B/A順でマスク合成します。合成強度0では元の値を維持します。Refraction BlurではSmoothnessが屈折のぼけにも反映されます。", MessageType.Info);
                                                 }
                                             }
                                             if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiRGBANormalEnabled")))
@@ -757,7 +757,7 @@ namespace NNToon
                                                         }
                                                     }
                                                     EditorGUI.indentLevel--;
-                                                    EditorGUILayout.HelpBox("メインUVを使用し、標準ノーマルにR/G/B/A順で合成します。Multiでは必要な法線キーワードを自動同期します。Furの法線とPBRは土台メッシュのみ対応（毛束自体は対象外）。MultiRefractionは未対応です。", MessageType.Info);
+                                                    EditorGUILayout.HelpBox("メインUVを使用し、標準ノーマルにR/G/B/A順で合成します。Multiでは必要な法線キーワードを自動同期します。Furの法線とPBRは土台メッシュのみ対応（毛束自体は対象外）。MultiRefractionにも対応します。", MessageType.Info);
                                                 }
                                             }
                                             if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiRGBAEmissionEnabled")))
