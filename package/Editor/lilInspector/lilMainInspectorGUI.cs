@@ -668,7 +668,20 @@ namespace NNToon
                                             foreach(string channel in new[]{"R","G","B","A"})
                                             {
                                                 m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"Color"), channel+" 色（Alpha = 強度）");
-                                                m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"Blend"), channel+" 合成方式");
+                                                var blendProperty = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"Blend");
+                                                var blendNames = new[]{"Normal / 通常", "Darken / 比較（暗）", "Multiply / 乗算", "Lighten / 比較（明）", "Screen / スクリーン", "Subtract / 減算", "Add / 加算", "Overlay / オーバーレイ", "Mixed / 混合"};
+                                                var blendValues = new[]{0,1,2,5,6,7,8,9,20};
+                                                int selectedBlend = System.Array.IndexOf(blendValues, (int)blendProperty.floatValue);
+                                                bool oldMixed = EditorGUI.showMixedValue;
+                                                EditorGUI.showMixedValue = blendProperty.hasMixedValue;
+                                                EditorGUI.BeginChangeCheck();
+                                                int nextBlend = EditorGUILayout.Popup(channel+" 合成方式", selectedBlend, blendNames);
+                                                if(EditorGUI.EndChangeCheck() && nextBlend >= 0 && nextBlend < blendValues.Length)
+                                                {
+                                                    m_MaterialEditor.RegisterPropertyChangeUndo(channel+" 合成方式");
+                                                    blendProperty.floatValue = blendValues[nextBlend];
+                                                }
+                                                EditorGUI.showMixedValue = oldMixed;
                                             }
                                             if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiRGBATextureEnabled")))
                                             {

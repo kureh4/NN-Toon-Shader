@@ -220,7 +220,7 @@ namespace NNToon
                 yield return new Probe{name="RGBA "+c+" texture scale",required=texRequired,setup=textureSetup,off=m=>m.SetTextureScale(texProp,Vector2.one),on=m=>m.SetTextureScale(texProp,new Vector2(2,3))};
                 yield return new Probe{name="RGBA "+c+" texture offset",required=texRequired,setup=textureSetup,off=m=>m.SetTextureOffset(texProp,Vector2.zero),on=m=>m.SetTextureOffset(texProp,new Vector2(.31f,.23f))};
                 yield return new Probe{name="RGBA "+c+" texture influence",required=texRequired,setup=textureSetup,off=m=>F(m,texWeight,0),on=m=>F(m,texWeight,.5f)};
-                foreach(int mode in new[]{0,1,2,6})
+                foreach(int mode in new[]{0,1,2,5,6,7,8,9,20})
                 {
                     int b=mode;
                     yield return new Probe{name="RGBA "+c+" blend "+b,required=new[]{"_NNPoiRGBAEnabled","_NNPoiRGBAMask","_NNPoiRGBA"+c+"Color","_NNPoiRGBA"+c+"Blend"},setup=m=>{T(m,"_NNPoiRGBAMask",mask);C(m,"_NNPoiRGBA"+c+"Color",new Color(.9f,.12f,.65f,1));F(m,"_NNPoiRGBA"+c+"Blend",b);},off=m=>F(m,"_NNPoiRGBAEnabled",0),on=m=>F(m,"_NNPoiRGBAEnabled",1)};
@@ -249,7 +249,7 @@ namespace NNToon
         }
         void Run()
         {
-            report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),validatorVersion="0.2.0-alpha.13",lilToonVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.lilxyzw.liltoon")?.version??"未導入",fullSweep=fullSweep,allVariants=allVariants};
+            report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),validatorVersion="0.2.0-alpha.14",lilToonVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.lilxyzw.liltoon")?.version??"未導入",fullSweep=fullSweep,allVariants=allVariants};
             output=Path.GetFullPath(Path.Combine("Library","NNToonValidation",DateTime.Now.ToString("yyyyMMdd_HHmmss_fff")));
             Directory.CreateDirectory(output);
             PreviewRenderUtility preview=null;Mesh mesh=null;Texture2D[] masks=null;Texture2D normal=null,pattern=null;

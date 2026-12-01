@@ -96,9 +96,14 @@ float3 NNPoiHueMain(float3 rgb, float enabled, float shift, float speed, float s
     #endif
 }
 
-// Poiyomi RGBABlendColor albedo part, adapted to lilToon. Four supported
-// customBlend modes retain the original equations. Emission, normals, PBR,
-// per-channel textures and global mask routing are not part of this port.
+// Poiyomi Toon v10.0.31, RGBABlendColor and customBlend (MIT).
+// All nine discrete RGB modes, adapted to lilToon. Existing IDs and outer
+// mask * color alpha lerp are preserved. No fractional mode interpolation.
+// Poiyomi source blob: 3f8144204f1620d75d8f913858f318d43b1cae86.
+float NNPoiOverlayComponent(float b, float c)
+{
+    return b < 0.5 ? (2.0 * b * c) : (1.0 - 2.0 * (1.0 - b) * (1.0 - c));
+}
 float3 NNPoiRGBAColor(float3 baseColor, float mask, float4 color, float mode)
 {
     float alpha = mask * saturate(color.a);
@@ -106,7 +111,12 @@ float3 NNPoiRGBAColor(float3 baseColor, float mask, float4 color, float mode)
     float3 mixed = color.rgb;
     if (mode == 1.0) mixed = min(baseColor, color.rgb);
     else if (mode == 2.0) mixed = baseColor * color.rgb;
+    else if (mode == 5.0) mixed = max(baseColor, color.rgb);
     else if (mode == 6.0) mixed = 1.0 - (1.0 - baseColor) * (1.0 - color.rgb);
+    else if (mode == 7.0) mixed = max(baseColor - color.rgb, 0.0);
+    else if (mode == 8.0) mixed = baseColor + color.rgb;
+    else if (mode == 9.0) mixed = float3(NNPoiOverlayComponent(baseColor.r, color.r), NNPoiOverlayComponent(baseColor.g, color.g), NNPoiOverlayComponent(baseColor.b, color.b));
+    else if (mode == 20.0) mixed = baseColor + baseColor * color.rgb;
     return lerp(baseColor, mixed, alpha);
 }
 #endif
