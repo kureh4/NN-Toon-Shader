@@ -817,7 +817,7 @@ CBUFFER_START(UnityPerMaterial)
     #include "lil_common_input_base.hlsl"
 #endif
 
-#if !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+#if !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
     float _NNPoiChromatize;
     float _NNPoiHueEnabled;
     float _NNPoiHueMode;
@@ -980,7 +980,7 @@ uint _UdonForceSceneLighting;
 
 //------------------------------------------------------------------------------------------------------------------------------
 // Custom properties
-#if !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+#if !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
     TEXTURE2D(_NNPoiRGBAMask);
     #if !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
         TEXTURE2D(_NNPoiRGBARAlbedoTex);

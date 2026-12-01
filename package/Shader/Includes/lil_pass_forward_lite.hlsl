@@ -80,6 +80,7 @@
 // Shader
 #include "lil_common_vert.hlsl"
 #include "lil_common_frag.hlsl"
+#include "NNPoiChromatize.hlsl"
 
 float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
 {
@@ -166,6 +167,19 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
         // Main Color
         BEFORE_MAIN
         OVERRIDE_MAIN
+        // NN Lite: exact no-op at default values; at most one extra mask read.
+        fd.col.rgb = NNPoiChromatizeMain(fd.col.rgb, _NNPoiChromatize);
+        fd.col.rgb = NNPoiHueMain(fd.col.rgb, _NNPoiHueEnabled, _NNPoiHue, _NNPoiHueSpeed, _NNPoiHueMode);
+        float4 nnLiteMask = 0;
+        UNITY_BRANCH
+        if (_NNPoiRGBAEnabled > 0.5)
+        {
+            nnLiteMask = LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, fd.uvMain);
+            fd.col.rgb = NNPoiRGBAColor(fd.col.rgb, nnLiteMask.r, _NNPoiRGBARColor, _NNPoiRGBARBlend);
+            fd.col.rgb = NNPoiRGBAColor(fd.col.rgb, nnLiteMask.g, _NNPoiRGBAGColor, _NNPoiRGBAGBlend);
+            fd.col.rgb = NNPoiRGBAColor(fd.col.rgb, nnLiteMask.b, _NNPoiRGBABColor, _NNPoiRGBABBlend);
+            fd.col.rgb = NNPoiRGBAColor(fd.col.rgb, nnLiteMask.a, _NNPoiRGBAAColor, _NNPoiRGBAABlend);
+        }
         fd.triMask = LIL_SAMPLE_2D(_TriMask, sampler_MainTex, fd.uvMain);
 
         //------------------------------------------------------------------------------------------------------------------------------
@@ -224,6 +238,14 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
             BEFORE_EMISSION_1ST
             OVERRIDE_EMISSION_1ST
 
+            // Reuse the same mask; preserve stock emission and alpha blending.
+            if (_NNPoiRGBAEnabled > 0.5 && _NNPoiRGBAEmissionEnabled > 0.5)
+            {
+                fd.emissionColor += nnLiteMask.r * _NNPoiRGBAREmissionColor.rgb * max(0.0, _NNPoiRGBAREmissionStrength);
+                fd.emissionColor += nnLiteMask.g * _NNPoiRGBAGEmissionColor.rgb * max(0.0, _NNPoiRGBAGEmissionStrength);
+                fd.emissionColor += nnLiteMask.b * _NNPoiRGBABEmissionColor.rgb * max(0.0, _NNPoiRGBABEmissionStrength);
+                fd.emissionColor += nnLiteMask.a * _NNPoiRGBAAEmissionColor.rgb * max(0.0, _NNPoiRGBAAEmissionStrength);
+            }
             BEFORE_BLEND_EMISSION
             OVERRIDE_BLEND_EMISSION
         #endif

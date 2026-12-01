@@ -240,6 +240,13 @@ namespace NNToon
                 yield return new Probe{name="Refraction Blur RGBA "+c,required=new[]{"_NNPoiRGBAEnabled","_NNPoiRGBAMask","_NNPoiRGBAPBREnabled",value,value+"Weight"},setup=m=>{setup(m);F(m,"_Smoothness",0);F(m,"_NNPoiRGBAEnabled",1);T(m,"_NNPoiRGBAMask",mask);F(m,value,1);F(m,value+"Weight",1);},off=m=>F(m,"_NNPoiRGBAPBREnabled",0),on=m=>F(m,"_NNPoiRGBAPBREnabled",1),fine=true};
             }
         }
+        static IEnumerable<Probe> LiteProbes(Texture2D pattern)
+        {
+            yield return new Probe{name="Lite Shadow Texture",required=new[]{"_UseShadow","_ShadowColorTex","_Shadow2ndColorTex"},setup=m=>{F(m,"_UseShadow",1);F(m,"_ShadowBorder",.7f);F(m,"_ShadowEnvStrength",0);T(m,"_Shadow2ndColorTex",pattern);},off=m=>T(m,"_ShadowColorTex",Texture2D.whiteTexture),on=m=>T(m,"_ShadowColorTex",pattern)};
+            yield return new Probe{name="Lite TriMask MatCap",required=new[]{"_UseMatCap","_MatCapTex","_TriMask"},setup=m=>{F(m,"_UseMatCap",1);T(m,"_MatCapTex",pattern);},off=m=>T(m,"_TriMask",Texture2D.blackTexture),on=m=>T(m,"_TriMask",Texture2D.whiteTexture)};
+            yield return new Probe{name="Lite TriMask Rim",required=new[]{"_UseRim","_TriMask"},setup=m=>{F(m,"_UseRim",1);C(m,"_RimColor",new Color(.2f,.8f,1,1));},off=m=>T(m,"_TriMask",Texture2D.blackTexture),on=m=>T(m,"_TriMask",Texture2D.whiteTexture)};
+            yield return new Probe{name="Lite TriMask Emission",required=new[]{"_UseEmission","_TriMask","_EmissionMap"},setup=m=>{F(m,"_UseEmission",1);T(m,"_EmissionMap",pattern);C(m,"_EmissionColor",new Color(.3f,.7f,.9f,1));},off=m=>T(m,"_TriMask",Texture2D.blackTexture),on=m=>T(m,"_TriMask",Texture2D.whiteTexture)};
+        }
         static bool GemUnsupportedProbe(string name)
         {
             return new[]{"HSV/Gamma","_UseMain2ndTex","_UseMain3rdTex","_UseShadow","_UseBacklight","_UseRimShade","_UseReflection","_UseParallax"}.Contains(name);
@@ -271,7 +278,15 @@ namespace NNToon
             yield return new Probe{name="HSV/Gamma",required=new[]{"_MainTexHSVG"},off=m=>V(m,"_MainTexHSVG",new Vector4(0,1,1,1)),on=m=>V(m,"_MainTexHSVG",new Vector4(.3f,.4f,.6f,1.5f))};
             yield return Toggle("_UseMain2ndTex",m=>{T(m,"_Main2ndTex",pattern);C(m,"_Color2nd",new Color(0,.8f,.2f,1));});
             yield return Toggle("_UseMain3rdTex",m=>{T(m,"_Main3rdTex",pattern);C(m,"_Color3rd",new Color(.2f,0,.8f,1));});
-            yield return Toggle("_UseShadow",m=>C(m,"_ShadowColor",new Color(.08f,.12f,.3f,1)));
+            yield return Toggle("_UseShadow",m=>{
+                C(m,"_ShadowColor",new Color(.08f,.12f,.3f,1));
+                if(m.shader.name.Contains("Lite"))
+                {
+                    T(m,"_ShadowColorTex",pattern);T(m,"_Shadow2ndColorTex",pattern);
+                    F(m,"_ShadowBorder",.65f);F(m,"_ShadowBlur",.05f);
+                    F(m,"_ShadowEnvStrength",0);
+                }
+            });
             yield return Toggle("_UseBumpMap",m=>{T(m,"_BumpMap",normal);F(m,"_BumpScale",2);F(m,"_UseShadow",1);F(m,"_UseReflection",1);F(m,"_Smoothness",.7f);F(m,"_ShadowNormalStrength",1);});
             yield return Toggle("_UseBump2ndMap",m=>{T(m,"_Bump2ndMap",normal);F(m,"_Bump2ndScale",2);F(m,"_UseShadow",1);F(m,"_UseReflection",1);F(m,"_Smoothness",.7f);F(m,"_ShadowNormalStrength",1);});
             yield return Toggle("_UseAnisotropy",m=>{F(m,"_UseReflection",1);F(m,"_Anisotropy2Reflection",1);F(m,"_Smoothness",.8f);F(m,"_AnisotropyScale",1);F(m,"_AnisotropyTangentWidth",.15f);F(m,"_AnisotropyBitangentWidth",2);F(m,"_AnisotropySpecularStrength",2);T(m,"_AnisotropyTangentMap",normal);});
@@ -334,7 +349,7 @@ namespace NNToon
         }
         void Run()
         {
-            report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),validatorVersion="0.2.0-alpha.19",lilToonVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.lilxyzw.liltoon")?.version??"未導入",fullSweep=fullSweep,allVariants=allVariants};
+            report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),validatorVersion="0.2.0-alpha.20",lilToonVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.lilxyzw.liltoon")?.version??"未導入",fullSweep=fullSweep,allVariants=allVariants};
             output=Path.GetFullPath(Path.Combine("Library","NNToonValidation",DateTime.Now.ToString("yyyyMMdd_HHmmss_fff")));
             Directory.CreateDirectory(output);
             PreviewRenderUtility preview=null;Mesh mesh=null;Texture2D[] masks=null;Texture2D normal=null,pattern=null;
@@ -387,6 +402,7 @@ namespace NNToon
                         if(s.name.Contains("Refraction")) probes=probes.Concat(RefractionProbes(masks,s.name.Contains("RefractionBlur")));
                         bool gem=s.name.Contains("Gem");
                         if(gem) probes=probes.Concat(GemProbes());
+                        if(s.name.Contains("Lite")) probes=probes.Concat(LiteProbes(pattern));
                         foreach(var p in probes)
                         {
                             if(gem && GemUnsupportedProbe(p.name))
