@@ -360,6 +360,9 @@ namespace NNToon
             bool useEmission = IsFeatureOnFloat(material, "_UseEmission");
             bool useEmission2nd = IsFeatureOnFloat(material, "_UseEmission2nd");
             bool useBumpMap = IsFeatureOnFloat(material, "_UseBumpMap");
+            bool useNNRGBANormal = material.HasProperty("_NNPoiRGBANormalEnabled")
+                && IsFeatureOnFloat(material, "_NNPoiRGBAEnabled")
+                && IsFeatureOnFloat(material, "_NNPoiRGBANormalEnabled");
             bool useBump2ndMap = IsFeatureOnFloat(material, "_UseBump2ndMap");
             bool useAnisotropy = IsFeatureOnFloat(material, "_UseAnisotropy");
             bool useMatCap = IsFeatureOnFloat(material, "_UseMatCap");
@@ -419,7 +422,7 @@ namespace NNToon
             SetShaderKeywords(material, "_EMISSION",                            useEmission);
             SetShaderKeywords(material, "GEOM_TYPE_BRANCH",                     useEmission2nd);
             SetShaderKeywords(material, "_SUNDISK_SIMPLE",                      (useEmission && useEmissionBlendMask) || (useEmission2nd && useEmission2ndBlendMask));
-            SetShaderKeywords(material, "_NORMALMAP",                           useBumpMap);
+            SetShaderKeywords(material, "_NORMALMAP",                           useBumpMap || useNNRGBANormal);
             SetShaderKeywords(material, "EFFECT_BUMP",                          useBump2ndMap);
             SetShaderKeywords(material, "SOURCE_GBUFFER",                       useAnisotropy);
             SetShaderKeywords(material, "_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A", useMatCap);
@@ -493,6 +496,13 @@ namespace NNToon
                 Set("_RimDirStrength", "GEOM_TYPE_LEAF");
                 Set("_MainTexHSVG", "EFFECT_HUE_VARIATION");
                 Set("_MainGradationStrength", "EFFECT_HUE_VARIATION");
+                if(propname.Contains("_NNPoiRGBANormalEnabled") || propname.Contains("_NNPoiRGBAEnabled"))
+                    foreach(var m in ms)
+                        if(m.HasProperty("_NNPoiRGBANormalEnabled"))
+                        {
+                            m.EnableKeyword("_NORMALMAP");
+                            EditorUtility.SetDirty(m);
+                        }
             }
             AssetDatabase.SaveAssets();
         }

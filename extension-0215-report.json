@@ -1,0 +1,59 @@
+{
+  "version": "0.2.0-alpha.15",
+  "changed_shader_count": 2,
+  "changed_shader_files": [
+    "package/Shader/ltsmulti.shader",
+    "package/Shader/ltsmulti_o.shader"
+  ],
+  "shader_count": 66,
+  "new_properties": [
+    "_NNPoiRGBAAAlbedoTex",
+    "_NNPoiRGBAAMetallic",
+    "_NNPoiRGBAAMetallicWeight",
+    "_NNPoiRGBAANormalMap",
+    "_NNPoiRGBAANormalStrength",
+    "_NNPoiRGBAASmoothness",
+    "_NNPoiRGBAASmoothnessWeight",
+    "_NNPoiRGBAATextureWeight",
+    "_NNPoiRGBABAlbedoTex",
+    "_NNPoiRGBABMetallic",
+    "_NNPoiRGBABMetallicWeight",
+    "_NNPoiRGBABNormalMap",
+    "_NNPoiRGBABNormalStrength",
+    "_NNPoiRGBABSmoothness",
+    "_NNPoiRGBABSmoothnessWeight",
+    "_NNPoiRGBABTextureWeight",
+    "_NNPoiRGBAGAlbedoTex",
+    "_NNPoiRGBAGMetallic",
+    "_NNPoiRGBAGMetallicWeight",
+    "_NNPoiRGBAGNormalMap",
+    "_NNPoiRGBAGNormalStrength",
+    "_NNPoiRGBAGSmoothness",
+    "_NNPoiRGBAGSmoothnessWeight",
+    "_NNPoiRGBAGTextureWeight",
+    "_NNPoiRGBANormalEnabled",
+    "_NNPoiRGBAPBREnabled",
+    "_NNPoiRGBARAlbedoTex",
+    "_NNPoiRGBARMetallic",
+    "_NNPoiRGBARMetallicWeight",
+    "_NNPoiRGBARNormalMap",
+    "_NNPoiRGBARNormalStrength",
+    "_NNPoiRGBARSmoothness",
+    "_NNPoiRGBARSmoothnessWeight",
+    "_NNPoiRGBARTextureWeight",
+    "_NNPoiRGBATextureEnabled"
+  ],
+  "multi_variants": [
+    "NN/NNToonMulti",
+    "Hidden/NNToonMultiOutline"
+  ],
+  "all_existing_meta_unchanged": true,
+  "legacy_shader_unchanged": true,
+  "default_off": true,
+  "unity_tested": false,
+  "limitations": [
+    "Standard Multi and MultiOutline only; MultiFur/MultiRefraction unsupported",
+    "Existing normal keyword synchronized without changing stock normal properties",
+    "Unity shader variants and VRChat build retention not tested"
+  ]
+}
