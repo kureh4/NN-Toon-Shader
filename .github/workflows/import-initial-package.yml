@@ -1,0 +1,55 @@
+name: Import initial NN Toon Shader package
+on:
+  push:
+    branches: [main]
+    paths:
+      - NN-Toon-Shader_GitHub_VCC_v0.1.3-alpha.1.zip
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nn-initial-import
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Validate and unpack the initial package
+        run: |
+          python3 - <<'PY'
+          import pathlib, zipfile, hashlib, json, stat
+          root = pathlib.Path('.').resolve()
+          archive = root / 'NN-Toon-Shader_GitHub_VCC_v0.1.3-alpha.1.zip'
+          if not archive.exists():
+              raise SystemExit('Initial ZIP not uploaded')
+          assert hashlib.sha256(archive.read_bytes()).hexdigest() == '5ff31bee467411138584c12a2b1f40d2632711673d3a4e8c547bdb6b4eebee60', 'Unexpected archive contents'
+          assert not (root/'package').exists() and not (root/'docs').exists(), 'Source already exists; refusing overwrite'
+          with zipfile.ZipFile(archive) as z:
+              for item in z.infolist():
+                  p = pathlib.PurePosixPath(item.filename)
+                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in item.filename
+                  assert p.parts[0] in ('package', 'docs', '.gitignore', 'build_vpm.py')
+                  assert not stat.S_ISLNK(item.external_attr >> 16)
+              z.extractall(root)
+          m = json.loads((root/'package/package.json').read_text())
+          listing = json.loads((root/'docs/index.json').read_text())
+          release = listing['packages'][m['name']]['versions'][m['version']]
+          bundle = root/'docs/packages'/f"{m['name']}-{m['version']}.zip"
+          assert hashlib.sha256(bundle.read_bytes()).hexdigest() == release['zipSHA256']
+          with zipfile.ZipFile(bundle) as z:
+              assert json.loads(z.read('package.json')) == m
+              for p in (root/'package').rglob('*'):
+                  if p.is_file():
+                      assert z.read(p.relative_to(root/'package').as_posix()) == p.read_bytes()
+          PY
+      - name: Commit unpacked package and VCC listing
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f package docs build_vpm.py .gitignore
+          git rm NN-Toon-Shader_GitHub_VCC_v0.1.3-alpha.1.zip
+          git commit -m "Import NN Toon Shader v0.1.3-alpha.1 source and VCC distribution"
+          git push origin HEAD:main
