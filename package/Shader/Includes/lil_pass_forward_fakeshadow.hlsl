@@ -3,6 +3,7 @@
 
 #include "lil_common.hlsl"
 #include "lil_common_appdata.hlsl"
+#include "NNPoiChromatize.hlsl"
 
 //------------------------------------------------------------------------------------------------------------------------------
 // Structure
@@ -74,6 +75,18 @@ float4 frag(v2f input) : SV_Target
     #endif
     fd.col = LIL_SAMPLE_2D(_MainTex, sampler_MainTex, fd.uv0);
     fd.col *= _Color;
+    // Projected shadow tint only; no lighting or additive emission.
+    fd.col.rgb = NNPoiChromatizeMain(fd.col.rgb, _NNPoiChromatize);
+    fd.col.rgb = NNPoiHueMain(fd.col.rgb, _NNPoiHueEnabled, _NNPoiHue, _NNPoiHueSpeed, _NNPoiHueMode);
+    UNITY_BRANCH
+    if (_NNPoiRGBAEnabled > 0.5)
+    {
+        float4 nnShadowMask = LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, fd.uv0);
+        fd.col.rgb = NNPoiRGBAColor(fd.col.rgb, nnShadowMask.r, _NNPoiRGBARColor, _NNPoiRGBARBlend);
+        fd.col.rgb = NNPoiRGBAColor(fd.col.rgb, nnShadowMask.g, _NNPoiRGBAGColor, _NNPoiRGBAGBlend);
+        fd.col.rgb = NNPoiRGBAColor(fd.col.rgb, nnShadowMask.b, _NNPoiRGBABColor, _NNPoiRGBABBlend);
+        fd.col.rgb = NNPoiRGBAColor(fd.col.rgb, nnShadowMask.a, _NNPoiRGBAAColor, _NNPoiRGBAABlend);
+    }
     LIL_HDRP_DEEXPOSURE(fd.col);
     float4 fogColor = float4(1,1,1,1);
     LIL_APPLY_FOG_COLOR(fd.col, input, fogColor);

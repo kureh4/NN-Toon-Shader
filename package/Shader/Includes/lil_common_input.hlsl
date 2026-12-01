@@ -167,6 +167,20 @@ CBUFFER_START(UnityPerMaterial)
     lilBool _UseEmission;
     lilBool _OutlineDeleteMesh;
 #elif defined(LIL_FAKESHADOW)
+    float _NNPoiChromatize;
+    float _NNPoiHueEnabled;
+    float _NNPoiHueMode;
+    float _NNPoiHue;
+    float _NNPoiHueSpeed;
+    float _NNPoiRGBAEnabled;
+    float4 _NNPoiRGBARColor;
+    float _NNPoiRGBARBlend;
+    float4 _NNPoiRGBAGColor;
+    float _NNPoiRGBAGBlend;
+    float4 _NNPoiRGBABColor;
+    float _NNPoiRGBABBlend;
+    float4 _NNPoiRGBAAColor;
+    float _NNPoiRGBAABlend;
     float4  _Color;
     float4  _MainTex_ST;
     float4  _FakeShadowVector;
@@ -980,6 +994,9 @@ uint _UdonForceSceneLighting;
 
 //------------------------------------------------------------------------------------------------------------------------------
 // Custom properties
+#if defined(LIL_FAKESHADOW)
+    TEXTURE2D(_NNPoiRGBAMask);
+#endif
 #if !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
     TEXTURE2D(_NNPoiRGBAMask);
     #if !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)

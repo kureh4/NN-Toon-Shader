@@ -1,0 +1,38 @@
+{
+  "version": "0.2.0-alpha.21",
+  "changed_shader_count": 1,
+  "changed_shader_files": [
+    "package/Shader/lts_fakeshadow.shader"
+  ],
+  "shader_count": 66,
+  "new_properties": [
+    "_NNPoiHue",
+    "_NNPoiHueEnabled",
+    "_NNPoiHueMode",
+    "_NNPoiHueSpeed",
+    "_NNPoiRGBAABlend",
+    "_NNPoiRGBAAColor",
+    "_NNPoiRGBABBlend",
+    "_NNPoiRGBABColor",
+    "_NNPoiRGBAEnabled",
+    "_NNPoiRGBAGBlend",
+    "_NNPoiRGBAGColor",
+    "_NNPoiRGBAMask",
+    "_NNPoiRGBARBlend",
+    "_NNPoiRGBARColor"
+  ],
+  "properties_per_file": {
+    "package/Shader/lts_fakeshadow.shader": 14
+  },
+  "all_existing_meta_unchanged": true,
+  "legacy_shader_unchanged": true,
+  "default_off": true,
+  "unity_tested": false,
+  "limitations": [
+    "FakeShadow extends projected tint only, native blending and stencil unchanged",
+    "FakeShadow receiver requires stencil-capable preview target; actual rendering pending",
+    "FurOnly exclusions based on audited dedicated pass; remaining probe improvements require Unity retest",
+    "Baker and Meta texture/emission parity not yet verified",
+    "Unity shader variants and VRChat build retention not tested"
+  ]
+}

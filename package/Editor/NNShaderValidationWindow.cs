@@ -119,6 +119,12 @@ namespace NNToon
         static void SetupBase(Material m,Texture2D pattern)
         {
             T(m,"_MainTex",pattern);C(m,"_Color",new Color(.65f,.75f,.85f,1));
+            if(m.shader.name.Contains("FakeShadow"))
+            {
+                V(m,"_FakeShadowVector",new Vector4(1,0,0,.05f));
+                F(m,"_StencilRef",51);F(m,"_StencilComp",(int)CompareFunction.Equal);
+                F(m,"_Cull",(int)CullMode.Off);
+            }
             if(m.shader.name.Contains("OutlineOnly"))
             {
                 T(m,"_OutlineTex",pattern);C(m,"_OutlineColor",new Color(.65f,.75f,.85f,1));
@@ -151,7 +157,8 @@ namespace NNToon
         static Color32[] Render(PreviewRenderUtility preview,Mesh mesh,Material mat,string png,int angle=0,bool backlight=false,int size=Size,bool refractionBackground=false,bool backgroundOnly=false)
         {
             Sync(mat);
-            if(mat.shader.name.Contains("Fur") || mat.shader.name.Contains("OutlineOnly")) size=Mathf.Max(size,192);
+            bool fake=mat.shader.name.Contains("FakeShadow");
+            if(fake || mat.shader.name.Contains("Fur") || mat.shader.name.Contains("OutlineOnly")) size=Mathf.Max(size,192);
             Texture2D tex=null,backTex=null; Material backMat=null; Mesh backMesh=null; bool began=false;
             try
             {
@@ -171,13 +178,22 @@ namespace NNToon
                     preview.lights[1].intensity=0;
                 }
                 preview.ambientColor=new Color(.3f,.3f,.3f,1);
-                if(refractionBackground)
+                if(refractionBackground || fake)
                 {
-                    var shader=Shader.Find("Unlit/Texture");
+                    var shader=Shader.Find(fake?"NN/NNToon Shader":"Unlit/Texture");
                     if(!shader || !shader.isSupported) throw new Exception("屈折検証用の背景シェーダーがありません");
                     backTex=MakeTexture(0);
                     backMat=new Material(shader){hideFlags=HideFlags.HideAndDontSave};
                     backMat.mainTexture=backTex;
+                    if(fake)
+                    {
+                        C(backMat,"_Color",Color.white);F(backMat,"_AsUnlit",1);
+                        F(backMat,"_Cull",(int)CullMode.Off);
+                        F(backMat,"_StencilRef",51);F(backMat,"_StencilComp",(int)CompareFunction.Always);
+                        F(backMat,"_StencilPass",(int)StencilOp.Replace);
+                        F(backMat,"_StencilReadMask",255);F(backMat,"_StencilWriteMask",255);
+                        F(backMat,"_ZWrite",1);backMat.renderQueue=2000;
+                    }
                     backMesh=new Mesh{hideFlags=HideFlags.HideAndDontSave};
                     backMesh.vertices=new[]{new Vector3(-1,-1,0),new Vector3(1,-1,0),new Vector3(1,1,0),new Vector3(-1,1,0)};
                     backMesh.uv=new[]{Vector2.zero,Vector2.right,Vector2.one,Vector2.up};
@@ -186,7 +202,11 @@ namespace NNToon
                     var tr=preview.camera.transform;
                     preview.DrawMesh(backMesh,Matrix4x4.TRS(tr.forward*1.6f,tr.rotation,new Vector3(2.5f,2.5f,1)),backMat,0);
                 }
-                if(!backgroundOnly) preview.DrawMesh(mesh,Matrix4x4.identity,mat,0);
+                if(!backgroundOnly)
+                {
+                    if(fake) preview.DrawMesh(backMesh,Matrix4x4.TRS(Vector3.zero,preview.camera.transform.rotation,new Vector3(.68f,.68f,1)),mat,0);
+                    else preview.DrawMesh(mesh,Matrix4x4.identity,mat,0);
+                }
                 preview.Render();
                 tex=preview.EndStaticPreview();began=false;
                 if(!tex) throw new Exception("プレビュー画像を取得できません");
@@ -219,7 +239,7 @@ namespace NNToon
         {
             yield return new Probe{name="Outline Color",required=new[]{"_OutlineColor"},off=m=>C(m,"_OutlineColor",new Color(.65f,.75f,.85f,1)),on=m=>C(m,"_OutlineColor",new Color(.9f,.15f,.3f,1))};
             yield return new Probe{name="Outline Texture",required=new[]{"_OutlineTex"},off=m=>T(m,"_OutlineTex",Texture2D.whiteTexture),on=m=>T(m,"_OutlineTex",pattern)};
-            yield return new Probe{name="Outline Width",required=new[]{"_OutlineWidth"},off=m=>F(m,"_OutlineWidth",.04f),on=m=>F(m,"_OutlineWidth",.18f)};
+            yield return new Probe{name="Outline Width",required=new[]{"_OutlineWidth"},setup=m=>{T(m,"_OutlineWidthMask",Texture2D.whiteTexture);F(m,"_OutlineVertexR2Width",0);F(m,"_OutlineFixWidth",0);},off=m=>F(m,"_OutlineWidth",.04f),on=m=>F(m,"_OutlineWidth",1),fine=true};
             yield return new Probe{name="Outline HSVG",required=new[]{"_OutlineTexHSVG","_OutlineTex"},off=m=>V(m,"_OutlineTexHSVG",new Vector4(0,1,1,1)),on=m=>V(m,"_OutlineTexHSVG",new Vector4(.3f,.4f,.6f,1.5f))};
             yield return new Probe{name="Outline Lighting",required=new[]{"_OutlineEnableLighting"},off=m=>F(m,"_OutlineEnableLighting",0),on=m=>F(m,"_OutlineEnableLighting",1)};
             yield return new Probe{name="NN Outline Enable",required=new[]{"_NNPoiOutlineEnabled","_NNPoiChromatize"},setup=m=>F(m,"_NNPoiChromatize",2),off=m=>F(m,"_NNPoiOutlineEnabled",0),on=m=>F(m,"_NNPoiOutlineEnabled",1)};
@@ -240,9 +260,37 @@ namespace NNToon
                 yield return new Probe{name="Refraction Blur RGBA "+c,required=new[]{"_NNPoiRGBAEnabled","_NNPoiRGBAMask","_NNPoiRGBAPBREnabled",value,value+"Weight"},setup=m=>{setup(m);F(m,"_Smoothness",0);F(m,"_NNPoiRGBAEnabled",1);T(m,"_NNPoiRGBAMask",mask);F(m,value,1);F(m,value+"Weight",1);},off=m=>F(m,"_NNPoiRGBAPBREnabled",0),on=m=>F(m,"_NNPoiRGBAPBREnabled",1),fine=true};
             }
         }
+        static IEnumerable<Probe> FakeShadowProbes(Texture2D pattern)
+        {
+            yield return new Probe{name="FakeShadow Color",required=new[]{"_Color"},off=m=>C(m,"_Color",new Color(.8f,.8f,.8f,1)),on=m=>C(m,"_Color",new Color(.25f,.5f,.8f,1)),fine=true};
+            yield return new Probe{name="FakeShadow Texture",required=new[]{"_MainTex"},off=m=>T(m,"_MainTex",Texture2D.whiteTexture),on=m=>T(m,"_MainTex",pattern),fine=true};
+            yield return new Probe{name="FakeShadow Offset",required=new[]{"_FakeShadowVector"},off=m=>V(m,"_FakeShadowVector",new Vector4(1,0,0,0)),on=m=>V(m,"_FakeShadowVector",new Vector4(1,0,0,.25f)),fine=true};
+            yield return new Probe{name="FakeShadow Stencil",required=new[]{"_StencilRef","_StencilComp"},setup=m=>F(m,"_StencilComp",(int)CompareFunction.Equal),off=m=>F(m,"_StencilRef",52),on=m=>F(m,"_StencilRef",51),fine=true};
+        }
+        static bool FurOnlyUnsupportedProbe(string name)
+        {
+            // Audited against lil_pass_forward_fur.hlsl: no normal/TBN,
+            // main layers/tone correction, surface reflection, MatCap,
+            // ordinary rim, glitter, standard emission or parallax calls.
+            return new[]{"HSV/Gamma","_UseMain2ndTex","_UseMain3rdTex","_UseBumpMap","_UseBump2ndMap","_UseAnisotropy","_UseBacklight","_UseReflection","_UseMatCap","_UseMatCap2nd","_UseRim","_UseGlitter","_UseEmission","_UseEmission2nd","_UseParallax"}.Contains(name);
+        }
+        static bool FurSurfaceProbe(string name)
+        {
+            return SurfaceOnlyProbe(name) || new[]{"_UseBacklight","_UseRim","_UseParallax","_UseRimShade"}.Contains(name);
+        }
+        static void LiteShadowSetup(Material m)
+        {
+            F(m,"_AsUnlit",0);F(m,"_ShadowBorder",1);F(m,"_ShadowBlur",.01f);
+            F(m,"_Shadow2ndBorder",0);F(m,"_Shadow2ndBlur",.01f);
+            F(m,"_ShadowBorderRange",0);C(m,"_ShadowBorderColor",Color.black);
+            F(m,"_ShadowEnvStrength",0);F(m,"_LightMinLimit",0);
+            F(m,"_LightMaxLimit",1);F(m,"_BackfaceForceShadow",0);
+            T(m,"_ShadowColorTex",Texture2D.blackTexture);
+            T(m,"_Shadow2ndColorTex",Texture2D.blackTexture);
+        }
         static IEnumerable<Probe> LiteProbes(Texture2D pattern)
         {
-            yield return new Probe{name="Lite Shadow Texture",required=new[]{"_UseShadow","_ShadowColorTex","_Shadow2ndColorTex"},setup=m=>{F(m,"_UseShadow",1);F(m,"_ShadowBorder",.7f);F(m,"_ShadowEnvStrength",0);T(m,"_Shadow2ndColorTex",pattern);},off=m=>T(m,"_ShadowColorTex",Texture2D.whiteTexture),on=m=>T(m,"_ShadowColorTex",pattern)};
+            yield return new Probe{name="Lite Shadow Texture",required=new[]{"_UseShadow","_ShadowColorTex","_Shadow2ndColorTex"},setup=m=>{LiteShadowSetup(m);F(m,"_UseShadow",1);},off=m=>{T(m,"_ShadowColorTex",Texture2D.whiteTexture);T(m,"_Shadow2ndColorTex",Texture2D.whiteTexture);},on=m=>{T(m,"_ShadowColorTex",pattern);T(m,"_Shadow2ndColorTex",pattern);},backlight=true};
             yield return new Probe{name="Lite TriMask MatCap",required=new[]{"_UseMatCap","_MatCapTex","_TriMask"},setup=m=>{F(m,"_UseMatCap",1);T(m,"_MatCapTex",pattern);},off=m=>T(m,"_TriMask",Texture2D.blackTexture),on=m=>T(m,"_TriMask",Texture2D.whiteTexture)};
             yield return new Probe{name="Lite TriMask Rim",required=new[]{"_UseRim","_TriMask"},setup=m=>{F(m,"_UseRim",1);C(m,"_RimColor",new Color(.2f,.8f,1,1));},off=m=>T(m,"_TriMask",Texture2D.blackTexture),on=m=>T(m,"_TriMask",Texture2D.whiteTexture)};
             yield return new Probe{name="Lite TriMask Emission",required=new[]{"_UseEmission","_TriMask","_EmissionMap"},setup=m=>{F(m,"_UseEmission",1);T(m,"_EmissionMap",pattern);C(m,"_EmissionColor",new Color(.3f,.7f,.9f,1));},off=m=>T(m,"_TriMask",Texture2D.blackTexture),on=m=>T(m,"_TriMask",Texture2D.whiteTexture)};
@@ -280,12 +328,7 @@ namespace NNToon
             yield return Toggle("_UseMain3rdTex",m=>{T(m,"_Main3rdTex",pattern);C(m,"_Color3rd",new Color(.2f,0,.8f,1));});
             yield return Toggle("_UseShadow",m=>{
                 C(m,"_ShadowColor",new Color(.08f,.12f,.3f,1));
-                if(m.shader.name.Contains("Lite"))
-                {
-                    T(m,"_ShadowColorTex",pattern);T(m,"_Shadow2ndColorTex",pattern);
-                    F(m,"_ShadowBorder",.65f);F(m,"_ShadowBlur",.05f);
-                    F(m,"_ShadowEnvStrength",0);
-                }
+                if(m.shader.name.Contains("Lite")) LiteShadowSetup(m);
             });
             yield return Toggle("_UseBumpMap",m=>{T(m,"_BumpMap",normal);F(m,"_BumpScale",2);F(m,"_UseShadow",1);F(m,"_UseReflection",1);F(m,"_Smoothness",.7f);F(m,"_ShadowNormalStrength",1);});
             yield return Toggle("_UseBump2ndMap",m=>{T(m,"_Bump2ndMap",normal);F(m,"_Bump2ndScale",2);F(m,"_UseShadow",1);F(m,"_UseReflection",1);F(m,"_Smoothness",.7f);F(m,"_ShadowNormalStrength",1);});
@@ -349,7 +392,7 @@ namespace NNToon
         }
         void Run()
         {
-            report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),validatorVersion="0.2.0-alpha.20",lilToonVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.lilxyzw.liltoon")?.version??"未導入",fullSweep=fullSweep,allVariants=allVariants};
+            report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),validatorVersion="0.2.0-alpha.21",lilToonVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.lilxyzw.liltoon")?.version??"未導入",fullSweep=fullSweep,allVariants=allVariants};
             output=Path.GetFullPath(Path.Combine("Library","NNToonValidation",DateTime.Now.ToString("yyyyMMdd_HHmmss_fff")));
             Directory.CreateDirectory(output);
             PreviewRenderUtility preview=null;Mesh mesh=null;Texture2D[] masks=null;Texture2D normal=null,pattern=null;
@@ -367,14 +410,19 @@ namespace NNToon
                     string err=Messages(s);
                     Add(report,s,"コンパイル診断",err.Length>0?"エラー":s.isSupported?"検査OK":"要確認",err.Length>0?err:s.isSupported?"現在取得できるコンパイル診断にエラーなし（全バリアント保証ではない）":"現在のGPU/環境では未対応");
                     if(!s.isSupported||Internal(s)||(!allVariants&&s.name!="NN/NNToon Shader"&&s.name!="Hidden/NNToonTransparent"&&s.name!="Hidden/NNToonCutout"&&s.name!="Hidden/NNToonOutline"))
-                    {Add(report,s,"描画検証","対象外","内部パス・旧互換・GPU非対応、または選択範囲外");continue;}
+                    {
+                        string reason=s.name.Contains("baker")?"Baker専用処理：通常プレビュー対象外。NN追加機能の焼き込みは未検証":s.name.Contains("ltspass")?"UsePass等の内部パス：公開シェーダー経由で描画検査":"旧互換・GPU非対応、または選択範囲外";
+                        Add(report,s,"描画検証","対象外",reason);continue;
+                    }
                     Material baseline=new Material(s){hideFlags=HideFlags.HideAndDontSave};
                     try
                     {
                         SetupBase(baseline,pattern);
                         var basePixels=Render(preview,mesh,baseline,null);var repeat=Render(preview,mesh,baseline,null);
                         float noise=Difference(basePixels,repeat),threshold=Mathf.Max(.001f,noise*4+.0005f);
-                        bool usable=HasGeometry(basePixels)&&!Pink(basePixels);
+                        bool fake=s.name.Contains("FakeShadow");
+                        var fakeBackdrop=fake?Render(preview,mesh,baseline,null,backgroundOnly:true):null;
+                        bool usable=HasGeometry(basePixels)&&!Pink(basePixels) && (!fake || Difference(basePixels,fakeBackdrop)>.001f);
                         Add(report,s,"基準描画",Pink(basePixels)?"エラー":usable?"検査OK":"要確認",Pink(basePixels)?"ピンクのエラー描画を検出":usable?"基準画像取得済み":"球体の表示を確認できない（特殊シェーダー等）",noise);
                         Shader stock=compareStock?StockShader(s):null;
                         if(compareStock)
@@ -390,6 +438,7 @@ namespace NNToon
                                     var np=Render(preview,mesh,baseline,saveImages?Path.Combine(output,Safe(s.name)+"_nn_base.png"):null);
                                     float sd=Difference(sp,np);
                                     bool valid=HasGeometry(sp)&&HasGeometry(np)&&!Pink(sp)&&!Pink(np);
+                                    if(fake)valid &= Difference(sp,fakeBackdrop)>.001f && Difference(np,fakeBackdrop)>.001f;
                                     Add(report,s,"純正基準比較",valid&&sd<=threshold?"検査OK":"要確認",valid?"同一入力の基準画像比較（純正版 "+report.lilToonVersion+"）":"基準描画が比較できません",sd);
                                 }
                                 catch(Exception e){Add(report,s,"純正基準比較","要確認",e.Message);}
@@ -403,8 +452,11 @@ namespace NNToon
                         bool gem=s.name.Contains("Gem");
                         if(gem) probes=probes.Concat(GemProbes());
                         if(s.name.Contains("Lite")) probes=probes.Concat(LiteProbes(pattern));
+                        if(fake) probes=probes.Concat(FakeShadowProbes(pattern));
                         foreach(var p in probes)
                         {
+                            if(s.name.Contains("FurOnly") && FurOnlyUnsupportedProbe(p.name))
+                            {Add(report,s,p.name,"対象外","毛束専用パスには通常表面処理が存在しない（ソース監査）");continue;}
                             if(gem && GemUnsupportedProbe(p.name))
                             {Add(report,s,p.name,"対象外","Gem専用パスでは通常表面機能は使用しない");continue;}
                             if(outlineOnly && !p.name.StartsWith("Outline ") && p.name!="NN Outline Enable" &&
@@ -419,7 +471,10 @@ namespace NNToon
                                 {F(a,"_NNPoiOutlineEnabled",1);F(b,"_NNPoiOutlineEnabled",1);}
                                 p.setup?.Invoke(a);p.setup?.Invoke(b);p.off(a);p.on(b);
                                 bool refractProbe=p.name.StartsWith("Refraction ") || (gem && (p.name.StartsWith("Gem ") || p.required.Any(k=>k.StartsWith("_NNPoi"))));
-                                bool furSurface=s.name.Contains("Fur") && !s.name.Contains("FurOnly") && SurfaceOnlyProbe(p.name);
+                                bool backgroundProbe=refractProbe || fake;
+                                bool liteShadow=s.name.Contains("Lite") && (p.name=="_UseShadow" || p.name=="Lite Shadow Texture");
+                                bool backlight=p.backlight || liteShadow;
+                                bool furSurface=s.name.Contains("Fur") && !s.name.Contains("FurOnly") && FurSurfaceProbe(p.name);
                                 if(furSurface){IsolateFurSurface(a);IsolateFurSurface(b);}
                                 string prefix=saveImages?Path.Combine(output,Safe(s.name+"_"+p.name)):null;
                                 float d=0,refD=0,refImage=0;bool pink=false,valid=false,refValid=true;
@@ -431,28 +486,29 @@ namespace NNToon
                                     {
                                         sa=new Material(stock);sb=new Material(stock);
                                         SetupBase(sa,pattern);SetupBase(sb,pattern);p.setup?.Invoke(sa);p.setup?.Invoke(sb);p.off(sa);p.on(sb);
+                                        if(furSurface){IsolateFurSurface(sa);IsolateFurSurface(sb);}
                                     }
                                     foreach(int angle in new[]{0,120,240})
                                     {
-                                        int sz=p.fine?256:Size;
+                                        int sz=p.name=="Outline Width"?512:p.fine?256:Size;
                                         string pre=prefix==null?null:prefix+"_"+angle;
-                                        var x=Render(preview,mesh,a,pre==null?null:pre+"_off.png",angle,p.backlight,sz,refractProbe);
-                                        var y=Render(preview,mesh,b,pre==null?null:pre+"_on.png",angle,p.backlight,sz,refractProbe);
+                                        var x=Render(preview,mesh,a,pre==null?null:pre+"_off.png",angle,backlight,sz,backgroundProbe);
+                                        var y=Render(preview,mesh,b,pre==null?null:pre+"_on.png",angle,backlight,sz,backgroundProbe);
                                         bool good=HasGeometry(x)&&HasGeometry(y)&&!Pink(x)&&!Pink(y);
                                         Color32[] backdrop=null;
-                                        if(refractProbe)
+                                        if(backgroundProbe)
                                         {
-                                            backdrop=Render(preview,mesh,a,null,angle,p.backlight,sz,true,true);
+                                            backdrop=Render(preview,mesh,a,null,angle,backlight,sz,true,true);
                                             good &= Mathf.Max(Difference(x,backdrop),Difference(y,backdrop))>.001f;
                                         }
                                         pink|=Pink(x)||Pink(y);valid|=good;
                                         if(good)d=Mathf.Max(d,Difference(x,y));
                                         if(compare)
                                         {
-                                            var sx=Render(preview,mesh,sa,pre==null?null:pre+"_stock_off.png",angle,p.backlight,sz,refractProbe);
-                                            var sy=Render(preview,mesh,sb,pre==null?null:pre+"_stock_on.png",angle,p.backlight,sz,refractProbe);
+                                            var sx=Render(preview,mesh,sa,pre==null?null:pre+"_stock_off.png",angle,backlight,sz,backgroundProbe);
+                                            var sy=Render(preview,mesh,sb,pre==null?null:pre+"_stock_on.png",angle,backlight,sz,backgroundProbe);
                                             bool ok=good&&HasGeometry(sx)&&HasGeometry(sy)&&!Pink(sx)&&!Pink(sy);
-                                            if(refractProbe) ok &= Mathf.Max(Difference(sx,backdrop),Difference(sy,backdrop))>.001f;
+                                            if(backgroundProbe) ok &= Mathf.Max(Difference(sx,backdrop),Difference(sy,backdrop))>.001f;
                                             refValid&=ok;
                                             if(ok){refD=Mathf.Max(refD,Difference(sx,sy));refImage=Mathf.Max(refImage,Mathf.Max(Difference(x,sx),Difference(y,sy)));}
                                         }
@@ -466,6 +522,8 @@ namespace NNToon
                                 if(furSurface)row.detail+=" / Fur土台専用条件（毛束長0・マスク黒）";
                                 if(outlineOnly)row.detail+=" / 輪郭線専用条件";
                                 if(refractProbe)row.detail+=" / パターン背景・背景のみ画像比較";
+                                if(fake)row.detail+=" / ステンシル受け面・受け面のみ画像比較";
+                                if(liteShadow)row.detail+=" / 逆光・環境影補正0・不透明影テクスチャ";
                                 row.referenceShader=compare?stock.name:"";row.referenceStatus=refStatus;row.referenceDifference=refD;row.referenceImageDifference=refImage;
                             }
                             catch(Exception e){Add(report,s,p.name,"エラー",e.Message);}
