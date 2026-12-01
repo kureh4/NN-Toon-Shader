@@ -2,6 +2,21 @@ Shader "Hidden/NNToon_ltspass_proponly"
 {
     Properties
     {
+        [Enum(Off,0,On,1)] _NNPoiHueEnabled ("Poiyomi Hue Enabled", Float) = 0
+        [Enum(Select,0,Shift,1)] _NNPoiHueMode ("Poiyomi Hue Mode", Float) = 1
+        _NNPoiHue ("Poiyomi OKLab Hue", Range(0,1)) = 0
+        _NNPoiHueSpeed ("Poiyomi Hue Speed", Range(-5,5)) = 0
+        [Enum(Off,0,On,1)] _NNPoiRGBAEnabled ("Poiyomi RGBA Enabled", Float) = 0
+        [NoScaleOffset] _NNPoiRGBAMask ("Poiyomi RGBA Mask", 2D) = "black" {}
+        _NNPoiRGBARColor ("Poiyomi RGBA R Color", Color) = (1,1,1,0)
+        [Enum(Normal,0,Darken,1,Multiply,2,Screen,6)] _NNPoiRGBARBlend ("Poiyomi RGBA R Blend", Float) = 0
+        _NNPoiRGBAGColor ("Poiyomi RGBA G Color", Color) = (1,1,1,0)
+        [Enum(Normal,0,Darken,1,Multiply,2,Screen,6)] _NNPoiRGBAGBlend ("Poiyomi RGBA G Blend", Float) = 0
+        _NNPoiRGBABColor ("Poiyomi RGBA B Color", Color) = (1,1,1,0)
+        [Enum(Normal,0,Darken,1,Multiply,2,Screen,6)] _NNPoiRGBABBlend ("Poiyomi RGBA B Blend", Float) = 0
+        _NNPoiRGBAAColor ("Poiyomi RGBA A Color", Color) = (1,1,1,0)
+        [Enum(Normal,0,Darken,1,Multiply,2,Screen,6)] _NNPoiRGBAABlend ("Poiyomi RGBA A Blend", Float) = 0
+
         _NNPoiChromatize ("Poiyomi OKLab Chromatize", Range(-1,10)) = 0
 
         //----------------------------------------------------------------------------------------------------------------------

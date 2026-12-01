@@ -353,8 +353,18 @@
 #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
     #include "NNPoiChromatize.hlsl"
     #define NN_POI_MAIN_CHROMATIZE fd.col.rgb = NNPoiChromatizeMain(fd.col.rgb, _NNPoiChromatize);
+    #define NN_POI_MAIN_EXTENSIONS \
+        fd.col.rgb = NNPoiHueMain(fd.col.rgb, _NNPoiHueEnabled, _NNPoiHue, _NNPoiHueSpeed, _NNPoiHueMode); \
+        if (_NNPoiRGBAEnabled > 0.5) { \
+            float4 nnPoiMask = LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, fd.uvMain); \
+            fd.col.rgb = NNPoiRGBAColor(fd.col.rgb, nnPoiMask.r, _NNPoiRGBARColor, _NNPoiRGBARBlend); \
+            fd.col.rgb = NNPoiRGBAColor(fd.col.rgb, nnPoiMask.g, _NNPoiRGBAGColor, _NNPoiRGBAGBlend); \
+            fd.col.rgb = NNPoiRGBAColor(fd.col.rgb, nnPoiMask.b, _NNPoiRGBABColor, _NNPoiRGBABBlend); \
+            fd.col.rgb = NNPoiRGBAColor(fd.col.rgb, nnPoiMask.a, _NNPoiRGBAAColor, _NNPoiRGBAABlend); \
+        }
 #else
     #define NN_POI_MAIN_CHROMATIZE
+    #define NN_POI_MAIN_EXTENSIONS
 #endif
 
 #if !defined(OVERRIDE_MAIN)
@@ -362,7 +372,8 @@
         LIL_GET_MAIN_TEX \
         LIL_APPLY_MAIN_TONECORRECTION \
         fd.col *= _Color; \
-        NN_POI_MAIN_CHROMATIZE
+        NN_POI_MAIN_CHROMATIZE \
+        NN_POI_MAIN_EXTENSIONS
 #endif
 
 //------------------------------------------------------------------------------------------------------------------------------

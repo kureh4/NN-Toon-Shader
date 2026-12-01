@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0-alpha.6",
+  "features": [
+    "OKLab hue shift/select and time animation",
+    "RGBA albedo masking: Normal/Darken/Multiply/Screen"
+  ],
+  "updated_shader_files": 44,
+  "existing_shader_count": 66,
+  "shader_names_unchanged": true,
+  "all_existing_meta_files_unchanged": true,
+  "old_compatibility_shader_byte_identical": true,
+  "existing_properties_preserved": true,
+  "default_off": true,
+  "unity_tested": false,
+  "render_tested": false,
+  "limitations": [
+    "RGBA emission, normal, PBR, per-channel textures and global mask routing not ported",
+    "Lite/Gem/FakeShadow/baker not supported",
+    "No Unity runtime or shader compilation test"
+  ]
+}
