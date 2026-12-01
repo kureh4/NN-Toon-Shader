@@ -2,6 +2,16 @@ Shader "Hidden/NNToonTessellationCutoutOutline"
 {
     Properties
     {
+        [Enum(Off,0,On,1)] _NNPoiRGBATextureEnabled ("RGBA Texture Enabled", Float) = 0
+        _NNPoiRGBARAlbedoTex ("RGBA R Albedo Texture", 2D) = "white" {}
+        _NNPoiRGBARTextureWeight ("RGBA R Texture Influence", Range(0,1)) = 0
+        _NNPoiRGBAGAlbedoTex ("RGBA G Albedo Texture", 2D) = "white" {}
+        _NNPoiRGBAGTextureWeight ("RGBA G Texture Influence", Range(0,1)) = 0
+        _NNPoiRGBABAlbedoTex ("RGBA B Albedo Texture", 2D) = "white" {}
+        _NNPoiRGBABTextureWeight ("RGBA B Texture Influence", Range(0,1)) = 0
+        _NNPoiRGBAAAlbedoTex ("RGBA A Albedo Texture", 2D) = "white" {}
+        _NNPoiRGBAATextureWeight ("RGBA A Texture Influence", Range(0,1)) = 0
+
         [Enum(Off,0,On,1)] _NNPoiRGBAPBREnabled ("RGBA PBR Enabled", Float) = 0
         _NNPoiRGBARMetallic ("RGBA R Metallic ", Range(0,1)) = 0
         _NNPoiRGBARMetallicWeight ("RGBA R Metallic Weight", Range(0,1)) = 0

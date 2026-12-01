@@ -824,6 +824,17 @@ CBUFFER_START(UnityPerMaterial)
     float _NNPoiHue;
     float _NNPoiHueSpeed;
     float _NNPoiRGBAEnabled;
+    #if !defined(LIL_MULTI) && !defined(LIL_FUR) && !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+        float _NNPoiRGBATextureEnabled;
+        float4 _NNPoiRGBARAlbedoTex_ST;
+        float _NNPoiRGBARTextureWeight;
+        float4 _NNPoiRGBAGAlbedoTex_ST;
+        float _NNPoiRGBAGTextureWeight;
+        float4 _NNPoiRGBABAlbedoTex_ST;
+        float _NNPoiRGBABTextureWeight;
+        float4 _NNPoiRGBAAAlbedoTex_ST;
+        float _NNPoiRGBAATextureWeight;
+    #endif
     #if !defined(LIL_MULTI) && !defined(LIL_FUR) && !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER) && !defined(LIL_REFRACTION) && !defined(LIL_REFRACTION_BLUR2)
         float _NNPoiRGBAPBREnabled;
         float _NNPoiRGBARMetallic;
@@ -970,6 +981,12 @@ uint _UdonForceSceneLighting;
 // Custom properties
 #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
     TEXTURE2D(_NNPoiRGBAMask);
+    #if !defined(LIL_MULTI) && !defined(LIL_FUR) && !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+        TEXTURE2D(_NNPoiRGBARAlbedoTex);
+        TEXTURE2D(_NNPoiRGBAGAlbedoTex);
+        TEXTURE2D(_NNPoiRGBABAlbedoTex);
+        TEXTURE2D(_NNPoiRGBAAAlbedoTex);
+    #endif
     #if !defined(LIL_MULTI) && !defined(LIL_FUR) && !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
         TEXTURE2D(_NNPoiRGBARNormalMap);
         TEXTURE2D(_NNPoiRGBAGNormalMap);

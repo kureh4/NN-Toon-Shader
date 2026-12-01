@@ -670,6 +670,26 @@ namespace NNToon
                                                 m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"Color"), channel+" 色（Alpha = 強度）");
                                                 m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"Blend"), channel+" 合成方式");
                                             }
+                                            if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiRGBATextureEnabled")))
+                                            {
+                                                lilEditorGUI.DrawLine();
+                                                EditorGUILayout.LabelField("RGBA チャンネル別テクスチャ / Albedo", boldLabel);
+                                                var nnTexEnabled = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBATextureEnabled");
+                                                m_MaterialEditor.ShaderProperty(nnTexEnabled, "個別テクスチャを有効");
+                                                if(nnTexEnabled.hasMixedValue || nnTexEnabled.floatValue > 0.5f)
+                                                {
+                                                    EditorGUI.indentLevel++;
+                                                    foreach(string channel in new[]{"R","G","B","A"})
+                                                    {
+                                                        var tex = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"AlbedoTex");
+                                                        m_MaterialEditor.TexturePropertySingleLine(new GUIContent(channel+" カラーテクスチャ"),tex);
+                                                        m_MaterialEditor.TextureScaleOffsetProperty(tex);
+                                                        m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"TextureWeight"), channel+" テクスチャ適用率");
+                                                    }
+                                                    EditorGUI.indentLevel--;
+                                                    EditorGUILayout.HelpBox("上の各チャンネルの色（Alphaは合成強度）とテクスチャRGBAを乗算します。色のAlphaが0なら表示されません。適用率0では従来の単色合成のままです。メインUVに個別のTiling/Offsetを追加します。", MessageType.Info);
+                                                }
+                                            }
                                             if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiRGBAPBREnabled")))
                                             {
                                                 lilEditorGUI.DrawLine();
