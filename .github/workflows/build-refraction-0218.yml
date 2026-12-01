@@ -1,0 +1,25 @@
+name: Build NN v0.2.0-alpha.18 Refraction RGBA support
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/build-refraction-0218.yml
+      - tools/port_refraction_0218.py
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 tools/port_refraction_0218.py
+      - name: Stage release
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f package docs/index.json docs/changelog.html docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.18.zip extension-0218-report.json
+          git commit -m "Release refraction RGBA support and background validation"
+          git push origin HEAD:refs/heads/release/0.2.0-alpha.18
