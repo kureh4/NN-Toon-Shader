@@ -1,8 +1,0 @@
-{
-  "name": "NN.Toon.Editor",
-  "rootNamespace": "NekoNeko.NNToon",
-  "includePlatforms": [
-    "Editor"
-  ],
-  "autoReferenced": true
-}

@@ -1,0 +1,17 @@
+Shader "NN/[Optional] NNToonLiteOverlayOnePass"
+{
+    Properties
+    {
+        lilProperties "DefaultLite"
+        lilProperties "DefaultTransparent"
+    }
+
+    lilPassShaderName "Hidden/NNToon_ltspass_lite_transparent"
+    lilSubShaderTags {"RenderType" = "TransparentCutout" "Queue" = "AlphaTest+10"}
+    lilSubShaderBRP "DefaultUsePassOverlayNoForwardAdd"
+    lilSubShaderLWRP "DefaultUsePassOverlay"
+    lilSubShaderURP "DefaultUsePassOverlay"
+    lilSubShaderHDRP "DefaultUsePassOverlay"
+
+    CustomEditor "*LIL_EDITOR_NAME*"
+}

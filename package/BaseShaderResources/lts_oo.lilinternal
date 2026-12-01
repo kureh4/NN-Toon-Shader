@@ -1,0 +1,17 @@
+Shader "NN/[Optional] NNToonOutlineOnly"
+{
+    Properties
+    {
+        lilProperties "Default"
+        lilProperties "DefaultOpaque"
+    }
+
+    lilPassShaderName "Hidden/NNToon_ltspass_opaque"
+    lilSubShaderTags {"RenderType" = "Opaque" "Queue" = "Geometry"}
+    lilSubShaderBRP "DefaultUsePassOutlineOnly"
+    lilSubShaderLWRP "DefaultUsePassOutlineOnly"
+    lilSubShaderURP "DefaultUsePassOutlineOnly"
+    lilSubShaderHDRP "DefaultUsePassOutlineOnly"
+
+    CustomEditor "*LIL_EDITOR_NAME*"
+}

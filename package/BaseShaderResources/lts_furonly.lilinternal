@@ -1,0 +1,17 @@
+Shader "NN/[Optional] NNToonFurOnlyTransparent"
+{
+    Properties
+    {
+        lilProperties "Default"
+        lilProperties "DefaultFurTransparent"
+    }
+
+    lilPassShaderName "Hidden/NNToonFur"
+    lilSubShaderTags {"RenderType" = "TransparentCutout" "Queue" = "Transparent"}
+    lilSubShaderBRP "DefaultUsePassFurOnly"
+    lilSubShaderLWRP "DefaultUsePassFurOnly"
+    lilSubShaderURP "DefaultUsePassFurOnly"
+    lilSubShaderHDRP "DefaultUsePassFurOnly"
+
+    CustomEditor "*LIL_EDITOR_NAME*"
+}

@@ -1,0 +1,22 @@
+fileFormatVersion: 2
+guid: 64ef7c7227c5f5cca89284b76b7056e0
+ShaderImporter:
+  externalObjects: {}
+  defaultTextures:
+  - _MainTex: {instanceID: 0}
+  - _ShadowStrengthMask: {instanceID: 0}
+  - _ShadowColorTex: {instanceID: 0}
+  - _ShadowBorderMask: {instanceID: 0}
+  - _ShadowBlurMask: {instanceID: 0}
+  - _Shadow2ndColorTex: {instanceID: 0}
+  - _FurNoiseMask: {fileID: 2800000, guid: fd73676c2c28e4c9a911a7bbee6b9096, type: 3}
+  - _FurMask: {instanceID: 0}
+  - _FurLengthMask: {instanceID: 0}
+  - _FurVectorTex: {instanceID: 0}
+  - _BaseMap: {instanceID: 0}
+  - _BaseColorMap: {instanceID: 0}
+  nonModifiableTextures: []
+  preprocessorOverride: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

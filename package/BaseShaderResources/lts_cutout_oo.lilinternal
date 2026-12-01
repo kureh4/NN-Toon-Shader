@@ -1,0 +1,17 @@
+Shader "NN/[Optional] NNToonOutlineOnlyCutout"
+{
+    Properties
+    {
+        lilProperties "Default"
+        lilProperties "DefaultCutout"
+    }
+
+    lilPassShaderName "Hidden/NNToon_ltspass_cutout"
+    lilSubShaderTags {"RenderType" = "TransparentCutout" "Queue" = "AlphaTest"}
+    lilSubShaderBRP "DefaultUsePassOutlineOnly"
+    lilSubShaderLWRP "DefaultUsePassOutlineOnly"
+    lilSubShaderURP "DefaultUsePassOutlineOnly"
+    lilSubShaderHDRP "DefaultUsePassOutlineOnly"
+
+    CustomEditor "*LIL_EDITOR_NAME*"
+}
