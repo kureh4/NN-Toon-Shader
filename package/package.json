@@ -1,0 +1,15 @@
+{
+  "name": "jp.nekoneko.nntoon",
+  "displayName": "NN - Toon Shader (Alpha)",
+  "version": "0.1.3-alpha.1",
+  "unity": "2022.3",
+  "description": "Experimental hybrid toon shader for Unity and VRChat PC. Poiyomi and lilToon derived code; not production verified.",
+  "author": {
+    "name": "ねこねこ",
+    "url": "https://github.com/kureh4"
+  },
+  "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.1.3-alpha.1.zip",
+  "vpmDependencies": {},
+  "license": "SEE LICENSE IN LICENSE.md",
+  "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html"
+}

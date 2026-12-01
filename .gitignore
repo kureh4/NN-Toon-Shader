@@ -1,0 +1,28 @@
+# Unity local/build files
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Bb]uild/
+[Bb]uilds/
+.vs/
+.idea/
+*.csproj
+*.sln
+*.user
+*.unitypackage
+*.zip
+Assets/_LockedShaderCache/
+Assets/_LockedShaderCache.meta
+Assets/nekoneko/NNToonShader/Tests/
+Assets/nekoneko/NNToonShader/Tests.meta
+Assets/nekoneko/NNToonShader/AvatarTests/
+Assets/nekoneko/NNToonShader/AvatarTests.meta
+Assets/nekoneko/NNToonShader/GeneratedAvatars/
+Assets/nekoneko/NNToonShader/GeneratedAvatars.meta
+
+# Keep VPM distribution archives tracked
+!docs/packages/*.zip
+Assets/nekoneko/NNToonShaderGenerated/
+Assets/nekoneko/NNToonShaderGenerated.meta
