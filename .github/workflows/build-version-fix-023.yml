@@ -1,0 +1,48 @@
+name: Build and stage NN v0.2.0-alpha.3
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/build-version-fix-023.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and validate VPM archive
+        run: |
+          python3 build_vpm.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import json,zipfile,hashlib
+          p=Path('package')
+          m=json.loads((p/'package.json').read_text())
+          assert m['version']=='0.2.0-alpha.3'
+          gui=(p/'Editor/lilInspector/lilGUIUtility.cs').read_text()
+          notice=(p/'Editor/NNUpdateNotice.cs').read_text()
+          assert '[Update] NNToon' not in gui
+          assert 'latestVersion.semver > lilConstants.Version.semver' not in gui
+          assert 'NNUpdateNotice.PackageVersion' in gui
+          assert 'Compare(f.Latest,Local(f))>0' in notice
+          assert '0.2.0-alpha.3' in notice
+          idx=json.loads(Path('docs/index.json').read_text())
+          v=idx['packages'][m['name']]['versions']
+          assert '0.2.0-alpha.2' in v
+          z=Path('docs/packages')/(m['name']+'-'+m['version']+'.zip')
+          assert hashlib.sha256(z.read_bytes()).hexdigest()==v[m['version']]['zipSHA256']
+          with zipfile.ZipFile(z) as f:
+              assert f.testzip() is None
+              for a in p.rglob('*'):
+                  if a.is_file(): assert f.read(a.relative_to(p).as_posix())==a.read_bytes()
+          print('Static release checks passed; Unity not tested')
+          PY
+      - name: Commit release to staging
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f docs/index.json docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.3.zip
+          git commit -m "Publish v0.2.0-alpha.3 version notice fix"
+          git push origin HEAD:refs/heads/release/0.2.0-alpha.3

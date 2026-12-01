@@ -37,47 +37,20 @@ namespace NNToon
 
         private static void DrawWebPages()
         {
-            VersionCheck();
+            // NN and upstream versions are independent. All update comparisons
+            // are performed by NNUpdateNotice against the respective VPM feeds.
             var labelStyle = new GUIStyle(GUI.skin.label){fontStyle = FontStyle.Bold};
-            string versionLabel = "NNToon " + lilConstants.currentVersionName;
-            if(latestVersion != null && latestVersion.semver > lilConstants.Version.semver)
-            {
-                versionLabel = "[Update] NNToon " + lilConstants.currentVersionName + " -> " + latestVersion.version;
-                labelStyle.normal.textColor = Color.red;
-            }
-
+            string versionLabel = "NN - Toon Shader " + global::NekoNeko.NNToon.NNUpdateNotice.PackageVersion;
             edSet.isShowWebPages = lilEditorGUI.DrawSimpleFoldout(versionLabel, edSet.isShowWebPages, labelStyle, isCustomEditor);
             if(edSet.isShowWebPages)
             {
                 EditorGUI.indentLevel++;
-                lilEditorGUI.DrawWebButton("BOOTH", lilConstants.boothURL);
-                lilEditorGUI.DrawWebButton("GitHub", lilConstants.githubURL);
+                EditorGUILayout.LabelField("lilToon base", global::NekoNeko.NNToon.NNUpdateNotice.LilSourceVersion);
+                EditorGUILayout.LabelField("Poiyomi source", global::NekoNeko.NNToon.NNUpdateNotice.PoiSourceVersion);
+                lilEditorGUI.DrawWebButton("NN - GitHub", "https://github.com/kureh4/NN-Toon-Shader");
+                lilEditorGUI.DrawWebButton("NN - VCC", "https://kureh4.github.io/NN-Toon-Shader/");
+                lilEditorGUI.DrawWebButton("lilToon - GitHub", lilConstants.githubURL);
                 EditorGUI.indentLevel--;
-            }
-        }
-
-        private static void VersionCheck()
-        {
-            if(string.IsNullOrEmpty(latestVersion.version))
-            {
-                if(!string.IsNullOrEmpty(lilEditorParameters.instance.versionInfo))
-                {
-                    try
-                    {
-                        EditorJsonUtility.FromJsonOverwrite(lilEditorParameters.instance.versionInfo, latestVersion);
-                    }
-                    catch(ArgumentException)
-                    {
-                        lilEditorParameters.instance.versionInfo = string.Empty;
-                    }
-                }
-                if(string.IsNullOrEmpty(latestVersion.version))
-                {
-                    lilEditorParameters.instance.versionInfo = string.Empty;
-                    latestVersion.version = lilConstants.currentVersionName;
-                }
-                latestVersion.semver = new SemVerParser(latestVersion.version);
-                return;
             }
         }
 

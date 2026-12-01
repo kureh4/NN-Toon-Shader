@@ -170,10 +170,11 @@ namespace NekoNeko.NNToon
             }
             return best;
         }
+        internal static string PackageVersion => installed.TryGetValue("jp.nekoneko.nntoon",out string v)?v:"0.2.0-alpha.3";
         private static string Local(Feed f)
         {
             if(f.Source!="")return f.Source;
-            return installed.TryGetValue(f.Id,out string v)?v:"0.2.0-alpha.2";
+            return PackageVersion;
         }
         private static bool UpdateAvailable(Feed f) => f.Error==null && f.LastSuccess>0 && Now-f.LastSuccess>=0 && Now-f.LastSuccess<CacheSeconds && Compare(f.Latest,Local(f))>0;
         internal static void Draw(bool japanese)
