@@ -99,7 +99,7 @@ namespace NekoNeko.NNToon
         static void Report()
         {
             var mats=Selection.objects.OfType<Material>().Where(IsNN).Distinct().ToArray(); if(mats.Length==0){EditorUtility.DisplayDialog("NN Toon","ProjectでNNマテリアルを選択してください。","OK");return;}
-            var sb=new System.Text.StringBuilder();sb.AppendLine("NN - Toon Shader v0.1.3-alpha.1 / shared shader check");sb.AppendLine("Unity="+Application.unityVersion+" graphics="+SystemInfo.graphicsDeviceType);sb.AppendLine("materials="+mats.Length+" unique shader assets="+mats.Select(m=>AssetDatabase.GetAssetPath(m.shader)).Distinct().Count());
+            var sb=new System.Text.StringBuilder();sb.AppendLine("NN - Toon Shader v0.1.4-alpha.1 / shared shader check");sb.AppendLine("Unity="+Application.unityVersion+" graphics="+SystemInfo.graphicsDeviceType);sb.AppendLine("materials="+mats.Length+" unique shader assets="+mats.Select(m=>AssetDatabase.GetAssetPath(m.shader)).Distinct().Count());
             var groups=mats.GroupBy(m=>string.Join(" ",m.shaderKeywords.OrderBy(k=>k,StringComparer.Ordinal))).ToArray();sb.AppendLine("keyword configurations="+groups.Length); foreach(var g in groups)sb.AppendLine("group="+g.Count()+" keywords="+g.Key);
             foreach(var m in mats)sb.AppendLine(m.name+" / shader supported="+m.shader.isSupported+" / shader messages="+ShaderUtil.GetShaderMessages(m.shader).Length);
             var dir=Path.GetFullPath("Library/NNToonAlphaTests/"+DateTime.Now.ToString("yyyyMMdd_HHmmss_fff"));Directory.CreateDirectory(dir);

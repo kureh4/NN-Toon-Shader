@@ -87,6 +87,7 @@ namespace NekoNeko.NNToon {
     bool Enabled(string n){return !Has(n)||On(map[n]);}
     void Draw(string n) {
         if(!Has(n)||!drawn.Add(n))return; var p=map[n];var i=info[n];string label=Label(i);
+        if(n=="_MainTexHSVG"){ DrawHSVG(p); return; }
         if(p.type==MaterialProperty.PropType.Texture) {
             LilInspectorGUI.TexturePropertySingleLine(editor,new GUIContent(label),p);
             if((p.flags&MaterialProperty.PropFlags.NoScaleOffset)==0 && Sub(n+"_st",T("タイリング・オフセット","Tiling & offset"))) editor.TextureScaleOffsetProperty(p);
@@ -97,6 +98,39 @@ namespace NekoNeko.NNToon {
             if(EditorGUI.EndChangeCheck()){editor.RegisterPropertyChangeUndo(label);Write(p,v);foreach(Material m in editor.targets){if(n=="_Mode")Alpha.ApplyPreset(m,v);else Alpha.Sync(m);EditorUtility.SetDirty(m);}}
             EditorGUI.showMixedValue=mixed;
         } else editor.ShaderProperty(p,label);
+    }
+    // Adaptation of lilToon HSVG UI. Each slider updates only its component,
+    // so multi-selection does not overwrite unrelated color settings.
+    void DrawHSVG(MaterialProperty p) {
+        string[] labels={T("色相","Hue"),T("彩度","Saturation"),T("明度","Value"),T("ガンマ","Gamma")};
+        float[] lo={-0.5f,0f,0f,0.01f}, hi={0.5f,2f,2f,3f};
+        foreach(int index in new[]{0,1,2,3}){
+            var mats=editor.targets.OfType<Material>().ToArray();
+            float current=p.vectorValue[index];
+            bool mixed=EditorGUI.showMixedValue;
+            EditorGUI.showMixedValue=mats.Any(m=>m.GetVector(p.name)[index]!=current);
+            EditorGUI.BeginChangeCheck();
+            float next=EditorGUILayout.Slider(Event.current.alt?p.name+"."+"xyzw"[index]:labels[index],current,lo[index],hi[index]);
+            if(EditorGUI.EndChangeCheck()){
+                editor.RegisterPropertyChangeUndo(labels[index]);
+                foreach(var m in mats){Vector4 v=m.GetVector(p.name);v[index]=next;m.SetVector(p.name,v);EditorUtility.SetDirty(m);}
+            }
+            EditorGUI.showMixedValue=mixed;
+        }
+        if(GUILayout.Button(T("リセット","Reset"))){editor.RegisterPropertyChangeUndo("Reset HSV / Gamma");p.vectorValue=new Vector4(0,1,1,1);GUI.changed=true;}
+    }
+    void LilTone(){
+        EditorGUILayout.BeginVertical(LilInspectorGUI.boxOuter);
+        if(Sub("main_lil_tone",T("色調補正","Color adjustment"),true)){
+            EditorGUILayout.BeginVertical(LilInspectorGUI.boxInnerHalf);
+            Draw("_MainColorAdjustMask");
+            EditorGUILayout.LabelField("HSV / Gamma",LilInspectorGUI.boldLabel);
+            Draw("_MainTexHSVG");
+            LilInspectorGUI.DrawLine();
+            Row("_NNLilGradationTex+_NNLilGradationStrength");
+            EditorGUILayout.EndVertical();
+        }
+        EditorGUILayout.EndVertical();
     }
     void Row(string key){var pair=key.Split('+');if(pair.Length!=2){Draw(key);return;}string n=pair[0],c=pair[1];if(!Has(n)||!Has(c)||drawn.Contains(n)||drawn.Contains(c)||map[n].type!=MaterialProperty.PropType.Texture){Draw(n);Draw(c);return;}
         drawn.Add(n);drawn.Add(c);string label=n=="_MainTex"?L("sMainColorAlpha"):Label(info[n]);LilInspectorGUI.TexturePropertySingleLine(editor,new GUIContent(label),map[n],map[c]);
@@ -117,7 +151,7 @@ namespace NekoNeko.NNToon {
         } else if(id=="rim"){
             Layer(T("リムライト 1","Rim light 1"),"_EnableRimLighting","_RimLightColor","_RimBlendStrength","_RimWidth","_RimBlur");Layer(T("リムライト 2","Rim light 2"),"_EnableRim2Lighting","_Rim2LightColor","_Rim2BlendStrength");Draw("_EnableDepthRimLighting");
         } else if(id=="main"){
-            Layer(L("sMainColorAlpha"),"","_MainTex+_Color");Layer(T("色調補正","Color adjustment"),"_MainColorAdjustToggle","_MainHueShiftToggle","_MainHueShift");Layer(T("アルファマスク","Alpha mask"),"","_AlphaMask","_MainAlphaMaskMode");
+            Layer(L("sMainColorAlpha"),"","_MainTex+_Color");LilTone();Layer(T("Poiyomi 色調整","Poiyomi Color Adjust"),"_MainColorAdjustToggle","_MainHueShiftToggle","_MainHueShift","_Saturation","_MainBrightness","_MainGamma","_MainColorAdjustTexture");Layer(T("アルファマスク","Alpha mask"),"","_AlphaMask","_MainAlphaMaskMode");
         } else if(id=="normal"){
             Layer(T("ノーマルマップ","Normal map"),"","_BumpMap+_BumpScale");Layer(T("ノーマルマップ 2nd","Normal map 2nd"),"_UseBump2ndMap","_Bump2ndMap+_Bump2ndScale");
         } else {
@@ -137,7 +171,7 @@ namespace NekoNeko.NNToon {
     public override void OnGUI(MaterialEditor materialEditor,MaterialProperty[] props){
         editor=materialEditor;map=props.GroupBy(p=>p.name).ToDictionary(g=>g.Key,g=>g.First());info=Alpha.Data.properties.Where(p=>map.ContainsKey(p.name)).GroupBy(p=>p.name).ToDictionary(g=>g.Key,g=>g.First());drawn.Clear();
         if(!styled||skin!=EditorGUIUtility.isProSkin){LilInspectorGUI.InitializeGUIStyles();styled=true;skin=EditorGUIUtility.isProSkin;}
-        EditorGUILayout.LabelField("NN - Toon Shader  v0.1.3-alpha.1",LilInspectorGUI.boldLabel);
+        EditorGUILayout.LabelField("NN - Toon Shader  v0.1.4-alpha.1",LilInspectorGUI.boldLabel);
         int lang=EditorGUILayout.Popup("Language",Japanese?0:1,new[]{"日本語","English"});if((lang==0)!=Japanese)Japanese=lang==0;
         tab=GUILayout.Toolbar(tab,new[]{L("sEditorModeAdvanced"),L("sEditorModePreset"),L("sEditorModeShaderSetting")});EditorGUILayout.Space();
         EditorGUI.BeginChangeCheck();

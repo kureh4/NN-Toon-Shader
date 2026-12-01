@@ -2,13 +2,17 @@ Shader "NN/Toon Shader"
 {
 	Properties
 	{
+        _MainTexHSVG ("HSV / Gamma", Vector) = (0, 1, 1, 1)
+        [NoScaleOffset] _MainColorAdjustMask ("Color Adjust Mask", 2D) = "white" {}
+        [NoScaleOffset] _NNLilGradationTex ("lilToon Gradation Map", 2D) = "white" {}
+        _NNLilGradationStrength ("lilToon Gradation Strength", Range(0,1)) = 0
 		[HideInInspector] _NNLilLighting ("lilToon Light Correction", Float) = 0
 		_NNLightMinLimit ("Light Min Limit", Range(0,1)) = 0.05
 		_NNLightMaxLimit ("Light Max Limit", Range(0,10)) = 1
 		_NNMonochromeLighting ("Monochrome Lighting", Range(0,1)) = 0
 		_NNAsUnlit ("As Unlit", Range(0,1)) = 0
 
-		[HideInInspector]shader_master_label ("NN Toon Shader v0.1.0 Alpha", Float) = 0
+		[HideInInspector]shader_master_label ("NN Toon Shader v0.1.4-alpha.1", Float) = 0
 		[HideInInspector]nn_shader_marker ("shader_is_using_thry_editor", Float) = 0
 		[HideInInspector]shader_locale ("0db0b86376c3dca4b9a6828ef8615fe0", Float) = 0
 		[HideInInspector]footer_website ("{texture:{name:icon-poilogo,height:24},action:{type:URL,data:https://www.poiyomi.com},hover:WEBSITE", Float) = 0
@@ -5739,6 +5743,48 @@ Shader "NN/Toon Shader"
 		SamplerState sampler_trilinear_repeat;
 		SamplerState sampler_point_clamp;
 		SamplerState sampler_point_repeat;
+        // lilToon 2.4.1 tone correction, Copyright (c) lilxyzw, MIT.
+        // Adapted sampling and symbol names; original HSVG formula preserved.
+        float4 _MainTexHSVG;
+        float _NNLilGradationStrength;
+        Texture2D _MainColorAdjustMask;
+        Texture2D _NNLilGradationTex;
+        float3 NNLilToneCorrection(float3 c, float4 hsvg)
+        {
+            c = pow(abs(c), hsvg.w);
+            float4 p = (c.b > c.g) ? float4(c.bg,-1.0,2.0/3.0) : float4(c.gb,0.0,-1.0/3.0);
+            float4 q = (p.x > c.r) ? float4(p.xyw, c.r) : float4(c.r, p.yzx);
+            float d = q.x - min(q.w, q.y);
+            float e = 1.0e-10;
+            float3 hsv = float3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
+            hsv = float3(hsv.x+hsvg.x,saturate(hsv.y*hsvg.y),saturate(hsv.z*hsvg.z));
+            return hsv.z - hsv.z * hsv.y + hsv.z * hsv.y * saturate(abs(frac(hsv.x + float3(1.0, 2.0/3.0, 1.0/3.0)) * 6.0 - 3.0) - 1.0);
+        }
+        float3 NNLilApplyMainTone(float3 col, float2 uv, SamplerState mainSampler)
+        {
+            // Neutral properties preserve original Poi rendering including HDR.
+            bool tone = any(_MainTexHSVG != float4(0,1,1,1));
+            if (!tone && _NNLilGradationStrength == 0.0) return col;
+            float3 corrected = tone ? NNLilToneCorrection(col, _MainTexHSVG) : col;
+            if (_NNLilGradationStrength != 0.0)
+            {
+                float3 coord = corrected;
+                #if !defined(UNITY_COLORSPACE_GAMMA)
+                    coord = saturate(1.055 * pow(abs(coord), 0.416666667) - 0.055);
+                #endif
+                float3 mapped = float3(
+                    _NNLilGradationTex.Sample(sampler_linear_clamp, float2(coord.r,0.5)).r,
+                    _NNLilGradationTex.Sample(sampler_linear_clamp, float2(coord.g,0.5)).g,
+                    _NNLilGradationTex.Sample(sampler_linear_clamp, float2(coord.b,0.5)).b);
+                #if !defined(UNITY_COLORSPACE_GAMMA)
+                    coord = coord * (coord * (coord * 0.305306011 + 0.682171111) + 0.012522878);
+                    mapped = mapped * (mapped * (mapped * 0.305306011 + 0.682171111) + 0.012522878);
+                #endif
+                corrected = lerp(coord,mapped,_NNLilGradationStrength);
+            }
+            return lerp(col,corrected,_MainColorAdjustMask.Sample(mainSampler,uv).r);
+        }
+
 		
 		#define DielectricSpec half4(0.04h, 0.04h, 0.04h, 1.0h - 0.04h)
 		#define PI_OVER_2 1.5707963f
@@ -15962,6 +16008,7 @@ Shader "NN/Toon Shader"
 				#endif
 				//endex
 				
+				mainTexture.rgb = NNLilApplyMainTone(mainTexture.rgb, mainUV, sampler_MainTex);
 				applyMainColor(poiFragData, poiMesh, poiCam, poiMods, mainTexture);
 				
 				//ifex _VideoEffectsEnable==0
@@ -40840,6 +40887,7 @@ Shader "NN/Toon Shader"
 				#endif
 				//endex
 				
+				mainTexture.rgb = NNLilApplyMainTone(mainTexture.rgb, mainUV, sampler_MainTex);
 				applyMainColor(poiFragData, poiMesh, poiCam, poiMods, mainTexture);
 				
 				//ifex _VideoEffectsEnable==0
@@ -60937,6 +60985,7 @@ Shader "NN/Toon Shader"
 				#endif
 				//endex
 				
+				mainTexture.rgb = NNLilApplyMainTone(mainTexture.rgb, mainUV, sampler_MainTex);
 				applyMainColor(poiFragData, poiMesh, poiCam, poiMods, mainTexture);
 				
 				//ifex _VideoEffectsEnable==0
@@ -77211,6 +77260,7 @@ Shader "NN/Toon Shader"
 				#endif
 				//endex
 				
+				mainTexture.rgb = NNLilApplyMainTone(mainTexture.rgb, mainUV, sampler_MainTex);
 				applyMainColor(poiFragData, poiMesh, poiCam, poiMods, mainTexture);
 				
 				//ifex _VideoEffectsEnable==0
@@ -84869,6 +84919,7 @@ Shader "NN/Toon Shader"
 				#endif
 				//endex
 				
+				mainTexture.rgb = NNLilApplyMainTone(mainTexture.rgb, mainUV, sampler_MainTex);
 				applyMainColor(poiFragData, poiMesh, poiCam, poiMods, mainTexture);
 				
 				//ifex _VideoEffectsEnable==0

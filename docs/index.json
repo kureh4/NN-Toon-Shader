@@ -21,6 +21,22 @@
           "license": "SEE LICENSE IN LICENSE.md",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "427654c1ef0b9076b24f730630fbc76aa846dfaa3b4462b2a998ff09e56bfa9a"
+        },
+        "0.1.4-alpha.1": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Alpha)",
+          "version": "0.1.4-alpha.1",
+          "unity": "2022.3",
+          "description": "Experimental hybrid toon shader for Unity and VRChat PC. Poiyomi and lilToon derived code; not production verified.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.1.4-alpha.1.zip",
+          "vpmDependencies": {},
+          "license": "SEE LICENSE IN LICENSE.md",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "0c9c8ba94995911dd893cff01896d87bbf197140a202a0d6bc7bf71e4b1d5696"
         }
       }
     }
