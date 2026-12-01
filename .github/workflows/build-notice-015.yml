@@ -1,0 +1,28 @@
+name: Build NN update notifications v0.1.5-alpha.1
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/build-notice-015.yml
+      - tools/NNUpdateNotice.cs
+      - tools/release_notice_015.py
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nn-notice-release
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build VPM package
+        run: python3 tools/release_notice_015.py
+      - name: Commit release to staging branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f package docs
+          git commit -m "Release NN Toon Shader v0.1.5-alpha.1 update notifications"
+          git push origin HEAD:refs/heads/release/0.1.5-alpha.1
