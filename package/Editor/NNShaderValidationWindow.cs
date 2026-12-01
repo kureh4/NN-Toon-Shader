@@ -207,6 +207,12 @@ namespace NNToon
                 string c=ch;
                 Texture2D mask=masks["RGBA".IndexOf(c,StringComparison.Ordinal)];
                 yield return new Probe{name="RGBA "+c+" normal",required=new[]{"_NNPoiRGBAEnabled","_NNPoiRGBAMask","_NNPoiRGBANormalEnabled","_NNPoiRGBA"+c+"NormalMap","_NNPoiRGBA"+c+"NormalStrength"},setup=m=>{T(m,"_NNPoiRGBAMask",mask);F(m,"_NNPoiRGBAEnabled",1);T(m,"_NNPoiRGBA"+c+"NormalMap",normal);F(m,"_NNPoiRGBA"+c+"NormalStrength",1);F(m,"_UseShadow",1);F(m,"_UseReflection",1);F(m,"_Smoothness",.7f);F(m,"_ShadowNormalStrength",1);},off=m=>F(m,"_NNPoiRGBANormalEnabled",0),on=m=>F(m,"_NNPoiRGBANormalEnabled",1)};
+                foreach(string field in new[]{"Metallic","Smoothness"})
+                {
+                    string f=field;
+                    string value="_NNPoiRGBA"+c+f;
+                    yield return new Probe{name="RGBA "+c+" "+f,required=new[]{"_NNPoiRGBAEnabled","_NNPoiRGBAMask","_NNPoiRGBAPBREnabled","_UseReflection",value,value+"Weight"},setup=m=>{T(m,"_NNPoiRGBAMask",mask);F(m,"_NNPoiRGBAEnabled",1);F(m,"_UseReflection",1);F(m,"_ApplySpecular",1);F(m,"_ApplyReflection",1);F(m,"_SpecularToon",0);F(m,"_Metallic",.05f);F(m,"_Smoothness",.2f);F(m,value,.9f);F(m,value+"Weight",1);},off=m=>F(m,"_NNPoiRGBAPBREnabled",0),on=m=>F(m,"_NNPoiRGBAPBREnabled",1)};
+                }
                 foreach(int mode in new[]{0,1,2,6})
                 {
                     int b=mode;
@@ -236,7 +242,7 @@ namespace NNToon
         }
         void Run()
         {
-            report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),validatorVersion="0.2.0-alpha.11",lilToonVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.lilxyzw.liltoon")?.version??"未導入",fullSweep=fullSweep,allVariants=allVariants};
+            report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),validatorVersion="0.2.0-alpha.12",lilToonVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.lilxyzw.liltoon")?.version??"未導入",fullSweep=fullSweep,allVariants=allVariants};
             output=Path.GetFullPath(Path.Combine("Library","NNToonValidation",DateTime.Now.ToString("yyyyMMdd_HHmmss_fff")));
             Directory.CreateDirectory(output);
             PreviewRenderUtility preview=null;Mesh mesh=null;Texture2D[] masks=null;Texture2D normal=null,pattern=null;

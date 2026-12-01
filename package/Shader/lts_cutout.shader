@@ -2,6 +2,24 @@ Shader "Hidden/NNToonCutout"
 {
     Properties
     {
+        [Enum(Off,0,On,1)] _NNPoiRGBAPBREnabled ("RGBA PBR Enabled", Float) = 0
+        _NNPoiRGBARMetallic ("RGBA R Metallic ", Range(0,1)) = 0
+        _NNPoiRGBARMetallicWeight ("RGBA R Metallic Weight", Range(0,1)) = 0
+        _NNPoiRGBARSmoothness ("RGBA R Smoothness ", Range(0,1)) = 0.5
+        _NNPoiRGBARSmoothnessWeight ("RGBA R Smoothness Weight", Range(0,1)) = 0
+        _NNPoiRGBAGMetallic ("RGBA G Metallic ", Range(0,1)) = 0
+        _NNPoiRGBAGMetallicWeight ("RGBA G Metallic Weight", Range(0,1)) = 0
+        _NNPoiRGBAGSmoothness ("RGBA G Smoothness ", Range(0,1)) = 0.5
+        _NNPoiRGBAGSmoothnessWeight ("RGBA G Smoothness Weight", Range(0,1)) = 0
+        _NNPoiRGBABMetallic ("RGBA B Metallic ", Range(0,1)) = 0
+        _NNPoiRGBABMetallicWeight ("RGBA B Metallic Weight", Range(0,1)) = 0
+        _NNPoiRGBABSmoothness ("RGBA B Smoothness ", Range(0,1)) = 0.5
+        _NNPoiRGBABSmoothnessWeight ("RGBA B Smoothness Weight", Range(0,1)) = 0
+        _NNPoiRGBAAMetallic ("RGBA A Metallic ", Range(0,1)) = 0
+        _NNPoiRGBAAMetallicWeight ("RGBA A Metallic Weight", Range(0,1)) = 0
+        _NNPoiRGBAASmoothness ("RGBA A Smoothness ", Range(0,1)) = 0.5
+        _NNPoiRGBAASmoothnessWeight ("RGBA A Smoothness Weight", Range(0,1)) = 0
+
         [Enum(Off,0,On,1)] _NNPoiRGBANormalEnabled ("RGBA Normal Enabled", Float) = 0
         [Normal][NoScaleOffset] _NNPoiRGBARNormalMap ("RGBA R Normal Map", 2D) = "bump" {}
         _NNPoiRGBARNormalStrength ("RGBA R Normal Strength", Range(0,2)) = 0

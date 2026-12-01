@@ -670,6 +670,31 @@ namespace NNToon
                                                 m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"Color"), channel+" 色（Alpha = 強度）");
                                                 m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"Blend"), channel+" 合成方式");
                                             }
+                                            if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiRGBAPBREnabled")))
+                                            {
+                                                lilEditorGUI.DrawLine();
+                                                EditorGUILayout.LabelField("RGBA チャンネル別反射 / PBR", boldLabel);
+                                                var nnPBR = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBAPBREnabled");
+                                                m_MaterialEditor.ShaderProperty(nnPBR, "反射パラメーターを有効");
+                                                if(nnPBR.hasMixedValue || nnPBR.floatValue > 0.5f)
+                                                {
+                                                    EditorGUI.indentLevel++;
+                                                    if(m_MaterialEditor.targets.Any(t => t is Material mt && mt.HasProperty("_UseReflection") && mt.GetInt("_UseReflection") == 0))
+                                                        EditorGUILayout.HelpBox("標準の反射設定を有効にしてください。", MessageType.Warning);
+                                                    foreach(string channel in new[]{"R","G","B","A"})
+                                                    {
+                                                        EditorGUILayout.LabelField(channel+" チャンネル", boldLabel);
+                                                        foreach(string field in new[]{"Metallic","Smoothness"})
+                                                        {
+                                                            string label = field == "Metallic" ? "金属度" : "滑らかさ";
+                                                            m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+field), label);
+                                                            m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+field+"Weight"), label+" 合成強度");
+                                                        }
+                                                    }
+                                                    EditorGUI.indentLevel--;
+                                                    EditorGUILayout.HelpBox("標準の反射値・反射マップを基準に、R/G/B/A順でマスク合成します。合成強度0では元の値を維持します。", MessageType.Info);
+                                                }
+                                            }
                                             if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiRGBANormalEnabled")))
                                             {
                                                 lilEditorGUI.DrawLine();

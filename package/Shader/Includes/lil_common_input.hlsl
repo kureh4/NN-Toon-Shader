@@ -824,6 +824,25 @@ CBUFFER_START(UnityPerMaterial)
     float _NNPoiHue;
     float _NNPoiHueSpeed;
     float _NNPoiRGBAEnabled;
+    #if !defined(LIL_MULTI) && !defined(LIL_FUR) && !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER) && !defined(LIL_REFRACTION) && !defined(LIL_REFRACTION_BLUR2)
+        float _NNPoiRGBAPBREnabled;
+        float _NNPoiRGBARMetallic;
+        float _NNPoiRGBARMetallicWeight;
+        float _NNPoiRGBARSmoothness;
+        float _NNPoiRGBARSmoothnessWeight;
+        float _NNPoiRGBAGMetallic;
+        float _NNPoiRGBAGMetallicWeight;
+        float _NNPoiRGBAGSmoothness;
+        float _NNPoiRGBAGSmoothnessWeight;
+        float _NNPoiRGBABMetallic;
+        float _NNPoiRGBABMetallicWeight;
+        float _NNPoiRGBABSmoothness;
+        float _NNPoiRGBABSmoothnessWeight;
+        float _NNPoiRGBAAMetallic;
+        float _NNPoiRGBAAMetallicWeight;
+        float _NNPoiRGBAASmoothness;
+        float _NNPoiRGBAASmoothnessWeight;
+    #endif
     #if !defined(LIL_MULTI) && !defined(LIL_FUR) && !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
         float _NNPoiRGBANormalEnabled;
         float _NNPoiRGBARNormalStrength;
