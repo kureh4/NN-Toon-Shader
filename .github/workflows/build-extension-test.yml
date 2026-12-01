@@ -1,0 +1,28 @@
+name: Build lilToon-first Poiyomi extension test
+on:
+  push:
+    branches: [dev/liltoon-foundation]
+    paths:
+      - tools/port_chromatize.py
+      - tools/NNPoiChromatize.hlsl
+      - .github/workflows/build-extension-test.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev/liltoon-foundation
+      - name: Integrate Poiyomi OKLab and validate package
+        run: python3 tools/port_chromatize.py
+      - name: Commit candidate to development branch only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A package extension-report.json
+          git add -f test-builds
+          git commit -m "Add Poiyomi OKLab chromatize to lilToon-first foundation test candidate"
+          git push origin HEAD:dev/liltoon-foundation
