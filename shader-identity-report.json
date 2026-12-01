@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0-alpha.5",
+  "primary_shader": "NN/NNToon Shader",
+  "primary_guid": "85bbe0cf0d35f139d741541a9fba126d",
+  "legacy_shader": "Hidden/NN/Legacy/Toon Shader",
+  "legacy_guid": "97d547cc6363a5de5fc9f4ec22f89c3b",
+  "shader_count": 66,
+  "previous_shader_files_preserved": true,
+  "all_previous_meta_files_unchanged": true,
+  "primary_shader_source_unchanged": true,
+  "material_migration_performed": false,
+  "unity_tested": false
+}

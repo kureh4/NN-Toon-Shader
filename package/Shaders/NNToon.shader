@@ -1,4 +1,4 @@
-Shader "NN/Toon Shader"
+Shader "Hidden/NN/Legacy/Toon Shader"
 {
 	Properties
 	{

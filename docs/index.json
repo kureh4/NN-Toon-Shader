@@ -104,6 +104,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.4.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "6cf20b4dc34240f07e2ddf44a821a2e078471239c5ecd3b3d8c38fd745736e92"
+        },
+        "0.2.0-alpha.5": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.5",
+          "unity": "2022.3",
+          "description": "lilToon-first NN shader; retains existing shader asset identities and hidden legacy compatibility.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.5.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "2660d3152739574754c7149c7aa04ef1552c8a672ff060e23bea43706c86acab"
         }
       }
     }
