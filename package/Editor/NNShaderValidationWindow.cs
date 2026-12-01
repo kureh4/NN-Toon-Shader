@@ -190,7 +190,7 @@ namespace NNToon
                 case ShaderPropertyType.Float: {float v=m.GetFloat(p);float w=Mathf.Abs(v)<.001f?1:0;m.SetFloat(p,w);return Mathf.Abs(m.GetFloat(p)-w)<.001f;}
                 case ShaderPropertyType.Range: {var limits=m.shader.GetPropertyRangeLimits(i);float v=m.GetFloat(p);float w=Mathf.Abs(v-limits.x)>Mathf.Abs(v-limits.y)?limits.x:limits.y;m.SetFloat(p,w);return Mathf.Abs(m.GetFloat(p)-w)<.001f;}
                 case ShaderPropertyType.Int: {int w=m.GetInt(p)==0?1:0;m.SetInt(p,w);return m.GetInt(p)==w;}
-                case ShaderPropertyType.Color: {var w=new Color(.18f,.72f,.39f,.7f);m.SetColor(p,w);return (m.GetColor(p)-w).maxColorComponent<.001f;}
+                case ShaderPropertyType.Color: {var w=new Color(.18f,.72f,.39f,.7f);m.SetColor(p,w);var d=m.GetColor(p)-w;return Mathf.Max(Mathf.Abs(d.r),Mathf.Abs(d.g),Mathf.Abs(d.b),Mathf.Abs(d.a))<.001f;}
                 case ShaderPropertyType.Vector: {var w=m.GetVector(p)+new Vector4(.13f,.27f,.39f,.51f);m.SetVector(p,w);return (m.GetVector(p)-w).sqrMagnitude<.00001f;}
                 case ShaderPropertyType.Texture: m.SetTexture(p,pattern);return m.GetTexture(p)==pattern;
                 default:return false;
