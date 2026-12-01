@@ -1,0 +1,25 @@
+name: Build NN v0.2.0-alpha.17 Outline RGBA support
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/build-outline-0217.yml
+      - tools/port_outline_0217.py
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 tools/port_outline_0217.py
+      - name: Stage release
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f package docs/index.json docs/changelog.html docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.17.zip extension-0217-report.json
+          git commit -m "Release outline RGBA support and focused validation"
+          git push origin HEAD:refs/heads/release/0.2.0-alpha.17
