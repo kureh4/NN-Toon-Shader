@@ -171,8 +171,9 @@ namespace NekoNeko.NNToon {
     public override void OnGUI(MaterialEditor materialEditor,MaterialProperty[] props){
         editor=materialEditor;map=props.GroupBy(p=>p.name).ToDictionary(g=>g.Key,g=>g.First());info=Alpha.Data.properties.Where(p=>map.ContainsKey(p.name)).GroupBy(p=>p.name).ToDictionary(g=>g.Key,g=>g.First());drawn.Clear();
         if(!styled||skin!=EditorGUIUtility.isProSkin){LilInspectorGUI.InitializeGUIStyles();styled=true;skin=EditorGUIUtility.isProSkin;}
-        EditorGUILayout.LabelField("NN - Toon Shader (Legacy 0.1.5)",LilInspectorGUI.boldLabel);
+        EditorGUILayout.LabelField("NN - Toon Shader (旧版互換)",LilInspectorGUI.boldLabel);
         NNUpdateNotice.Draw(Japanese);
+        EditorGUILayout.HelpBox(T("既存マテリアルの互換用シェーダーです。新規マテリアルには NN/NNToon Shader を使用してください。","Compatibility shader for existing materials. Use NN/NNToon Shader for new materials."),MessageType.Info);
         NNUpdateNotice.Draw(Japanese);
         int lang=EditorGUILayout.Popup("Language",Japanese?0:1,new[]{"日本語","English"});if((lang==0)!=Japanese)Japanese=lang==0;
         tab=GUILayout.Toolbar(tab,new[]{L("sEditorModeAdvanced"),L("sEditorModePreset"),L("sEditorModeShaderSetting")});EditorGUILayout.Space();

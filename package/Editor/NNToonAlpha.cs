@@ -25,7 +25,7 @@ namespace NekoNeko.NNToon
             EnsureFolder(parent);
             AssetDatabase.CreateFolder(parent,Path.GetFileName(folder));
         }
-        internal const string ShaderName="NN/Toon Shader";
+        internal const string ShaderName="Hidden/NN/Legacy/Toon Shader";
         static Schema data;
         internal static Schema Data { get { if(data==null) { var text=AssetDatabase.LoadAssetAtPath<TextAsset>(Root+"/Editor/NNToonSchema.json"); if(!text)throw new FileNotFoundException("NNToonSchema.json"); data=JsonUtility.FromJson<Schema>(text.text); } return data; } }
         internal static bool IsNN(Material m) { return m && m.shader && m.shader.name==ShaderName; }
@@ -63,9 +63,9 @@ namespace NekoNeko.NNToon
             Sync(m);
         }
         internal static Material Create(){var s=Shader.Find(ShaderName); if(!s)throw new InvalidOperationException("NN shader was not imported"); var m=new Material(s); ApplyPreset(m,0);Sync(m);return m;}
-        [MenuItem("ねこねこツール/NN - Toon Shader/Alpha/新規マテリアル")]
+        [MenuItem("ねこねこツール/NN - Toon Shader/旧版互換/新規マテリアル")]
         static void New(){try{var m=Create(); ProjectWindowUtil.CreateAsset(m,"NN Toon Material.mat");}catch(Exception e){Debug.LogException(e);}}
-        [MenuItem("ねこねこツール/NN - Toon Shader/Alpha/Poiyomiから複製変換")]
+        [MenuItem("ねこねこツール/NN - Toon Shader/旧版互換/Poiyomiから複製変換")]
         static void Convert()
         {
             var inputs=Selection.objects.OfType<Material>().Where(m=>m.shader&&m.shader.name==".poiyomi/Poiyomi Toon").ToArray();
@@ -82,7 +82,7 @@ namespace NekoNeko.NNToon
             }
             AssetDatabase.SaveAssets();Selection.objects=created.ToArray();
         }
-        [MenuItem("ねこねこツール/NN - Toon Shader/Alpha/テストマテリアル生成（12個）")]
+        [MenuItem("ねこねこツール/NN - Toon Shader/旧版互換/テストマテリアル生成（12個）")]
         static void Samples()
         {
             string dir=OutputRoot+"/AlphaSamples";EnsureFolder(dir);var assets=new List<UnityEngine.Object>();
@@ -95,7 +95,7 @@ namespace NekoNeko.NNToon
             }
             AssetDatabase.SaveAssets();Selection.objects=assets.ToArray();Debug.Log("NN alpha: 12 materials created. All use the same editable shader asset.");
         }
-        [MenuItem("ねこねこツール/NN - Toon Shader/Alpha/選択マテリアル 共有状況・容量テスト")]
+        [MenuItem("ねこねこツール/NN - Toon Shader/旧版互換/選択マテリアル 共有状況・容量テスト")]
         static void Report()
         {
             var mats=Selection.objects.OfType<Material>().Where(IsNN).Distinct().ToArray(); if(mats.Length==0){EditorUtility.DisplayDialog("NN Toon","ProjectでNNマテリアルを選択してください。","OK");return;}
