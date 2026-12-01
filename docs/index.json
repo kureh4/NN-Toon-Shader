@@ -53,6 +53,23 @@
           "license": "SEE LICENSE IN LICENSE.md",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "d428e1e46d9850850b561b2c0d134bc338ba4940dec06daace3342a11be86e7d"
+        },
+        "0.2.0-alpha.2": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.2",
+          "unity": "2022.3",
+          "description": "Test candidate: lilToon 2.4.1 foundation plus first Poiyomi OKLab chromatize port. Unity validation pending.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.2.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "9c31a068fee45bc197a2b8bc0cdcc00986329c868dd26dd79ae60c2df845fcb1"
         }
       }
     }
