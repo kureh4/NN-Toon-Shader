@@ -2,6 +2,57 @@ Shader "Hidden/NNToonGem"
 {
     Properties
     {
+        [Enum(Off,0,On,1)] _NNPoiRGBATextureEnabled ("RGBA Texture Enabled", Float) = 0
+        _NNPoiRGBARAlbedoTex ("RGBA R Albedo Texture", 2D) = "white" {}
+        _NNPoiRGBARTextureWeight ("RGBA R Texture Influence", Range(0,1)) = 0
+        _NNPoiRGBAGAlbedoTex ("RGBA G Albedo Texture", 2D) = "white" {}
+        _NNPoiRGBAGTextureWeight ("RGBA G Texture Influence", Range(0,1)) = 0
+        _NNPoiRGBABAlbedoTex ("RGBA B Albedo Texture", 2D) = "white" {}
+        _NNPoiRGBABTextureWeight ("RGBA B Texture Influence", Range(0,1)) = 0
+        _NNPoiRGBAAAlbedoTex ("RGBA A Albedo Texture", 2D) = "white" {}
+        _NNPoiRGBAATextureWeight ("RGBA A Texture Influence", Range(0,1)) = 0
+        [Enum(Off,0,On,1)] _NNPoiRGBAPBREnabled ("RGBA PBR Enabled", Float) = 0
+        _NNPoiRGBARSmoothness ("RGBA R Smoothness ", Range(0,1)) = 0.5
+        _NNPoiRGBARSmoothnessWeight ("RGBA R Smoothness Weight", Range(0,1)) = 0
+        _NNPoiRGBAGSmoothness ("RGBA G Smoothness ", Range(0,1)) = 0.5
+        _NNPoiRGBAGSmoothnessWeight ("RGBA G Smoothness Weight", Range(0,1)) = 0
+        _NNPoiRGBABSmoothness ("RGBA B Smoothness ", Range(0,1)) = 0.5
+        _NNPoiRGBABSmoothnessWeight ("RGBA B Smoothness Weight", Range(0,1)) = 0
+        _NNPoiRGBAASmoothness ("RGBA A Smoothness ", Range(0,1)) = 0.5
+        _NNPoiRGBAASmoothnessWeight ("RGBA A Smoothness Weight", Range(0,1)) = 0
+        [Enum(Off,0,On,1)] _NNPoiRGBANormalEnabled ("RGBA Normal Enabled", Float) = 0
+        [Normal][NoScaleOffset] _NNPoiRGBARNormalMap ("RGBA R Normal Map", 2D) = "bump" {}
+        _NNPoiRGBARNormalStrength ("RGBA R Normal Strength", Range(0,2)) = 0
+        [Normal][NoScaleOffset] _NNPoiRGBAGNormalMap ("RGBA G Normal Map", 2D) = "bump" {}
+        _NNPoiRGBAGNormalStrength ("RGBA G Normal Strength", Range(0,2)) = 0
+        [Normal][NoScaleOffset] _NNPoiRGBABNormalMap ("RGBA B Normal Map", 2D) = "bump" {}
+        _NNPoiRGBABNormalStrength ("RGBA B Normal Strength", Range(0,2)) = 0
+        [Normal][NoScaleOffset] _NNPoiRGBAANormalMap ("RGBA A Normal Map", 2D) = "bump" {}
+        _NNPoiRGBAANormalStrength ("RGBA A Normal Strength", Range(0,2)) = 0
+        [Enum(Off,0,On,1)] _NNPoiRGBAEmissionEnabled ("RGBA Emission Enabled", Float) = 0
+        [HDR] _NNPoiRGBAREmissionColor ("RGBA R Emission Color", Color) = (0,0,0,1)
+        _NNPoiRGBAREmissionStrength ("RGBA R Emission Strength", Range(0,10)) = 0
+        [HDR] _NNPoiRGBAGEmissionColor ("RGBA G Emission Color", Color) = (0,0,0,1)
+        _NNPoiRGBAGEmissionStrength ("RGBA G Emission Strength", Range(0,10)) = 0
+        [HDR] _NNPoiRGBABEmissionColor ("RGBA B Emission Color", Color) = (0,0,0,1)
+        _NNPoiRGBABEmissionStrength ("RGBA B Emission Strength", Range(0,10)) = 0
+        [HDR] _NNPoiRGBAAEmissionColor ("RGBA A Emission Color", Color) = (0,0,0,1)
+        _NNPoiRGBAAEmissionStrength ("RGBA A Emission Strength", Range(0,10)) = 0
+        [Enum(Off,0,On,1)] _NNPoiHueEnabled ("Poiyomi Hue Enabled", Float) = 0
+        [Enum(Select,0,Shift,1)] _NNPoiHueMode ("Poiyomi Hue Mode", Float) = 1
+        _NNPoiHue ("Poiyomi OKLab Hue", Range(0,1)) = 0
+        _NNPoiHueSpeed ("Poiyomi Hue Speed", Range(-5,5)) = 0
+        [Enum(Off,0,On,1)] _NNPoiRGBAEnabled ("Poiyomi RGBA Enabled", Float) = 0
+        [NoScaleOffset] _NNPoiRGBAMask ("Poiyomi RGBA Mask", 2D) = "black" {}
+        _NNPoiRGBARColor ("Poiyomi RGBA R Color", Color) = (1,1,1,0)
+        _NNPoiRGBARBlend ("Poiyomi RGBA R Blend", Float) = 0
+        _NNPoiRGBAGColor ("Poiyomi RGBA G Color", Color) = (1,1,1,0)
+        _NNPoiRGBAGBlend ("Poiyomi RGBA G Blend", Float) = 0
+        _NNPoiRGBABColor ("Poiyomi RGBA B Color", Color) = (1,1,1,0)
+        _NNPoiRGBABBlend ("Poiyomi RGBA B Blend", Float) = 0
+        _NNPoiRGBAAColor ("Poiyomi RGBA A Color", Color) = (1,1,1,0)
+        _NNPoiRGBAABlend ("Poiyomi RGBA A Blend", Float) = 0
+
         _NNPoiChromatize ("Poiyomi OKLab Chromatize", Range(-1,10)) = 0
 
         //----------------------------------------------------------------------------------------------------------------------

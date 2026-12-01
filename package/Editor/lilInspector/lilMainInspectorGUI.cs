@@ -612,6 +612,154 @@ namespace NNToon
                                 //{
                                     EditorGUILayout.BeginVertical(boxInnerHalf);
                                     LocalizedPropertyTexture(mainColorRGBAContent, mainTex, mainColor);
+                                    if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiChromatize")))
+                                    {
+                                        var nnChroma = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiChromatize");
+                                        lilEditorGUI.DrawLine();
+                                        m_MaterialEditor.ShaderProperty(nnChroma, "Poiyomi / OKLab 色度補正");
+                                        if(nnChroma.hasMixedValue || nnChroma.floatValue != 0)
+                                            EditorGUILayout.HelpBox("追加の色度補正は描画時に適用されます。lilToon標準の焼き込みには含まれません。", MessageType.Info);
+                                    }
+                                    if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiOutlineEnabled") && mt.shader.name.Contains("Outline")))
+                                    {
+                                        lilEditorGUI.DrawLine();
+                                        m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiOutlineEnabled"), "NN追加機能を輪郭線にも適用");
+                                        EditorGUILayout.HelpBox("輪郭線UVを使用して色度・色相・RGBA色合成・テクスチャ・発光を適用します。法線やPBRは輪郭線には適用しません。", MessageType.Info);
+                                    }
+                                    // NN extensions use native MaterialEditor controls; do not switch shader assets.
+                                    if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiHueEnabled")))
+                                    {
+                                        lilEditorGUI.DrawLine();
+                                        EditorGUILayout.LabelField("Poiyomi / OKLab 色相アニメーション", boldLabel);
+                                        var nnHueEnabled = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiHueEnabled");
+                                        m_MaterialEditor.ShaderProperty(nnHueEnabled, "有効");
+                                        if(nnHueEnabled.hasMixedValue || nnHueEnabled.floatValue > 0.5f)
+                                        {
+                                            EditorGUI.indentLevel++;
+                                            m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiHueMode"), "色相モード");
+                                            m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiHue"), "色相");
+                                            m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiHueSpeed"), "回転速度（周/秒）");
+                                            EditorGUI.indentLevel--;
+                                        }
+                                        lilEditorGUI.DrawLine();
+                                        EditorGUILayout.LabelField("Poiyomi / RGBA カラーマスク", boldLabel);
+                                        var nnRGBA = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBAEnabled");
+                                        m_MaterialEditor.ShaderProperty(nnRGBA, "有効");
+                                        if(nnRGBA.hasMixedValue || nnRGBA.floatValue > 0.5f)
+                                        {
+                                            EditorGUI.indentLevel++;
+                                            m_MaterialEditor.TexturePropertySingleLine(new GUIContent("RGBA マスク"), MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBAMask"));
+                                            foreach(string channel in new[]{"R","G","B","A"})
+                                            {
+                                                m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"Color"), channel+" 色（Alpha = 強度）");
+                                                var blendProperty = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"Blend");
+                                                var blendNames = new[]{"Normal / 通常", "Darken / 比較（暗）", "Multiply / 乗算", "Lighten / 比較（明）", "Screen / スクリーン", "Subtract / 減算", "Add / 加算", "Overlay / オーバーレイ", "Mixed / 混合"};
+                                                var blendValues = new[]{0,1,2,5,6,7,8,9,20};
+                                                int selectedBlend = System.Array.IndexOf(blendValues, (int)blendProperty.floatValue);
+                                                bool oldMixed = EditorGUI.showMixedValue;
+                                                EditorGUI.showMixedValue = blendProperty.hasMixedValue;
+                                                EditorGUI.BeginChangeCheck();
+                                                int nextBlend = EditorGUILayout.Popup(channel+" 合成方式", selectedBlend, blendNames);
+                                                if(EditorGUI.EndChangeCheck() && nextBlend >= 0 && nextBlend < blendValues.Length)
+                                                {
+                                                    m_MaterialEditor.RegisterPropertyChangeUndo(channel+" 合成方式");
+                                                    blendProperty.floatValue = blendValues[nextBlend];
+                                                }
+                                                EditorGUI.showMixedValue = oldMixed;
+                                            }
+                                            if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiRGBATextureEnabled")))
+                                            {
+                                                lilEditorGUI.DrawLine();
+                                                EditorGUILayout.LabelField("RGBA チャンネル別テクスチャ / Albedo", boldLabel);
+                                                var nnTexEnabled = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBATextureEnabled");
+                                                m_MaterialEditor.ShaderProperty(nnTexEnabled, "個別テクスチャを有効");
+                                                if(nnTexEnabled.hasMixedValue || nnTexEnabled.floatValue > 0.5f)
+                                                {
+                                                    EditorGUI.indentLevel++;
+                                                    foreach(string channel in new[]{"R","G","B","A"})
+                                                    {
+                                                        var tex = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"AlbedoTex");
+                                                        m_MaterialEditor.TexturePropertySingleLine(new GUIContent(channel+" カラーテクスチャ"),tex);
+                                                        m_MaterialEditor.TextureScaleOffsetProperty(tex);
+                                                        m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"TextureWeight"), channel+" テクスチャ適用率");
+                                                    }
+                                                    EditorGUI.indentLevel--;
+                                                    EditorGUILayout.HelpBox("上の各チャンネルの色（Alphaは合成強度）とテクスチャRGBAを乗算します。色のAlphaが0なら表示されません。適用率0では従来の単色合成のままです。メインUVに個別のTiling/Offsetを追加します。", MessageType.Info);
+                                                }
+                                            }
+                                            if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiRGBAPBREnabled")))
+                                            {
+                                                lilEditorGUI.DrawLine();
+                                                EditorGUILayout.LabelField(isGem ? "RGBA 宝石の反射 / Smoothness" : "RGBA チャンネル別反射 / PBR", boldLabel);
+                                                var nnPBR = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBAPBREnabled");
+                                                m_MaterialEditor.ShaderProperty(nnPBR, "反射パラメーターを有効");
+                                                if(nnPBR.hasMixedValue || nnPBR.floatValue > 0.5f)
+                                                {
+                                                    EditorGUI.indentLevel++;
+                                                    if(!isGem && m_MaterialEditor.targets.Any(t => t is Material mt && mt.HasProperty("_UseReflection") && mt.GetInt("_UseReflection") == 0))
+                                                        EditorGUILayout.HelpBox("反射への適用には標準の反射設定を有効にしてください。Refraction Blurのぼけには反射OFFでもSmoothnessが適用されます。", MessageType.Warning);
+                                                    foreach(string channel in new[]{"R","G","B","A"})
+                                                    {
+                                                        EditorGUILayout.LabelField(channel+" チャンネル", boldLabel);
+                                                        foreach(string field in new[]{"Metallic","Smoothness"}.Where(f => m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiRGBA"+channel+f))))
+                                                        {
+                                                            string label = field == "Metallic" ? "金属度" : "滑らかさ";
+                                                            m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+field), label);
+                                                            m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+field+"Weight"), label+" 合成強度");
+                                                        }
+                                                    }
+                                                    EditorGUI.indentLevel--;
+                                                    EditorGUILayout.HelpBox(isGem ? "宝石専用の環境反射の粗さに適用します。標準の反射トグルは不要です。Metallicは対象外です。" : "標準の反射値・反射マップを基準に、R/G/B/A順でマスク合成します。合成強度0では元の値を維持します。Refraction BlurではSmoothnessが屈折のぼけにも反映されます。", MessageType.Info);
+                                                }
+                                            }
+                                            if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiRGBANormalEnabled")))
+                                            {
+                                                lilEditorGUI.DrawLine();
+                                                EditorGUILayout.LabelField("RGBA チャンネル別法線 / Normal", boldLabel);
+                                                var nnNormal = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBANormalEnabled");
+                                                m_MaterialEditor.ShaderProperty(nnNormal, "法線を有効");
+                                                if(nnNormal.hasMixedValue || nnNormal.floatValue > 0.5f)
+                                                {
+                                                    EditorGUI.indentLevel++;
+                                                    foreach(string channel in new[]{"R","G","B","A"})
+                                                    {
+                                                        var tex = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"NormalMap");
+                                                        var strength = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"NormalStrength");
+                                                        m_MaterialEditor.TexturePropertySingleLine(new GUIContent(channel+" ノーマルマップ"), tex);
+                                                        m_MaterialEditor.ShaderProperty(strength, channel+" 法線強度");
+                                                        if(tex.textureValue != null && !tex.hasMixedValue)
+                                                        {
+                                                            var importer = AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(tex.textureValue)) as TextureImporter;
+                                                            if(importer != null && importer.textureType != TextureImporterType.NormalMap)
+                                                                EditorGUILayout.HelpBox(channel+" のテクスチャを Normal map としてインポートしてください。", MessageType.Warning);
+                                                        }
+                                                    }
+                                                    EditorGUI.indentLevel--;
+                                                    EditorGUILayout.HelpBox("メインUVを使用し、標準ノーマルにR/G/B/A順で合成します。Multiでは必要な法線キーワードを自動同期します。Furの法線とPBRは土台メッシュのみ対応（毛束自体は対象外）。MultiRefractionにも対応します。", MessageType.Info);
+                                                }
+                                            }
+                                            if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiRGBAEmissionEnabled")))
+                                            {
+                                                lilEditorGUI.DrawLine();
+                                                EditorGUILayout.LabelField("RGBA チャンネル別発光 / Emission", boldLabel);
+                                                var nnEmission = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBAEmissionEnabled");
+                                                m_MaterialEditor.ShaderProperty(nnEmission, "発光を有効");
+                                                if(nnEmission.hasMixedValue || nnEmission.floatValue > 0.5f)
+                                                {
+                                                    EditorGUI.indentLevel++;
+                                                    foreach(string channel in new[]{"R","G","B","A"})
+                                                    {
+                                                        m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"EmissionColor"), channel+" 発光色 (HDR)");
+                                                        m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+"EmissionStrength"), channel+" 発光強度");
+                                                    }
+                                                    EditorGUI.indentLevel--;
+                                                }
+                                            }
+                                            EditorGUI.indentLevel--;
+                                        }
+                                        if(nnRGBA.hasMixedValue || nnRGBA.floatValue > 0.5f || nnHueEnabled.hasMixedValue || nnHueEnabled.floatValue > 0.5f)
+                                            EditorGUILayout.HelpBox("追加機能は描画時に適用されます。標準テクスチャ焼き込みには含まれません。", MessageType.Info);
+                                    }
                                     EditorGUILayout.EndVertical();
                                 //}
                                 EditorGUILayout.EndVertical();
@@ -712,18 +860,18 @@ namespace NNToon
                                             if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiRGBAPBREnabled")))
                                             {
                                                 lilEditorGUI.DrawLine();
-                                                EditorGUILayout.LabelField("RGBA チャンネル別反射 / PBR", boldLabel);
+                                                EditorGUILayout.LabelField(isGem ? "RGBA 宝石の反射 / Smoothness" : "RGBA チャンネル別反射 / PBR", boldLabel);
                                                 var nnPBR = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBAPBREnabled");
                                                 m_MaterialEditor.ShaderProperty(nnPBR, "反射パラメーターを有効");
                                                 if(nnPBR.hasMixedValue || nnPBR.floatValue > 0.5f)
                                                 {
                                                     EditorGUI.indentLevel++;
-                                                    if(m_MaterialEditor.targets.Any(t => t is Material mt && mt.HasProperty("_UseReflection") && mt.GetInt("_UseReflection") == 0))
+                                                    if(!isGem && m_MaterialEditor.targets.Any(t => t is Material mt && mt.HasProperty("_UseReflection") && mt.GetInt("_UseReflection") == 0))
                                                         EditorGUILayout.HelpBox("反射への適用には標準の反射設定を有効にしてください。Refraction Blurのぼけには反射OFFでもSmoothnessが適用されます。", MessageType.Warning);
                                                     foreach(string channel in new[]{"R","G","B","A"})
                                                     {
                                                         EditorGUILayout.LabelField(channel+" チャンネル", boldLabel);
-                                                        foreach(string field in new[]{"Metallic","Smoothness"})
+                                                        foreach(string field in new[]{"Metallic","Smoothness"}.Where(f => m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiRGBA"+channel+f))))
                                                         {
                                                             string label = field == "Metallic" ? "金属度" : "滑らかさ";
                                                             m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiRGBA"+channel+field), label);
@@ -731,7 +879,7 @@ namespace NNToon
                                                         }
                                                     }
                                                     EditorGUI.indentLevel--;
-                                                    EditorGUILayout.HelpBox("標準の反射値・反射マップを基準に、R/G/B/A順でマスク合成します。合成強度0では元の値を維持します。Refraction BlurではSmoothnessが屈折のぼけにも反映されます。", MessageType.Info);
+                                                    EditorGUILayout.HelpBox(isGem ? "宝石専用の環境反射の粗さに適用します。標準の反射トグルは不要です。Metallicは対象外です。" : "標準の反射値・反射マップを基準に、R/G/B/A順でマスク合成します。合成強度0では元の値を維持します。Refraction BlurではSmoothnessが屈折のぼけにも反映されます。", MessageType.Info);
                                                 }
                                             }
                                             if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiRGBANormalEnabled")))

@@ -240,6 +240,22 @@ namespace NNToon
                 yield return new Probe{name="Refraction Blur RGBA "+c,required=new[]{"_NNPoiRGBAEnabled","_NNPoiRGBAMask","_NNPoiRGBAPBREnabled",value,value+"Weight"},setup=m=>{setup(m);F(m,"_Smoothness",0);F(m,"_NNPoiRGBAEnabled",1);T(m,"_NNPoiRGBAMask",mask);F(m,value,1);F(m,value+"Weight",1);},off=m=>F(m,"_NNPoiRGBAPBREnabled",0),on=m=>F(m,"_NNPoiRGBAPBREnabled",1),fine=true};
             }
         }
+        static bool GemUnsupportedProbe(string name)
+        {
+            return new[]{"HSV/Gamma","_UseMain2ndTex","_UseMain3rdTex","_UseShadow","_UseBacklight","_UseRimShade","_UseReflection","_UseParallax"}.Contains(name);
+        }
+        static IEnumerable<Probe> GemProbes()
+        {
+            Action<Material> setup=m=>{C(m,"_Color",new Color(.45f,.6f,.8f,1));F(m,"_GemEnvContrast",1.5f);F(m,"_RefractionStrength",.4f);};
+            yield return new Probe{name="Gem Refraction Strength",required=new[]{"_RefractionStrength"},setup=setup,off=m=>F(m,"_RefractionStrength",0),on=m=>F(m,"_RefractionStrength",.8f),fine=true};
+            yield return new Probe{name="Gem Fresnel",required=new[]{"_RefractionFresnelPower","_RefractionStrength"},setup=setup,off=m=>F(m,"_RefractionFresnelPower",.1f),on=m=>F(m,"_RefractionFresnelPower",3),fine=true};
+            yield return new Probe{name="Gem Chromatic Aberration",required=new[]{"_GemChromaticAberration"},setup=setup,off=m=>F(m,"_GemChromaticAberration",0),on=m=>F(m,"_GemChromaticAberration",.35f),fine=true};
+            yield return new Probe{name="Gem Environment Contrast",required=new[]{"_GemEnvContrast"},setup=setup,off=m=>F(m,"_GemEnvContrast",1),on=m=>F(m,"_GemEnvContrast",3),fine=true};
+            yield return new Probe{name="Gem Environment Color",required=new[]{"_GemEnvColor"},setup=setup,off=m=>C(m,"_GemEnvColor",Color.white),on=m=>C(m,"_GemEnvColor",new Color(.15f,.8f,.4f,1)),fine=true};
+            yield return new Probe{name="Gem Smoothness",required=new[]{"_Smoothness"},setup=setup,off=m=>F(m,"_Smoothness",0),on=m=>F(m,"_Smoothness",1),fine=true};
+            yield return new Probe{name="Gem Particle Color",required=new[]{"_GemParticleColor","_GemParticleLoop"},setup=m=>{setup(m);F(m,"_GemParticleLoop",8);},off=m=>C(m,"_GemParticleColor",Color.black),on=m=>C(m,"_GemParticleColor",new Color(4,2,1,1)),fine=true};
+            yield return new Probe{name="Gem Particle Loop",required=new[]{"_GemParticleColor","_GemParticleLoop"},setup=m=>{setup(m);C(m,"_GemParticleColor",new Color(4,2,1,1));},off=m=>F(m,"_GemParticleLoop",4),on=m=>F(m,"_GemParticleLoop",12),fine=true};
+        }
         static bool SurfaceOnlyProbe(string name)
         {
             return name.EndsWith(" normal") || name.EndsWith(" Metallic") || name.EndsWith(" Smoothness");
@@ -318,7 +334,7 @@ namespace NNToon
         }
         void Run()
         {
-            report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),validatorVersion="0.2.0-alpha.18",lilToonVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.lilxyzw.liltoon")?.version??"未導入",fullSweep=fullSweep,allVariants=allVariants};
+            report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),validatorVersion="0.2.0-alpha.19",lilToonVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.lilxyzw.liltoon")?.version??"未導入",fullSweep=fullSweep,allVariants=allVariants};
             output=Path.GetFullPath(Path.Combine("Library","NNToonValidation",DateTime.Now.ToString("yyyyMMdd_HHmmss_fff")));
             Directory.CreateDirectory(output);
             PreviewRenderUtility preview=null;Mesh mesh=null;Texture2D[] masks=null;Texture2D normal=null,pattern=null;
@@ -369,8 +385,12 @@ namespace NNToon
                         var probes=Probes(masks,normal,pattern);
                         if(outlineOnly) probes=probes.Concat(OutlineProbes(pattern));
                         if(s.name.Contains("Refraction")) probes=probes.Concat(RefractionProbes(masks,s.name.Contains("RefractionBlur")));
+                        bool gem=s.name.Contains("Gem");
+                        if(gem) probes=probes.Concat(GemProbes());
                         foreach(var p in probes)
                         {
+                            if(gem && GemUnsupportedProbe(p.name))
+                            {Add(report,s,p.name,"対象外","Gem専用パスでは通常表面機能は使用しない");continue;}
                             if(outlineOnly && !p.name.StartsWith("Outline ") && p.name!="NN Outline Enable" &&
                                (!p.required.Any(k=>k.StartsWith("_NNPoi")) || SurfaceOnlyProbe(p.name)))
                             {Add(report,s,p.name,"対象外","輪郭線専用パスでは通常表面機能は使用しない");continue;}
@@ -382,7 +402,7 @@ namespace NNToon
                                 if(outlineOnly && p.name!="NN Outline Enable" && p.required.Any(k=>k.StartsWith("_NNPoi")))
                                 {F(a,"_NNPoiOutlineEnabled",1);F(b,"_NNPoiOutlineEnabled",1);}
                                 p.setup?.Invoke(a);p.setup?.Invoke(b);p.off(a);p.on(b);
-                                bool refractProbe=p.name.StartsWith("Refraction ");
+                                bool refractProbe=p.name.StartsWith("Refraction ") || (gem && (p.name.StartsWith("Gem ") || p.required.Any(k=>k.StartsWith("_NNPoi"))));
                                 bool furSurface=s.name.Contains("Fur") && !s.name.Contains("FurOnly") && SurfaceOnlyProbe(p.name);
                                 if(furSurface){IsolateFurSurface(a);IsolateFurSurface(b);}
                                 string prefix=saveImages?Path.Combine(output,Safe(s.name+"_"+p.name)):null;

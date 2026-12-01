@@ -160,6 +160,36 @@
                 OVERRIDE_NORMAL_2ND
             #endif
 
+            #if !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+                if (_NNPoiRGBAEnabled > 0.5 && _NNPoiRGBANormalEnabled > 0.5)
+                {
+                    float4 nnNormalMask = saturate(LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, fd.uvMain));
+                    float nnRWeight = nnNormalMask.r * max(0.0, _NNPoiRGBARNormalStrength);
+                    if (nnRWeight > 0.0)
+                    {
+                        float3 nnRNormal = lilUnpackNormalScale(LIL_SAMPLE_2D(_NNPoiRGBARNormalMap, sampler_MainTex, fd.uvMain), nnRWeight);
+                        normalmap = lilBlendNormal(normalmap, nnRNormal);
+                    }
+                    float nnGWeight = nnNormalMask.g * max(0.0, _NNPoiRGBAGNormalStrength);
+                    if (nnGWeight > 0.0)
+                    {
+                        float3 nnGNormal = lilUnpackNormalScale(LIL_SAMPLE_2D(_NNPoiRGBAGNormalMap, sampler_MainTex, fd.uvMain), nnGWeight);
+                        normalmap = lilBlendNormal(normalmap, nnGNormal);
+                    }
+                    float nnBWeight = nnNormalMask.b * max(0.0, _NNPoiRGBABNormalStrength);
+                    if (nnBWeight > 0.0)
+                    {
+                        float3 nnBNormal = lilUnpackNormalScale(LIL_SAMPLE_2D(_NNPoiRGBABNormalMap, sampler_MainTex, fd.uvMain), nnBWeight);
+                        normalmap = lilBlendNormal(normalmap, nnBNormal);
+                    }
+                    float nnAWeight = nnNormalMask.a * max(0.0, _NNPoiRGBAANormalStrength);
+                    if (nnAWeight > 0.0)
+                    {
+                        float3 nnANormal = lilUnpackNormalScale(LIL_SAMPLE_2D(_NNPoiRGBAANormalMap, sampler_MainTex, fd.uvMain), nnAWeight);
+                        normalmap = lilBlendNormal(normalmap, nnANormal);
+                    }
+                }
+            #endif
             fd.N = mul(normalmap, fd.TBN);
             fd.N = fd.facing < 0.0 ? -fd.N - fd.V * 0.2 : fd.N;
             fd.N = normalize(fd.N);
@@ -228,6 +258,14 @@
         #if defined(LIL_FEATURE_SmoothnessTex)
             fd.smoothness *= LIL_SAMPLE_2D(_SmoothnessTex, sampler_MainTex, fd.uvMain).r;
         #endif
+        if (_NNPoiRGBAEnabled > 0.5 && _NNPoiRGBAPBREnabled > 0.5)
+        {
+            float4 nnGemMask = saturate(LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, fd.uvMain));
+            fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBARSmoothness), saturate(nnGemMask.r * _NNPoiRGBARSmoothnessWeight));
+            fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBAGSmoothness), saturate(nnGemMask.g * _NNPoiRGBAGSmoothnessWeight));
+            fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBABSmoothness), saturate(nnGemMask.b * _NNPoiRGBABSmoothnessWeight));
+            fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBAASmoothness), saturate(nnGemMask.a * _NNPoiRGBAASmoothnessWeight));
+        }
         fd.perceptualRoughness = fd.perceptualRoughness - fd.smoothness * fd.perceptualRoughness;
         fd.roughness = fd.perceptualRoughness * fd.perceptualRoughness;
 
@@ -295,6 +333,16 @@
             OVERRIDE_EMISSION_2ND
         #endif
 
+        #if !defined(LIL_PASS_FORWARDADD)
+            if (_NNPoiRGBAEnabled > 0.5 && _NNPoiRGBAEmissionEnabled > 0.5)
+            {
+                float4 nnGemEmissionMask = saturate(LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, fd.uvMain));
+                fd.emissionColor += nnGemEmissionMask.r * _NNPoiRGBAREmissionColor.rgb * max(0.0, _NNPoiRGBAREmissionStrength);
+                fd.emissionColor += nnGemEmissionMask.g * _NNPoiRGBAGEmissionColor.rgb * max(0.0, _NNPoiRGBAGEmissionStrength);
+                fd.emissionColor += nnGemEmissionMask.b * _NNPoiRGBABEmissionColor.rgb * max(0.0, _NNPoiRGBABEmissionStrength);
+                fd.emissionColor += nnGemEmissionMask.a * _NNPoiRGBAAEmissionColor.rgb * max(0.0, _NNPoiRGBAAEmissionStrength);
+            }
+        #endif
         BEFORE_BLEND_EMISSION
         OVERRIDE_BLEND_EMISSION
 

@@ -342,6 +342,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.18.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "67ba435bcd7c45daae92e1dfb02d133b5265b58bd5e84985fec203a2f08423f8"
+        },
+        "0.2.0-alpha.19": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.19",
+          "unity": "2022.3",
+          "description": "lilToon-first NN shader with Gem and MultiGem RGBA color, texture, emission, normals and smoothness; Unity validation pending.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.19.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "4ba9a842e0410da0a64e97b7e8534858ed6d5d0943da9b21c65fdaa0487e96f7"
         }
       }
     }

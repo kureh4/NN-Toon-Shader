@@ -817,7 +817,7 @@ CBUFFER_START(UnityPerMaterial)
     #include "lil_common_input_base.hlsl"
 #endif
 
-#if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+#if !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
     float _NNPoiChromatize;
     float _NNPoiHueEnabled;
     float _NNPoiHueMode;
@@ -825,7 +825,7 @@ CBUFFER_START(UnityPerMaterial)
     float _NNPoiHueSpeed;
     float _NNPoiRGBAEnabled;
     float _NNPoiOutlineEnabled;
-    #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+    #if !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
         float _NNPoiRGBATextureEnabled;
         float4 _NNPoiRGBARAlbedoTex_ST;
         float _NNPoiRGBARTextureWeight;
@@ -836,7 +836,7 @@ CBUFFER_START(UnityPerMaterial)
         float4 _NNPoiRGBAAAlbedoTex_ST;
         float _NNPoiRGBAATextureWeight;
     #endif
-    #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+    #if !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
         float _NNPoiRGBAPBREnabled;
         float _NNPoiRGBARMetallic;
         float _NNPoiRGBARMetallicWeight;
@@ -855,7 +855,7 @@ CBUFFER_START(UnityPerMaterial)
         float _NNPoiRGBAASmoothness;
         float _NNPoiRGBAASmoothnessWeight;
     #endif
-    #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+    #if !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
         float _NNPoiRGBANormalEnabled;
         float _NNPoiRGBARNormalStrength;
         float _NNPoiRGBAGNormalStrength;
@@ -980,15 +980,15 @@ uint _UdonForceSceneLighting;
 
 //------------------------------------------------------------------------------------------------------------------------------
 // Custom properties
-#if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+#if !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
     TEXTURE2D(_NNPoiRGBAMask);
-    #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+    #if !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
         TEXTURE2D(_NNPoiRGBARAlbedoTex);
         TEXTURE2D(_NNPoiRGBAGAlbedoTex);
         TEXTURE2D(_NNPoiRGBABAlbedoTex);
         TEXTURE2D(_NNPoiRGBAAAlbedoTex);
     #endif
-    #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+    #if !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
         TEXTURE2D(_NNPoiRGBARNormalMap);
         TEXTURE2D(_NNPoiRGBAGNormalMap);
         TEXTURE2D(_NNPoiRGBABNormalMap);
