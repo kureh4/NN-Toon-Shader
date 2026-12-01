@@ -188,6 +188,13 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
         // Main Color
         BEFORE_OUTLINE_COLOR
         OVERRIDE_OUTLINE_COLOR
+        #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+            if (_NNPoiOutlineEnabled > 0.5)
+            {
+                NN_POI_MAIN_CHROMATIZE
+                NN_POI_MAIN_EXTENSIONS
+            }
+        #endif
 
         //------------------------------------------------------------------------------------------------------------------------------
         // Alpha Mask
@@ -256,6 +263,17 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
         #endif
 
         //------------------------------------------------------------------------------------------------------------------------------
+        // NN emission on the outline (base light pass only).
+        #if !defined(LIL_PASS_FORWARDADD) && !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+            if (_NNPoiOutlineEnabled > 0.5 && _NNPoiRGBAEnabled > 0.5 && _NNPoiRGBAEmissionEnabled > 0.5)
+            {
+                float4 nnOutlineEmissionMask = saturate(LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, fd.uvMain));
+                fd.col.rgb += nnOutlineEmissionMask.r * _NNPoiRGBAREmissionColor.rgb * max(0.0, _NNPoiRGBAREmissionStrength);
+                fd.col.rgb += nnOutlineEmissionMask.g * _NNPoiRGBAGEmissionColor.rgb * max(0.0, _NNPoiRGBAGEmissionStrength);
+                fd.col.rgb += nnOutlineEmissionMask.b * _NNPoiRGBABEmissionColor.rgb * max(0.0, _NNPoiRGBABEmissionStrength);
+                fd.col.rgb += nnOutlineEmissionMask.a * _NNPoiRGBAAEmissionColor.rgb * max(0.0, _NNPoiRGBAAEmissionStrength);
+            }
+        #endif
         // Premultiply
         LIL_PREMULTIPLY
     #else

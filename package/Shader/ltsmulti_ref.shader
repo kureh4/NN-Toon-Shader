@@ -2,6 +2,8 @@ Shader "Hidden/NNToonMultiRefraction"
 {
     Properties
     {
+        [Enum(Off,0,On,1)] _NNPoiOutlineEnabled ("NN Outline Extensions", Float) = 0
+
         [Enum(Off,0,On,1)] _NNPoiRGBAEmissionEnabled ("RGBA Emission Enabled", Float) = 0
         [HDR] _NNPoiRGBAREmissionColor ("RGBA R Emission Color", Color) = (0,0,0,1)
         _NNPoiRGBAREmissionStrength ("RGBA R Emission Strength", Range(0,10)) = 0

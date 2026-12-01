@@ -2,6 +2,8 @@ Shader "Hidden/NNToonCutout"
 {
     Properties
     {
+        [Enum(Off,0,On,1)] _NNPoiOutlineEnabled ("NN Outline Extensions", Float) = 0
+
         [Enum(Off,0,On,1)] _NNPoiRGBATextureEnabled ("RGBA Texture Enabled", Float) = 0
         _NNPoiRGBARAlbedoTex ("RGBA R Albedo Texture", 2D) = "white" {}
         _NNPoiRGBARTextureWeight ("RGBA R Texture Influence", Range(0,1)) = 0

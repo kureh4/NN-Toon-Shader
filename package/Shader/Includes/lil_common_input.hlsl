@@ -824,6 +824,7 @@ CBUFFER_START(UnityPerMaterial)
     float _NNPoiHue;
     float _NNPoiHueSpeed;
     float _NNPoiRGBAEnabled;
+    float _NNPoiOutlineEnabled;
     #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER) && (!defined(LIL_MULTI) || (!defined(LIL_REFRACTION) && !defined(LIL_REFRACTION_BLUR2)))
         float _NNPoiRGBATextureEnabled;
         float4 _NNPoiRGBARAlbedoTex_ST;

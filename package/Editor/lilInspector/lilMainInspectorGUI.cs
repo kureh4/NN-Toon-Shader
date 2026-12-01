@@ -642,6 +642,12 @@ namespace NNToon
                                         if(nnChroma.hasMixedValue || nnChroma.floatValue != 0)
                                             EditorGUILayout.HelpBox("追加の色度補正は描画時に適用されます。lilToon標準の焼き込みには含まれません。", MessageType.Info);
                                     }
+                                    if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiOutlineEnabled") && mt.shader.name.Contains("Outline")))
+                                    {
+                                        lilEditorGUI.DrawLine();
+                                        m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiOutlineEnabled"), "NN追加機能を輪郭線にも適用");
+                                        EditorGUILayout.HelpBox("輪郭線UVを使用して色度・色相・RGBA色合成・テクスチャ・発光を適用します。法線やPBRは輪郭線には適用しません。", MessageType.Info);
+                                    }
                                     // NN extensions use native MaterialEditor controls; do not switch shader assets.
                                     if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiHueEnabled")))
                                     {

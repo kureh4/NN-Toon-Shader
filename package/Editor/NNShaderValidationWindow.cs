@@ -119,6 +119,12 @@ namespace NNToon
         static void SetupBase(Material m,Texture2D pattern)
         {
             T(m,"_MainTex",pattern);C(m,"_Color",new Color(.65f,.75f,.85f,1));
+            if(m.shader.name.Contains("OutlineOnly"))
+            {
+                T(m,"_OutlineTex",pattern);C(m,"_OutlineColor",new Color(.65f,.75f,.85f,1));
+                F(m,"_OutlineWidth",.12f);F(m,"_OutlineEnableLighting",0);
+                C(m,"_OutlineLitColor",new Color(0,0,0,0));
+            }
             // Same controlled fur geometry for NN and stock reference.
             if(m.shader.name.Contains("Fur") && m.HasProperty("_FurVector"))
             {
@@ -145,7 +151,7 @@ namespace NNToon
         static Color32[] Render(PreviewRenderUtility preview,Mesh mesh,Material mat,string png,int angle=0,bool backlight=false,int size=Size)
         {
             Sync(mat);
-            if(mat.shader.name.Contains("Fur")) size=Mathf.Max(size,192);
+            if(mat.shader.name.Contains("Fur") || mat.shader.name.Contains("OutlineOnly")) size=Mathf.Max(size,192);
             Texture2D tex=null; bool began=false;
             try
             {
@@ -191,6 +197,25 @@ namespace NNToon
         }
         static Probe Toggle(string p,Action<Material> setup=null,bool backlight=false,bool fine=false)
         {return new Probe{name=p,required=new[]{p},setup=setup,off=m=>F(m,p,0),on=m=>F(m,p,1),backlight=backlight,fine=fine};}
+        static IEnumerable<Probe> OutlineProbes(Texture2D pattern)
+        {
+            yield return new Probe{name="Outline Color",required=new[]{"_OutlineColor"},off=m=>C(m,"_OutlineColor",new Color(.65f,.75f,.85f,1)),on=m=>C(m,"_OutlineColor",new Color(.9f,.15f,.3f,1))};
+            yield return new Probe{name="Outline Texture",required=new[]{"_OutlineTex"},off=m=>T(m,"_OutlineTex",Texture2D.whiteTexture),on=m=>T(m,"_OutlineTex",pattern)};
+            yield return new Probe{name="Outline Width",required=new[]{"_OutlineWidth"},off=m=>F(m,"_OutlineWidth",.04f),on=m=>F(m,"_OutlineWidth",.18f)};
+            yield return new Probe{name="Outline HSVG",required=new[]{"_OutlineTexHSVG","_OutlineTex"},off=m=>V(m,"_OutlineTexHSVG",new Vector4(0,1,1,1)),on=m=>V(m,"_OutlineTexHSVG",new Vector4(.3f,.4f,.6f,1.5f))};
+            yield return new Probe{name="Outline Lighting",required=new[]{"_OutlineEnableLighting"},off=m=>F(m,"_OutlineEnableLighting",0),on=m=>F(m,"_OutlineEnableLighting",1)};
+            yield return new Probe{name="NN Outline Enable",required=new[]{"_NNPoiOutlineEnabled","_NNPoiChromatize"},setup=m=>F(m,"_NNPoiChromatize",2),off=m=>F(m,"_NNPoiOutlineEnabled",0),on=m=>F(m,"_NNPoiOutlineEnabled",1)};
+        }
+        static bool SurfaceOnlyProbe(string name)
+        {
+            return name.EndsWith(" normal") || name.EndsWith(" Metallic") || name.EndsWith(" Smoothness");
+        }
+        static void IsolateFurSurface(Material m)
+        {
+            V(m,"_FurVector",new Vector4(0,0,1,0));
+            T(m,"_FurMask",Texture2D.blackTexture);
+            T(m,"_FurLengthMask",Texture2D.blackTexture);
+        }
         static IEnumerable<Probe> Probes(Texture2D[] masks,Texture2D normal,Texture2D pattern)
         {
             yield return new Probe{name="HSV/Gamma",required=new[]{"_MainTexHSVG"},off=m=>V(m,"_MainTexHSVG",new Vector4(0,1,1,1)),on=m=>V(m,"_MainTexHSVG",new Vector4(.3f,.4f,.6f,1.5f))};
@@ -259,7 +284,7 @@ namespace NNToon
         }
         void Run()
         {
-            report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),validatorVersion="0.2.0-alpha.16",lilToonVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.lilxyzw.liltoon")?.version??"未導入",fullSweep=fullSweep,allVariants=allVariants};
+            report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),validatorVersion="0.2.0-alpha.17",lilToonVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.lilxyzw.liltoon")?.version??"未導入",fullSweep=fullSweep,allVariants=allVariants};
             output=Path.GetFullPath(Path.Combine("Library","NNToonValidation",DateTime.Now.ToString("yyyyMMdd_HHmmss_fff")));
             Directory.CreateDirectory(output);
             PreviewRenderUtility preview=null;Mesh mesh=null;Texture2D[] masks=null;Texture2D normal=null,pattern=null;
@@ -306,14 +331,24 @@ namespace NNToon
                                 finally{DestroyImmediate(sm);}
                             }
                         }
-                        foreach(var p in Probes(masks,normal,pattern))
+                        bool outlineOnly=s.name.Contains("OutlineOnly");
+                        var probes=Probes(masks,normal,pattern);
+                        if(outlineOnly) probes=probes.Concat(OutlineProbes(pattern));
+                        foreach(var p in probes)
                         {
+                            if(outlineOnly && !p.name.StartsWith("Outline ") && p.name!="NN Outline Enable" &&
+                               (!p.required.Any(k=>k.StartsWith("_NNPoi")) || SurfaceOnlyProbe(p.name)))
+                            {Add(report,s,p.name,"対象外","輪郭線専用パスでは通常表面機能は使用しない");continue;}
                             if(!p.required.All(baseline.HasProperty)){Add(report,s,p.name,"対象外","必要プロパティなし");continue;}
                             if(EditorUtility.DisplayCancelableProgressBar("NN 自動機能検証",s.name+" / "+p.name,Array.IndexOf(shaders,s)/(float)shaders.Length)){cancel=true;break;}
                             var a=new Material(baseline);var b=new Material(baseline);
                             try
                             {
+                                if(outlineOnly && p.name!="NN Outline Enable" && p.required.Any(k=>k.StartsWith("_NNPoi")))
+                                {F(a,"_NNPoiOutlineEnabled",1);F(b,"_NNPoiOutlineEnabled",1);}
                                 p.setup?.Invoke(a);p.setup?.Invoke(b);p.off(a);p.on(b);
+                                bool furSurface=s.name.Contains("Fur") && !s.name.Contains("FurOnly") && SurfaceOnlyProbe(p.name);
+                                if(furSurface){IsolateFurSurface(a);IsolateFurSurface(b);}
                                 string prefix=saveImages?Path.Combine(output,Safe(s.name+"_"+p.name)):null;
                                 float d=0,refD=0,refImage=0;bool pink=false,valid=false,refValid=true;
                                 Material sa=null,sb=null;string refStatus="";
@@ -348,7 +383,10 @@ namespace NNToon
                                 }
                                 finally{if(sa)DestroyImmediate(sa);if(sb)DestroyImmediate(sb);}
                                 Add(report,s,p.name,pink?"エラー":valid&&d>threshold?"差分あり":"要確認",pink?"ピンク描画を検出":valid&&d>threshold?"3方向のOFF/ONで画素差を検出":"画素差未検出。純正比較・依存条件を参照",d);
-                                var row=report.results[report.results.Count-1];row.referenceShader=compare?stock.name:"";row.referenceStatus=refStatus;row.referenceDifference=refD;row.referenceImageDifference=refImage;
+                                var row=report.results[report.results.Count-1];
+                                if(furSurface)row.detail+=" / Fur土台専用条件（毛束長0・マスク黒）";
+                                if(outlineOnly)row.detail+=" / 輪郭線専用条件";
+                                row.referenceShader=compare?stock.name:"";row.referenceStatus=refStatus;row.referenceDifference=refD;row.referenceImageDifference=refImage;
                             }
                             catch(Exception e){Add(report,s,p.name,"エラー",e.Message);}
                             finally{DestroyImmediate(a);DestroyImmediate(b);}
