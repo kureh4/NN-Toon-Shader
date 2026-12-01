@@ -172,6 +172,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.8.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "413bb4492538f826ff27a71703277bf8251837591ef8047c05c56f67f354d258"
+        },
+        "0.2.0-alpha.9": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.9",
+          "unity": "2022.3",
+          "description": "lilToon-first NN shader with automated editor feature validation, corrected validation script GUID; Unity validation pending.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.9.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "21179cf64690365169d7957cd4a87fdef244475523702f0d28324152d2926e9b"
         }
       }
     }
