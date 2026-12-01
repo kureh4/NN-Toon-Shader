@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0-alpha.2",
+  "base": "lilToon 2.4.1",
+  "poi_port": "OKLab Chromatize",
+  "shader_property_additions": 63,
+  "original_shader_properties_preserved": true,
+  "zip_sha256": "9c31a068fee45bc197a2b8bc0cdcc00986329c868dd26dd79ae60c2df845fcb1",
+  "unity_compile_tested": false,
+  "render_tested": false,
+  "vcc_published": false,
+  "limits": [
+    "No Lite/Gem/FakeShadow or baker integration",
+    "Only the first Poiyomi feature; remaining features not ported"
+  ]
+}

@@ -2,6 +2,8 @@ Shader "Hidden/NNToon_ltsother_baker"
 {
     Properties
     {
+        _NNPoiChromatize ("Poiyomi OKLab Chromatize", Range(-1,10)) = 0
+
         //----------------------------------------------------------------------------------------------------------------------
         // Main
         [NNlilHDR]        _Color                      ("Color", Color) = (1,1,1,1)

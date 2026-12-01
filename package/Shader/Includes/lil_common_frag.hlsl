@@ -350,11 +350,19 @@
     #define LIL_APPLY_MAIN_TONECORRECTION
 #endif
 
+#if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+    #include "NNPoiChromatize.hlsl"
+    #define NN_POI_MAIN_CHROMATIZE fd.col.rgb = NNPoiChromatizeMain(fd.col.rgb, _NNPoiChromatize);
+#else
+    #define NN_POI_MAIN_CHROMATIZE
+#endif
+
 #if !defined(OVERRIDE_MAIN)
     #define OVERRIDE_MAIN \
         LIL_GET_MAIN_TEX \
         LIL_APPLY_MAIN_TONECORRECTION \
-        fd.col *= _Color;
+        fd.col *= _Color; \
+        NN_POI_MAIN_CHROMATIZE
 #endif
 
 //------------------------------------------------------------------------------------------------------------------------------

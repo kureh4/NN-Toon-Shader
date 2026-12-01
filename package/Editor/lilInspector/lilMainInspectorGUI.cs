@@ -634,6 +634,14 @@ namespace NNToon
                                     if(isUseAlpha) lilEditorGUI.SetAlphaIsTransparencyGUI(mainTex);
                                     lilEditorGUI.DrawLine();
                                     DrawMainAdjustSettings(material);
+                                    if(material.HasProperty("_NNPoiChromatize"))
+                                    {
+                                        var nnChroma = MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiChromatize");
+                                        lilEditorGUI.DrawLine();
+                                        m_MaterialEditor.ShaderProperty(nnChroma, "Poiyomi / OKLab 色度補正");
+                                        if(nnChroma.hasMixedValue || nnChroma.floatValue != 0)
+                                            EditorGUILayout.HelpBox("追加の色度補正は描画時に適用されます。lilToon標準の焼き込みには含まれません。", MessageType.Info);
+                                    }
                                     EditorGUILayout.EndVertical();
                                 //}
                                 EditorGUILayout.EndVertical();

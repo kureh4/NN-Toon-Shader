@@ -1,0 +1,69 @@
+// Ported from Poiyomi Toon 10.0.31 (Copyright (c) 2026 Poiyomi Labs, MIT).
+// Namespaced identifiers only; equations from the original source retained.
+#ifndef NN_POI_CHROMATIZE_INCLUDED
+#define NN_POI_CHROMATIZE_INCLUDED
+float3 NNPoi_linear_srgb_to_oklab(float3 c)
+{
+	float l = 0.4122214708 * c.x + 0.5363325363 * c.y + 0.0514459929 * c.z;
+	float m = 0.2119034982 * c.x + 0.6806995451 * c.y + 0.1073969566 * c.z;
+	float s = 0.0883024619 * c.x + 0.2817188376 * c.y + 0.6299787005 * c.z;
+	
+	float l_ = pow(l, 1.0 / 3.0);
+	float m_ = pow(m, 1.0 / 3.0);
+	float s_ = pow(s, 1.0 / 3.0);
+	
+	return float3(
+	0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_,
+	1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_,
+	0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_
+	);
+}
+
+float3 NNPoi_oklab_to_linear_srgb(float3 c)
+{
+	float l_ = c.x + 0.3963377774 * c.y + 0.2158037573 * c.z;
+	float m_ = c.x - 0.1055613458 * c.y - 0.0638541728 * c.z;
+	float s_ = c.x - 0.0894841775 * c.y - 1.2914855480 * c.z;
+	
+	float l = l_ * l_ * l_;
+	float m = m_ * m_ * m_;
+	float s = s_ * s_ * s_;
+	
+	return float3(
+	+ 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+	- 1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+	- 0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
+	);
+}
+
+half3 NNPoiApplyChromatize(half3 linearColor, half chromatize)
+{
+	float minRgb = min(linearColor.r, min(linearColor.g, linearColor.b));
+	float maxRgb = max(linearColor.r, max(linearColor.g, linearColor.b));
+	float rangeRgb = maxRgb - minRgb;
+	float3 saturatedRef = (rangeRgb > 0.0001) ? (linearColor - minRgb) / rangeRgb : float3(1, 0, 0);
+	float3 saturatedOklab = NNPoi_linear_srgb_to_oklab(saturatedRef);
+	float maxChroma = length(saturatedOklab.yz);
+	
+	float3 oklab = NNPoi_linear_srgb_to_oklab(linearColor);
+	float chroma = length(oklab.yz);
+	float hue = atan2(oklab.z, oklab.y);
+	chroma = min(chroma * (1.0 + chromatize), maxChroma);
+	oklab.y = chroma * cos(hue);
+	oklab.z = chroma * sin(hue);
+	return NNPoi_oklab_to_linear_srgb(oklab);
+}
+
+// lilToon adapter: preserve alpha, use existing main color adjustment result.
+// Avoid passing negative input to fractional powers. No change at zero.
+float3 NNPoiChromatizeMain(float3 rgb, float amount)
+{
+    if (amount == 0.0) return rgb;
+    #if defined(LIL_COLORSPACE_GAMMA)
+        float3 linearColor = lilSRGBToLinear(max(rgb, 0.0));
+        return lilLinearToSRGB(NNPoiApplyChromatize(linearColor, amount));
+    #else
+        return NNPoiApplyChromatize(max(rgb, 0.0), amount);
+    #endif
+}
+#endif

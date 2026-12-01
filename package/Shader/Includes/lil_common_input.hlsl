@@ -817,6 +817,10 @@ CBUFFER_START(UnityPerMaterial)
     #include "lil_common_input_base.hlsl"
 #endif
 
+#if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+    float _NNPoiChromatize;
+#endif
+
 #if defined(LIL_CUSTOM_PROPERTIES)
     LIL_CUSTOM_PROPERTIES
 #endif

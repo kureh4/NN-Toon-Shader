@@ -2,6 +2,8 @@ Shader "Hidden/NNToon_ltspass_tess_transparent"
 {
     Properties
     {
+        _NNPoiChromatize ("Poiyomi OKLab Chromatize", Range(-1,10)) = 0
+
         //----------------------------------------------------------------------------------------------------------------------
         // Dummy
         _DummyProperty ("If you are seeing this, some script is broken.", Float) = 0

@@ -2,6 +2,8 @@ Shader "Hidden/NNToonLiteCutoutOutline"
 {
     Properties
     {
+        _NNPoiChromatize ("Poiyomi OKLab Chromatize", Range(-1,10)) = 0
+
         //----------------------------------------------------------------------------------------------------------------------
         // Base
         [NNlilToggle]     _Invisible                  ("sInvisible", Int) = 0
