@@ -1,0 +1,27 @@
+name: Build NN Toon Shader v0.1.4-alpha.1
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/build-tone-014.yml
+      - tools/port_lil_tone_014.py
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nn-tone-release
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Port tone correction and build VPM archive
+        run: python3 tools/port_lil_tone_014.py
+      - name: Commit release to staging branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f package docs
+          git commit -m "Release NN Toon Shader v0.1.4-alpha.1 with lilToon tone correction"
+          git push origin HEAD:refs/heads/release/0.1.4-alpha.1
