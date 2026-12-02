@@ -321,6 +321,30 @@ namespace NNToon
             T(m,"_FurMask",Texture2D.blackTexture);
             T(m,"_FurLengthMask",Texture2D.blackTexture);
         }
+        static IEnumerable<Probe> GlobalMaskProbes(Texture2D[] masks)
+        {
+            foreach (string effect in new[]{"Chroma","Hue"})
+            for (int slot=0;slot<3;slot++)
+            for (int channel=0;channel<4;channel++)
+            {
+                string prefix="_NNGlobalMask"+effect;
+                string tex="_NNGlobalMask"+slot;
+                int selector=slot*4+channel+1;
+                var mask=masks[channel];
+                yield return new Probe{
+                    name="Global Mask "+effect+" "+(slot+1)+" "+"RGBA"[channel],
+                    required=new[]{"_NNGlobalMaskEnabled",tex,prefix+"Channel",prefix+"Blend","_NNPoiChromatize","_NNPoiHueEnabled","_NNPoiHue","_NNPoiHueMode"},
+                    setup=m=>{
+                        F(m,"_NNGlobalMaskEnabled",1);
+                        F(m,prefix+"Channel",selector);F(m,prefix+"Blend",0);
+                        F(m,"_NNPoiChromatize",effect=="Chroma"?2:0);
+                        F(m,"_NNPoiHueEnabled",effect=="Hue"?1:0);
+                        F(m,"_NNPoiHueMode",1);F(m,"_NNPoiHue",.35f);F(m,"_NNPoiHueSpeed",0);
+                    },
+                    off=m=>T(m,tex,Texture2D.whiteTexture),on=m=>T(m,tex,mask)
+                };
+            }
+        }
         static IEnumerable<Probe> Probes(Texture2D[] masks,Texture2D normal,Texture2D pattern)
         {
             yield return new Probe{name="HSV/Gamma",required=new[]{"_MainTexHSVG"},off=m=>V(m,"_MainTexHSVG",new Vector4(0,1,1,1)),on=m=>V(m,"_MainTexHSVG",new Vector4(.3f,.4f,.6f,1.5f))};
@@ -392,7 +416,7 @@ namespace NNToon
         }
         void Run()
         {
-            report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),validatorVersion="0.2.0-alpha.21",lilToonVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.lilxyzw.liltoon")?.version??"未導入",fullSweep=fullSweep,allVariants=allVariants};
+            report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),validatorVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.nekoneko.nntoon")?.version??"unknown",lilToonVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.lilxyzw.liltoon")?.version??"未導入",fullSweep=fullSweep,allVariants=allVariants};
             output=Path.GetFullPath(Path.Combine("Library","NNToonValidation",DateTime.Now.ToString("yyyyMMdd_HHmmss_fff")));
             Directory.CreateDirectory(output);
             PreviewRenderUtility preview=null;Mesh mesh=null;Texture2D[] masks=null;Texture2D normal=null,pattern=null;
@@ -447,6 +471,7 @@ namespace NNToon
                         }
                         bool outlineOnly=s.name.Contains("OutlineOnly");
                         var probes=Probes(masks,normal,pattern);
+                        if(baseline.HasProperty("_NNGlobalMaskEnabled")) probes=probes.Concat(GlobalMaskProbes(masks));
                         if(outlineOnly) probes=probes.Concat(OutlineProbes(pattern));
                         if(s.name.Contains("Refraction")) probes=probes.Concat(RefractionProbes(masks,s.name.Contains("RefractionBlur")));
                         bool gem=s.name.Contains("Gem");
@@ -524,6 +549,8 @@ namespace NNToon
                                 if(refractProbe)row.detail+=" / パターン背景・背景のみ画像比較";
                                 if(fake)row.detail+=" / ステンシル受け面・受け面のみ画像比較";
                                 if(liteShadow)row.detail+=" / 逆光・環境影補正0・不透明影テクスチャ";
+                                if(liteShadow && d<=threshold && compare && refValid && refD<=threshold && refImage<=threshold)
+                                    row.detail+=" / 純正も画素差なし：検証条件の再確認が必要";
                                 row.referenceShader=compare?stock.name:"";row.referenceStatus=refStatus;row.referenceDifference=refD;row.referenceImageDifference=refImage;
                             }
                             catch(Exception e){Add(report,s,p.name,"エラー",e.Message);}
