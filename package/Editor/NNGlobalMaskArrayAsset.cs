@@ -54,7 +54,7 @@ namespace NekoNeko.NNToon
         internal static string TargetShader(bool albedo,bool normal,bool strip=false)=>strip?PackedStripShader:normal?NormalShader:albedo?CombinedShader:ArrayShader;
         internal static readonly string[] MaskProperties=Enumerable.Range(0,4).Select(i=>"_NNGlobalMask"+i).ToArray();
         internal static readonly string[] AlbedoProperties="RGBA".Select(c=>"_NNPoiRGBA"+c+"AlbedoTex").ToArray();
-        internal static bool IsGeneratedShader(Shader s)=>s && (s.name==ArrayShader || s.name==CombinedShader || s.name=="Hidden/NNToonRGBANormalArrayPilot" || s.name=="Hidden/NNToonOptimizerNoRGBANormal" || s.name==PackedStripShader || s.name==NNOptimizerPlanner.UnusedShader);
+        internal static bool IsGeneratedShader(Shader s)=>s && (s.name==ArrayShader || s.name==CombinedShader || s.name=="Hidden/NNToonRGBANormalArrayPilot" || s.name=="Hidden/NNToonOptimizerNoRGBANormal" || s.name==PackedStripShader || s.name==NNOptimizerPlanner.UnusedShader || s.name=="Hidden/NNToonDetailPilot");
 
         internal static string Validate(Material source,bool includeAlbedo=false,bool includeNormal=false,bool stripNormal=false)
         {
