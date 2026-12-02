@@ -1,0 +1,25 @@
+name: Build alpha.26 array asset validation package
+on:
+  push:
+    branches: [dev/alpha26-array-assets]
+    paths:
+      - .github/workflows/build-alpha26.yml
+      - tools/release_alpha26.py
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 tools/release_alpha26.py
+      - name: Commit verified validation package
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f package/package.json package/Editor/NNUpdateNotice.cs docs/index.json docs/changelog.html docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.26.zip extension-0226-report.json
+          git commit -m "Package alpha.26 array asset validation build"
+          git push origin HEAD:refs/heads/dev/alpha26-array-assets
