@@ -6935,5 +6935,160 @@
     "_StencilFrontSummaryNote",
     "_StencilBackCheckResult",
     "_StencilBackSummaryNote"
-  ]
+  ],
+  "globalMaskPilotRules": [
+    {
+      "source": [
+        {
+          "name": "_GlobalMaskTexturesEnable",
+          "type": "Float"
+        }
+      ],
+      "target": [
+        {
+          "name": "_NNGlobalMaskEnabled",
+          "type": "Float"
+        }
+      ],
+      "status": "review",
+      "condition": "Pilot: opaque main color only. Do not enable automatically: inspect all consumers and modifiers, UV/sampler and effect semantics."
+    },
+    {
+      "source": [
+        {
+          "name": "_GlobalMaskTexture0",
+          "type": "2D"
+        },
+        {
+          "name": "_GlobalMaskTexture0UV",
+          "type": "Int"
+        },
+        {
+          "name": "_GlobalMaskTexture0Pan",
+          "type": "Vector"
+        },
+        {
+          "name": "_GlobalMaskTexture0Split",
+          "type": "Int"
+        }
+      ],
+      "target": [
+        {
+          "name": "_NNGlobalMask0",
+          "type": "2D"
+        }
+      ],
+      "status": "review",
+      "condition": "Copy texture and ST candidate only for UV0, zero panning, unsplit sampling, no modifiers, and equivalent sampler. No automatic replacement."
+    },
+    {
+      "source": [
+        {
+          "name": "_GlobalMaskTexture1",
+          "type": "2D"
+        },
+        {
+          "name": "_GlobalMaskTexture1UV",
+          "type": "Int"
+        },
+        {
+          "name": "_GlobalMaskTexture1Pan",
+          "type": "Vector"
+        },
+        {
+          "name": "_GlobalMaskTexture1Split",
+          "type": "Int"
+        }
+      ],
+      "target": [
+        {
+          "name": "_NNGlobalMask1",
+          "type": "2D"
+        }
+      ],
+      "status": "review",
+      "condition": "Copy texture and ST candidate only for UV0, zero panning, unsplit sampling, no modifiers, and equivalent sampler. No automatic replacement."
+    },
+    {
+      "source": [
+        {
+          "name": "_GlobalMaskTexture2",
+          "type": "2D"
+        },
+        {
+          "name": "_GlobalMaskTexture2UV",
+          "type": "Int"
+        },
+        {
+          "name": "_GlobalMaskTexture2Pan",
+          "type": "Vector"
+        },
+        {
+          "name": "_GlobalMaskTexture2Split",
+          "type": "Int"
+        }
+      ],
+      "target": [
+        {
+          "name": "_NNGlobalMask2",
+          "type": "2D"
+        }
+      ],
+      "status": "review",
+      "condition": "Copy texture and ST candidate only for UV0, zero panning, unsplit sampling, no modifiers, and equivalent sampler. No automatic replacement."
+    },
+    {
+      "source": [
+        {
+          "name": "_GlobalMaskTexture3",
+          "type": "2D"
+        },
+        {
+          "name": "_GlobalMaskTexture3UV",
+          "type": "Int"
+        },
+        {
+          "name": "_GlobalMaskTexture3Pan",
+          "type": "Vector"
+        },
+        {
+          "name": "_GlobalMaskTexture3Split",
+          "type": "Int"
+        }
+      ],
+      "target": [
+        {
+          "name": "_NNGlobalMask3",
+          "type": "2D"
+        }
+      ],
+      "status": "review",
+      "condition": "Copy texture and ST candidate only for UV0, zero panning, unsplit sampling, no modifiers, and equivalent sampler. No automatic replacement."
+    },
+    {
+      "source": [
+        {
+          "name": "_MainHueGlobalMask",
+          "type": "Int"
+        },
+        {
+          "name": "_MainHueGlobalMaskBlendType",
+          "type": "Int"
+        }
+      ],
+      "target": [
+        {
+          "name": "_NNGlobalMaskHueChannel",
+          "type": "Range(0,16)"
+        },
+        {
+          "name": "_NNGlobalMaskHueBlend",
+          "type": "Range(0,7)"
+        }
+      ],
+      "status": "review",
+      "condition": "Selector and blend IDs correspond; NN pilot blends the resulting color effect, Poiyomi calculation stage still needs comparison. Block conversion until equivalent semantics are proven."
+    }
+  ],
+  "globalMaskPilotStatus": "review_only_no_auto_conversion"
 }
