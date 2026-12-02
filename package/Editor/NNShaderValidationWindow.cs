@@ -414,6 +414,116 @@ namespace NNToon
                 default:return false;
             }
         }
+        // Dedicated full Opaque path comparison, not a generic property sweep.
+        [MenuItem("ねこねこツール/NN - Toon Shader/Global Mask 配列描画検証")]
+        static void RunGlobalMaskArrayPilot()
+        {
+            if(!SystemInfo.supports2DArrayTextures || SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null)
+            { Debug.LogError("NN Global Mask Array: Texture2DArray/GPU非対応");return; }
+            var stock=Shader.Find("NN/NNToon Shader");
+            var packed=Shader.Find("Hidden/NNToonGlobalMaskArrayPilot");
+            var provider=Shader.Find("Hidden/NNToon_ltspass_opaque_array_pilot");
+            if(!stock || !packed || !provider || !stock.isSupported || !packed.isSupported || !provider.isSupported)
+            { Debug.LogError("NN Global Mask Array: シェーダーが見つからないか非対応");return; }
+            PreviewRenderUtility preview=null;Mesh mesh=null;Texture2D pattern=null;
+            var layers=new Texture2D[4];Texture2DArray array=null;Material a=null,b=null;
+            int passed=0,total=0;
+            try
+            {
+                preview=new PreviewRenderUtility();mesh=Sphere();pattern=MakeTexture(0);
+                pattern.filterMode=FilterMode.Point;pattern.wrapMode=TextureWrapMode.Repeat;
+                array=new Texture2DArray(32,32,4,TextureFormat.RGBA32,false,true);
+                array.filterMode=FilterMode.Point;array.wrapMode=TextureWrapMode.Repeat;
+                for(int slot=0;slot<4;slot++)
+                {
+                    var tex=new Texture2D(32,32,TextureFormat.RGBA32,false,true);
+                    layers[slot]=tex;tex.filterMode=FilterMode.Point;tex.wrapMode=TextureWrapMode.Repeat;
+                    var pixels=new Color32[32*32];
+                    for(int y=0;y<32;y++) for(int x=0;x<32;x++)
+                    {
+                        byte P(int c)=>(byte)(24+((x/(2+c)*31+y/(3+slot)*17+slot*43+c*59)%210));
+                        pixels[y*32+x]=new Color32(P(0),P(1),P(2),P(3));
+                    }
+                    tex.SetPixels32(pixels);tex.Apply(false,false);
+                    array.SetPixels32(tex.GetPixels32(),slot,0);
+                }
+                array.Apply(false,false);
+                a=new Material(stock);b=new Material(packed);
+                SetupBase(a,pattern);SetupBase(b,pattern);
+                b.SetTexture("_NNGlobalMaskArray",array);
+                Vector2 Scale(int n)=>new Vector2(1f+n*.25f,1f+n*.125f);
+                Vector2 Offset(int n)=>new Vector2(n*.13f,n*.07f);
+                void Slot(Material m,int destination,int source)
+                {
+                    string p="_NNGlobalMask"+destination;
+                    m.SetTexture(p,layers[source]);m.SetTextureScale(p,Scale(source));m.SetTextureOffset(p,Offset(source));
+                }
+                foreach(var m in new[]{a,b})
+                {
+                    F(m,"_NNGlobalMaskEnabled",1);F(m,"_NNPoiHueMode",1);F(m,"_NNPoiHue",.35f);F(m,"_NNPoiHueSpeed",0);
+                    F(m,"_NNGlobalMaskChromaLocal",.7f);F(m,"_NNGlobalMaskHueLocal",.7f);
+                }
+                for(int slot=0;slot<4;slot++) Slot(b,slot,slot);
+                F(a,"_NNGlobalMaskEnabled",0);F(b,"_NNGlobalMaskEnabled",0);
+                var baseA=Render(preview,mesh,a,null);var baseB=Render(preview,mesh,b,null);
+                float threshold=Mathf.Max(.001f,Difference(baseA,Render(preview,mesh,a,null))*4+.0005f);
+                void Check(string label,Color32[] expected,Color32[] actual)
+                {
+                    total++;float d=Difference(expected,actual);
+                    bool ok=HasGeometry(expected)&&HasGeometry(actual)&&!Pink(expected)&&!Pink(actual)&&d<=threshold;
+                    if(ok){passed++;Debug.Log("NN Array PASS: "+label+" diff="+d);}
+                    else Debug.LogError("NN Array FAIL: "+label+" diff="+d+" threshold="+threshold);
+                }
+                Check("disabled baseline parity",baseA,baseB);
+                F(a,"_NNGlobalMaskEnabled",1);F(b,"_NNGlobalMaskEnabled",1);
+                void Configure(Material m,int ch,int hue,int blend)
+                {
+                    F(m,"_NNPoiChromatize",ch==0?0:2);
+                    F(m,"_NNPoiHueEnabled",hue==0?0:1);
+                    F(m,"_NNGlobalMaskChromaChannel",ch);F(m,"_NNGlobalMaskHueChannel",hue);
+                    F(m,"_NNGlobalMaskChromaBlend",blend);F(m,"_NNGlobalMaskHueBlend",blend);
+                }
+                for(int slot=0;slot<4;slot++)
+                for(int c=0;c<4;c++)
+                {
+                    // The original 3-slot path can serve as the oracle for layer 4:
+                    // move its source and ST into reference slot 1, not a shader-side remap.
+                    Slot(a,0,slot);
+                    int n=slot*4+c+1;
+                    Configure(a,c+1,0,0);Configure(b,n,0,0);
+                    Check("Chroma "+(slot+1)+"RGBA"[c],Render(preview,mesh,a,null),Render(preview,mesh,b,null));
+                    Configure(a,0,c+1,0);Configure(b,0,n,0);
+                    Check("Hue "+(slot+1)+"RGBA"[c],Render(preview,mesh,a,null),Render(preview,mesh,b,null));
+                }
+                Slot(a,0,3);Slot(a,1,1);
+                for(int mode=0;mode<8;mode++)
+                {
+                    Configure(a,1,8,mode);Configure(b,13,8,mode);
+                    Check("dual different layers / blend "+mode,Render(preview,mesh,a,null),Render(preview,mesh,b,null));
+                }
+                Configure(a,1,4,0);Configure(b,13,16,0);
+                Check("dual same layer",Render(preview,mesh,a,null),Render(preview,mesh,b,null));
+                // Ensure the fourth-layer reference is not a no-op.
+                Configure(b,13,0,0);var masked=Render(preview,mesh,b,null);
+                F(b,"_NNGlobalMaskChromaChannel",0);var unmasked=Render(preview,mesh,b,null);
+                total++;
+                if(HasGeometry(masked)&&HasGeometry(unmasked)&&!Pink(masked)&&!Pink(unmasked)&&Difference(masked,unmasked)>threshold)
+                {passed++;Debug.Log("NN Array PASS: layer 4 effect observed");}
+                else Debug.LogError("NN Array FAIL: layer 4 effect not observed");
+                string errors=Messages(stock)+Messages(packed)+Messages(provider);
+                total++;
+                if(errors.Length==0){passed++;Debug.Log("NN Array PASS: shader diagnostics");}
+                else Debug.LogError("NN Array FAIL: shader diagnostics "+errors);
+                Debug.Log("NN Global Mask Array self-test: "+passed+" / "+total+" PASS (GPU resource reflection and VRChat build still pending)");
+            }
+            catch(Exception e){Debug.LogException(e);}
+            finally
+            {
+                if(preview!=null)preview.Cleanup();if(mesh)DestroyImmediate(mesh);if(a)DestroyImmediate(a);if(b)DestroyImmediate(b);
+                if(pattern)DestroyImmediate(pattern);if(array)DestroyImmediate(array);
+                foreach(var t in layers)if(t)DestroyImmediate(t);
+            }
+        }
         void Run()
         {
             report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),validatorVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.nekoneko.nntoon")?.version??"unknown",lilToonVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.lilxyzw.liltoon")?.version??"未導入",fullSweep=fullSweep,allVariants=allVariants};
@@ -433,9 +543,9 @@ namespace NNToon
                     if(EditorUtility.DisplayCancelableProgressBar("NN 自動機能検証",s.name,Array.IndexOf(shaders,s)/(float)shaders.Length)){cancel=true;break;}
                     string err=Messages(s);
                     Add(report,s,"コンパイル診断",err.Length>0?"エラー":s.isSupported?"検査OK":"要確認",err.Length>0?err:s.isSupported?"現在取得できるコンパイル診断にエラーなし（全バリアント保証ではない）":"現在のGPU/環境では未対応");
-                    if(!s.isSupported||Internal(s)||(!allVariants&&s.name!="NN/NNToon Shader"&&s.name!="Hidden/NNToonTransparent"&&s.name!="Hidden/NNToonCutout"&&s.name!="Hidden/NNToonOutline"))
+                    if(!s.isSupported||Internal(s)||s.name=="Hidden/NNToonGlobalMaskArrayPilot"||(!allVariants&&s.name!="NN/NNToon Shader"&&s.name!="Hidden/NNToonTransparent"&&s.name!="Hidden/NNToonCutout"&&s.name!="Hidden/NNToonOutline"))
                     {
-                        string reason=s.name.Contains("baker")?"Baker専用処理：通常プレビュー対象外。NN追加機能の焼き込みは未検証":s.name.Contains("ltspass")?"UsePass等の内部パス：公開シェーダー経由で描画検査":"旧互換・GPU非対応、または選択範囲外";
+                        string reason=s.name=="Hidden/NNToonGlobalMaskArrayPilot"?"配列専用：Global Mask 配列描画検証を実行":s.name.Contains("baker")?"Baker専用処理：通常プレビュー対象外。NN追加機能の焼き込みは未検証":s.name.Contains("ltspass")?"UsePass等の内部パス：公開シェーダー経由で描画検査":"旧互換・GPU非対応、または選択範囲外";
                         Add(report,s,"描画検証","対象外",reason);continue;
                     }
                     Material baseline=new Material(s){hideFlags=HideFlags.HideAndDontSave};
