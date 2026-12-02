@@ -24,7 +24,7 @@
     "typedCopy": true,
     "packingScan": true,
     "test15": true,
-    "newGuids": false
+    "newGuids": true
   },
   "expectedUnityChecks": 15,
   "unityExecuted": false,
@@ -37,9 +37,9 @@
     "No actual compiled GPU resource reflection or timing, no VRChat build, no Unity execution of new tests, no test yet for persistence of the new static copy"
   ],
   "guidRecheck": {
-    "passed": false,
+    "passed": true,
     "guids": [
-      "6f193acd9275042f3a83eb6d94720c1e8",
+      "cc01d4215f444ad2a22b178ca12f091a",
       "b30db56f978b4fd8a041e6b592c34d17",
       "5c1b58ae89da44aeac2375d2c0a328b1"
     ]
