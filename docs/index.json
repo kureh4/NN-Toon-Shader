@@ -682,6 +682,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.38.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "cffbaa553a6278f1d23b0e0ca7f89b68d732bfcdebfff896528c482677bce960"
+        },
+        "0.2.0-alpha.39": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.39",
+          "unity": "2022.3",
+          "description": "lilToon conversion preview and late read-only VRChat build optimization audit.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.39.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "8d0c2b47c753bd2847da81f07d5e13b1628cd2646fbd5facfbdb0662e4f650f8"
         }
       }
     }
