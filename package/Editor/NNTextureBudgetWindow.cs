@@ -87,6 +87,11 @@ namespace NekoNeko.NNToon
                 else
                     b.AppendLine("    配列化候補: 形式一致。生成・サンプリング・アニメーション・ビルド互換性は未確認。");
             }
+            if(shader.name==NNGlobalMaskArrayBuilder.OriginalShader)
+            {
+                var error=NNGlobalMaskArrayBuilder.Validate(mat);
+                b.AppendLine("  Global Mask生成条件: "+(error??"形式適合（保存済みアセット・静的用途の確認は別途必要）"));
+            }
             b.AppendLine("  自動最適化: 未実行。マテリアル交換・テクスチャアニメーションの検査が必要。");
             return b.ToString();
         }
