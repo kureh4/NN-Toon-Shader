@@ -15,6 +15,29 @@ namespace NNToon
 {
     public partial class NNToonInspector
     {
+        // alpha.34 visibility pilot: only expose controls on explicitly supported variants.
+        private void DrawNNVisibilityGUI()
+        {
+            var targets = m_MaterialEditor.targets;
+            string[] names = { "_NNVisibilityEnabled", "_NNVisibilityNormal", "_NNVisibilityMirrorVR",
+                "_NNVisibilityMirrorDesktop", "_NNVisibilityCameraVR", "_NNVisibilityCameraDesktop", "_NNVisibilityScreenshot" };
+            if(targets.Length == 0 || !targets.All(t => t is Material mt && names.All(p => mt.HasProperty(p)))) return;
+            EditorGUILayout.BeginVertical(boxOuter);
+            EditorGUILayout.LabelField("ミラー・カメラ表示制御", customToggleFont);
+            EditorGUILayout.BeginVertical(boxInnerHalf);
+            var enabled = MaterialEditor.GetMaterialProperty(targets, names[0]);
+            m_MaterialEditor.ShaderProperty(enabled, "表示制御");
+            if(enabled.hasMixedValue || enabled.floatValue > 0.5f)
+            {
+                string[] labels = { "通常表示", "VRミラー", "デスクトップミラー", "VRカメラ", "デスクトップカメラ", "スクリーンショット" };
+                for(int i = 1; i < names.Length; i++)
+                    m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets, names[i]), labels[i-1]);
+                EditorGUILayout.HelpBox("試験機能：描画のみ制御します。影・特殊シェーダー・変換・最適化は未対応です。", MessageType.Info);
+            }
+            EditorGUILayout.EndVertical();
+            EditorGUILayout.EndVertical();
+        }
+
         private void DrawAdvancedGUI(Material material)
         {
             #if UNITY_2019_1_OR_NEWER
@@ -54,6 +77,7 @@ namespace NNToon
                 //------------------------------------------------------------------------------------------------------------------------------
                 // VRChat
                 DrawVRCFallbackGUI(material);
+                DrawNNVisibilityGUI();
 
                 //------------------------------------------------------------------------------------------------------------------------------
                 // Custom Properties
@@ -410,6 +434,7 @@ namespace NNToon
                 //------------------------------------------------------------------------------------------------------------------------------
                 // VRChat
                 DrawVRCFallbackGUI(material);
+                DrawNNVisibilityGUI();
 
                 //------------------------------------------------------------------------------------------------------------------------------
                 // Custom Properties
@@ -701,6 +726,7 @@ namespace NNToon
                 //------------------------------------------------------------------------------------------------------------------------------
                 // VRChat
                 DrawVRCFallbackGUI(material);
+                DrawNNVisibilityGUI();
 
                 //------------------------------------------------------------------------------------------------------------------------------
                 // Custom Properties

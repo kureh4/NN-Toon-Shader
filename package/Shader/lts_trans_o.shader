@@ -2,6 +2,13 @@ Shader "Hidden/NNToonTransparentOutline"
 {
     Properties
     {
+        [Enum(Off,0,On,1)] _NNVisibilityEnabled ("Camera/Mirror Visibility", Float) = 0
+        [Enum(Hide,0,Show,1)] _NNVisibilityNormal ("Normal View", Float) = 1
+        [Enum(Hide,0,Show,1)] _NNVisibilityMirrorVR ("VR Mirror", Float) = 1
+        [Enum(Hide,0,Show,1)] _NNVisibilityMirrorDesktop ("Desktop Mirror", Float) = 1
+        [Enum(Hide,0,Show,1)] _NNVisibilityCameraVR ("VR Camera", Float) = 1
+        [Enum(Hide,0,Show,1)] _NNVisibilityCameraDesktop ("Desktop Camera", Float) = 1
+        [Enum(Hide,0,Show,1)] _NNVisibilityScreenshot ("Screenshot", Float) = 1
         [Enum(Off,0,On,1)] _NNPoiOutlineEnabled ("NN Outline Extensions", Float) = 0
 
         [Enum(Off,0,On,1)] _NNPoiRGBATextureEnabled ("RGBA Texture Enabled", Float) = 0
