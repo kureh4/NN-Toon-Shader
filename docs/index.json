@@ -495,6 +495,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.27.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "bb49c3720270922e5d1f39fe49d4f942b2897eb176ad1d1a4203feb40f60e154"
+        },
+        "0.2.0-alpha.28": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.28",
+          "unity": "2022.3",
+          "description": "Unity validation: isolated RGBA albedo array pilot with Global Mask array, and 60 draw tests. Existing rendering paths preserved.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.28.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "efb779bd26dfab36e6444de127231cb0f3a5ecc3723e01ee4aef150f57f8200a"
         }
       }
     }
