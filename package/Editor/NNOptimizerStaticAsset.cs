@@ -126,6 +126,86 @@ namespace NekoNeko.NNToon
         }
     }
 
+    // Read-only first stage of automatic optimization; no build hook or material replacement.
+    internal sealed class NNOptimizerAuditWindow : EditorWindow
+    {
+        private GameObject root;
+        private string report = "";
+        private Vector2 scroll;
+        [MenuItem("ねこねこツール/NN - Toon Shader/アバター最適化候補検査")]
+        private static void Open()
+        {
+            var w = GetWindow<NNOptimizerAuditWindow>("NN Optimizer Audit");
+            w.root = Selection.activeGameObject;
+        }
+
+        private void OnGUI()
+        {
+            root = (GameObject)EditorGUILayout.ObjectField("アバター", root, typeof(GameObject), true);
+            EditorGUILayout.HelpBox("未使用機能の候補を自動判定します。元のマテリアル・シェーダー・Rendererを変更しません。ビルド生成アニメーションや実描画は別途検証が必要です。", MessageType.Info);
+            using (new EditorGUI.DisabledScope(!root))
+                if (GUILayout.Button("候補を検査")) Scan();
+            if (string.IsNullOrEmpty(report)) return;
+            if (GUILayout.Button("結果をコピー")) EditorGUIUtility.systemCopyBuffer = report;
+            scroll = EditorGUILayout.BeginScrollView(scroll);
+            EditorGUILayout.TextArea(report, GUILayout.ExpandHeight(true));
+            EditorGUILayout.EndScrollView();
+        }
+
+        private static string Evaluate(Material m, AnimationClip[] clips, bool unused)
+        {
+            string error = NNOptimizerPlanner.StaticStateError(m, unused);
+            if (error != null) return error;
+            var risks = NNOptimizerPlanner.ClipRisks(m, clips, false, unused);
+            if (risks.Count != 0) return "関連アニメーション: " + string.Join("; ", risks.Take(3));
+            Material copy = null;
+            try
+            {
+                copy = NNGlobalMaskArrayBuilder.CopyTyped(m, Shader.Find(NNOptimizerPlanner.TargetShader(unused)));
+                string[] visibility = { "_NNVisibilityEnabled", "_NNVisibilityNormal", "_NNVisibilityMirrorVR",
+                    "_NNVisibilityMirrorDesktop", "_NNVisibilityCameraVR", "_NNVisibilityCameraDesktop", "_NNVisibilityScreenshot" };
+                if (!m.HasProperty("_Color") || !copy.HasProperty("_Color") || copy.GetColor("_Color") != m.GetColor("_Color") ||
+                    visibility.Any(p => !m.HasProperty(p) || !copy.HasProperty(p) || m.GetFloat(p) != copy.GetFloat(p)))
+                    return "色または表示制御の保持に失敗";
+                return null;
+            }
+            catch (Exception e) { return "コピー検証失敗: " + e.Message; }
+            finally { if (copy) Object.DestroyImmediate(copy); }
+        }
+
+        private void Scan()
+        {
+            var log = new System.Text.StringBuilder();
+            try
+            {
+                var mats = root.GetComponentsInChildren<Renderer>(true)
+                    .SelectMany(r => r.sharedMaterials).Where(m => m).Distinct().ToArray();
+                var clips = NNOptimizerPlanner.ProjectClips().Concat(root.GetComponentsInChildren<Animator>(true)
+                    .Where(a => a.runtimeAnimatorController).SelectMany(a => a.runtimeAnimatorController.animationClips))
+                    .Where(c => c).Distinct().ToArray();
+                int unused = 0, normal = 0, blocked = 0, other = 0;
+                log.AppendLine("NN Optimizer audit / alpha.37 / read-only");
+                log.AppendLine("Materials: " + mats.Length + " / AnimationClips: " + clips.Length);
+                foreach (var m in mats.OrderBy(m => m.name))
+                {
+                    if (!m.shader || m.shader.name != NNGlobalMaskArrayBuilder.OriginalShader)
+                    { other++; continue; }
+                    string a = Evaluate(m, clips, true);
+                    if (a == null) { unused++; log.AppendLine("CANDIDATE 5機能除外: " + m.name); continue; }
+                    string b = Evaluate(m, clips, false);
+                    if (b == null) { normal++; log.AppendLine("CANDIDATE RGBA法線除外: " + m.name + " / 5機能保留: " + a); continue; }
+                    blocked++;
+                    log.AppendLine("KEEP: " + m.name + " / " + a + " / " + b);
+                }
+                log.AppendLine("Summary: 5機能=" + unused + " / 法線のみ=" + normal + " / 保留=" + blocked + " / 対象外=" + other);
+                log.AppendLine("元データ変更なし。自動置換なし。描画・VRChat実機は未検証。");
+            }
+            catch (Exception e) { log.AppendLine("検査中断: " + e.Message); }
+            report = log.ToString();
+            Debug.Log(report);
+        }
+    }
+
     internal sealed class NNOptimizerWindow : EditorWindow
     {
         private Material source,scannedSource;
