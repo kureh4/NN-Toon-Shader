@@ -393,6 +393,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.21.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "dc27c4171f6ee44f4a3723545a3ffddcdd2415a5dc1c226cf112a4bfae4de886"
+        },
+        "0.2.0-alpha.22": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.22",
+          "unity": "2022.3",
+          "description": "Experimental Unity validation build: Baker/Meta fixes, read-only conversion preflight, Opaque Global Mask pilot. Not Unity-tested.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.22.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "ea5462ff2337e7f3e0e30e103911f48a9f0de872ef70d4596ff07fb778b2b125"
         }
       }
     }

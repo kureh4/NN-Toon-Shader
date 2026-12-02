@@ -87,7 +87,12 @@ float3 NNPoiHueMain(float3 rgb, float enabled, float shift, float speed, float s
 {
     if (enabled < 0.5) return rgb;
     if (selectOrShift > 0.5 && shift == 0.0 && speed == 0.0) return rgb;
-    float turn = frac(shift + speed * _Time.y);
+    #if defined(LIL_WITHOUT_ANIMATION)
+        float turn = frac(shift);
+        if (selectOrShift > 0.5 && turn == 0.0) return rgb;
+    #else
+        float turn = frac(shift + speed * _Time.y);
+    #endif
     #if defined(LIL_COLORSPACE_GAMMA)
         float3 linearColor = lilSRGBToLinear(max(rgb, 0.0));
         return lilLinearToSRGB(max(NNPoiHueShiftOKLab(linearColor, turn, selectOrShift), 0.0));
@@ -119,4 +124,10 @@ float3 NNPoiRGBAColor(float3 baseColor, float mask, float4 color, float mode)
     else if (mode == 20.0) mixed = baseColor + baseColor * color.rgb;
     return lerp(baseColor, mixed, alpha);
 }
+// Shared layer sampling for Forward, Meta and opt-in Baker. Keep original arithmetic.
+#define NN_POI_LAYER_TINT(tint, mask, tex, st, weight, uv) \
+    if (_NNPoiRGBATextureEnabled > 0.5 && (weight) > 0.0 && (mask) > 0.0 && (tint).a > 0.0) { \
+        float4 nnSharedLayer = LIL_SAMPLE_2D(tex, sampler_MainTex, (uv) * (st).xy + (st).zw); \
+        tint *= lerp(float4(1,1,1,1), nnSharedLayer, saturate(weight)); \
+    }
 #endif

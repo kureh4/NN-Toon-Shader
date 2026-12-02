@@ -186,6 +186,30 @@ CBUFFER_START(UnityPerMaterial)
     float4  _FakeShadowVector;
     lilBool _Invisible;
 #elif defined(LIL_BAKER)
+    float _NNBakeApplyExtensions;
+    float _NNPoiChromatize;
+    float _NNPoiHueEnabled;
+    float _NNPoiHueMode;
+    float _NNPoiHue;
+    float _NNPoiHueSpeed;
+    float _NNPoiRGBAEnabled;
+    float _NNPoiRGBATextureEnabled;
+    float4 _NNPoiRGBARColor;
+    float _NNPoiRGBARBlend;
+    float4 _NNPoiRGBARAlbedoTex_ST;
+    float _NNPoiRGBARTextureWeight;
+    float4 _NNPoiRGBAGColor;
+    float _NNPoiRGBAGBlend;
+    float4 _NNPoiRGBAGAlbedoTex_ST;
+    float _NNPoiRGBAGTextureWeight;
+    float4 _NNPoiRGBABColor;
+    float _NNPoiRGBABBlend;
+    float4 _NNPoiRGBABAlbedoTex_ST;
+    float _NNPoiRGBABTextureWeight;
+    float4 _NNPoiRGBAAColor;
+    float _NNPoiRGBAABlend;
+    float4 _NNPoiRGBAAAlbedoTex_ST;
+    float _NNPoiRGBAATextureWeight;
     float4  _Color;
     float4  _MainTex_ST;
     float4  _MainTexHSVG;
@@ -895,6 +919,19 @@ CBUFFER_START(UnityPerMaterial)
     float _NNPoiRGBAABlend;
 #endif
 
+#if defined(NN_GLOBAL_MASK_COLOR_SUPPORTED)
+    float _NNGlobalMaskEnabled;
+    float4 _NNGlobalMask0_ST;
+    float4 _NNGlobalMask1_ST;
+    float4 _NNGlobalMask2_ST;
+    float4 _NNGlobalMask3_ST;
+    float _NNGlobalMaskChromaChannel;
+    float _NNGlobalMaskChromaBlend;
+    float _NNGlobalMaskChromaLocal;
+    float _NNGlobalMaskHueChannel;
+    float _NNGlobalMaskHueBlend;
+    float _NNGlobalMaskHueLocal;
+#endif
 #if defined(LIL_CUSTOM_PROPERTIES)
     LIL_CUSTOM_PROPERTIES
 #endif
@@ -994,6 +1031,13 @@ uint _UdonForceSceneLighting;
 
 //------------------------------------------------------------------------------------------------------------------------------
 // Custom properties
+#if defined(LIL_BAKER)
+    TEXTURE2D(_NNPoiRGBAMask);
+    TEXTURE2D(_NNPoiRGBARAlbedoTex);
+    TEXTURE2D(_NNPoiRGBAGAlbedoTex);
+    TEXTURE2D(_NNPoiRGBABAlbedoTex);
+    TEXTURE2D(_NNPoiRGBAAAlbedoTex);
+#endif
 #if defined(LIL_FAKESHADOW)
     TEXTURE2D(_NNPoiRGBAMask);
 #endif
@@ -1013,6 +1057,12 @@ uint _UdonForceSceneLighting;
     #endif
 #endif
 
+#if defined(NN_GLOBAL_MASK_COLOR_SUPPORTED)
+    TEXTURE2D(_NNGlobalMask0);
+    TEXTURE2D(_NNGlobalMask1);
+    TEXTURE2D(_NNGlobalMask2);
+    TEXTURE2D(_NNGlobalMask3);
+#endif
 #if defined(LIL_CUSTOM_TEXTURES)
     LIL_CUSTOM_TEXTURES
 #endif

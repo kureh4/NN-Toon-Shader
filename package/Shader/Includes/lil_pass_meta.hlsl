@@ -47,6 +47,9 @@ struct v2f
 // Shader
 #include "lil_common_vert.hlsl"
 #include "lil_common_frag.hlsl"
+#if defined(LIL_LITE)
+    #include "NNPoiChromatize.hlsl"
+#endif
 
 float4 frag(v2f input) : SV_Target
 {
@@ -65,6 +68,20 @@ float4 frag(v2f input) : SV_Target
 
     BEFORE_MAIN
     OVERRIDE_MAIN
+    #if defined(LIL_LITE)
+        // Match Lite forward albedo; reuse the mask for emission below.
+        fd.col.rgb = NNPoiChromatizeMain(fd.col.rgb, _NNPoiChromatize);
+        fd.col.rgb = NNPoiHueMain(fd.col.rgb, _NNPoiHueEnabled, _NNPoiHue, _NNPoiHueSpeed, _NNPoiHueMode);
+        float4 nnLiteMask = 0;
+        if (_NNPoiRGBAEnabled > 0.5)
+        {
+            nnLiteMask = LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, fd.uvMain);
+            fd.col.rgb = NNPoiRGBAColor(fd.col.rgb, nnLiteMask.r, _NNPoiRGBARColor, _NNPoiRGBARBlend);
+            fd.col.rgb = NNPoiRGBAColor(fd.col.rgb, nnLiteMask.g, _NNPoiRGBAGColor, _NNPoiRGBAGBlend);
+            fd.col.rgb = NNPoiRGBAColor(fd.col.rgb, nnLiteMask.b, _NNPoiRGBABColor, _NNPoiRGBABBlend);
+            fd.col.rgb = NNPoiRGBAColor(fd.col.rgb, nnLiteMask.a, _NNPoiRGBAAColor, _NNPoiRGBAABlend);
+        }
+    #endif
     fd.albedo = fd.col.rgb;
     fd.col.rgb = 0.0;
     #if defined(LIL_LITE)
@@ -80,6 +97,20 @@ float4 frag(v2f input) : SV_Target
         #if defined(LIL_FEATURE_EMISSION_2ND)
             OVERRIDE_EMISSION_2ND
         #endif
+    #endif
+    #if !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+        if (_NNPoiRGBAEnabled > 0.5 && _NNPoiRGBAEmissionEnabled > 0.5)
+        {
+            #if defined(LIL_LITE)
+                float4 nnMetaMask = saturate(nnLiteMask);
+            #else
+                float4 nnMetaMask = saturate(LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, fd.uvMain));
+            #endif
+            fd.emissionColor += nnMetaMask.r * _NNPoiRGBAREmissionColor.rgb * max(0.0, _NNPoiRGBAREmissionStrength);
+            fd.emissionColor += nnMetaMask.g * _NNPoiRGBAGEmissionColor.rgb * max(0.0, _NNPoiRGBAGEmissionStrength);
+            fd.emissionColor += nnMetaMask.b * _NNPoiRGBABEmissionColor.rgb * max(0.0, _NNPoiRGBABEmissionStrength);
+            fd.emissionColor += nnMetaMask.a * _NNPoiRGBAAEmissionColor.rgb * max(0.0, _NNPoiRGBAAEmissionStrength);
+        }
     #endif
     BEFORE_BLEND_EMISSION
     OVERRIDE_BLEND_EMISSION

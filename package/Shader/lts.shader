@@ -2,6 +2,17 @@ Shader "NN/NNToon Shader"
 {
     Properties
     {
+        [Enum(Off,0,On,1)] _NNGlobalMaskEnabled ("NN Global Mask", Float) = 0
+        _NNGlobalMask0 ("Global Mask 1", 2D) = "white" {}
+        _NNGlobalMask1 ("Global Mask 2", 2D) = "white" {}
+        _NNGlobalMask2 ("Global Mask 3", 2D) = "white" {}
+        _NNGlobalMask3 ("Global Mask 4", 2D) = "white" {}
+        _NNGlobalMaskChromaChannel ("Chroma Mask Channel", Range(0,16)) = 0
+        _NNGlobalMaskChromaBlend ("Chroma Mask Blend", Range(0,7)) = 0
+        _NNGlobalMaskChromaLocal ("Chroma Local Weight", Range(0,1)) = 1
+        _NNGlobalMaskHueChannel ("Hue Mask Channel", Range(0,16)) = 0
+        _NNGlobalMaskHueBlend ("Hue Mask Blend", Range(0,7)) = 0
+        _NNGlobalMaskHueLocal ("Hue Local Weight", Range(0,1)) = 1
         [Enum(Off,0,On,1)] _NNPoiOutlineEnabled ("NN Outline Extensions", Float) = 0
 
         [Enum(Off,0,On,1)] _NNPoiRGBATextureEnabled ("RGBA Texture Enabled", Float) = 0
