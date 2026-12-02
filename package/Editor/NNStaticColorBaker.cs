@@ -62,6 +62,86 @@ namespace NekoNeko.NNToon
                     }
                 }
         }
+        // Runs inside Unity; no assets are created or modified.
+        [MenuItem("ねこねこツール/NN - Toon Shader/NN焼き込み簡易検証")]
+        private static void RunSelfTest()
+        {
+            if (QualitySettings.activeColorSpace != ColorSpace.Linear ||
+                !SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat) ||
+                !SystemInfo.SupportsTextureFormat(TextureFormat.RGBAFloat))
+            {
+                Debug.LogWarning("NN Baker検証: Linear / float texture support required.");
+                return;
+            }
+            var shader = Shader.Find("Hidden/NNToon_ltsother_baker");
+            if (!shader || !shader.isSupported) { Debug.LogError("NN Baker検証: shader unavailable."); return; }
+            Material m = null;
+            var textures = new System.Collections.Generic.List<Texture2D>();
+            var previous = RenderTexture.active;
+            var previousSRGB = GL.sRGBWrite;
+            RenderTexture rt = null;
+            try
+            {
+                m = new Material(shader);
+                rt = RenderTexture.GetTemporary(4,4,0,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear);
+                Texture2D Make(Color color)
+                {
+                    var t = new Texture2D(2,2,TextureFormat.RGBAFloat,false,true);
+                    textures.Add(t);
+                    t.SetPixels(new[]{color,color,color,color}); t.Apply();
+                    t.filterMode=FilterMode.Point;
+                    return t;
+                }
+                Color Sample(Texture2D input)
+                {
+                    GL.sRGBWrite=false;
+                    Graphics.Blit(input,rt,m,0);
+                    RenderTexture.active=rt;
+                    var read = new Texture2D(4,4,TextureFormat.RGBAFloat,false,true);
+                    try { read.ReadPixels(new Rect(0,0,4,4),0,0); read.Apply(); return read.GetPixel(2,2); }
+                    finally { Object.DestroyImmediate(read); }
+                }
+                int passed=0, total=0;
+                void Check(string label, Color actual, Color expected)
+                {
+                    total++;
+                    bool ok = Mathf.Abs(actual.r-expected.r)<0.015f && Mathf.Abs(actual.g-expected.g)<0.015f &&
+                        Mathf.Abs(actual.b-expected.b)<0.015f && Mathf.Abs(actual.a-expected.a)<0.015f;
+                    if(ok) { passed++; Debug.Log("NN Baker PASS: "+label); }
+                    else Debug.LogError("NN Baker FAIL: "+label+" actual="+actual+" expected="+expected);
+                }
+                var input=Make(new Color(.2f,.3f,.4f,.8f));
+                Check("default identity",Sample(input),new Color(.2f,.3f,.4f,.8f));
+                m.SetFloat("_NNBakeApplyExtensions",1);
+                m.SetFloat("_NNPoiRGBAEnabled",1);
+                m.SetTexture("_NNPoiRGBAMask",Make(new Color(1,0,0,0)));
+                m.SetColor("_NNPoiRGBARColor",new Color(.8f,.1f,.5f,1));
+                m.SetFloat("_NNPoiRGBARBlend",0);
+                Check("R tint / alpha unchanged",Sample(input),new Color(.8f,.1f,.5f,.8f));
+                m.SetFloat("_NNPoiRGBATextureEnabled",1);
+                m.SetFloat("_NNPoiRGBARTextureWeight",1);
+                m.SetTexture("_NNPoiRGBARAlbedoTex",Make(new Color(.5f,.5f,.5f,1)));
+                Check("R texture multiplication",Sample(input),new Color(.4f,.05f,.25f,.8f));
+                m.SetFloat("_NNBakeApplyExtensions",0);
+                Check("legacy opt-out",Sample(input),new Color(.2f,.3f,.4f,.8f));
+                m.EnableKeyword("_TEXTURE_PACKING");
+                for(int n=1;n<=4;n++)
+                {
+                    m.SetTexture("_PackingTexture"+n,Make(new Color(n*.2f,0,0,1)));
+                    m.SetInt("_PackingChannel"+n,0);
+                }
+                Check("independent packing sources",Sample(input),new Color(.2f,.4f,.6f,.8f));
+                Debug.Log("NN Baker runtime self-test: "+passed+" / "+total+" PASS");
+            }
+            catch(Exception e) { Debug.LogException(e); }
+            finally
+            {
+                RenderTexture.active=previous; GL.sRGBWrite=previousSRGB;
+                if(rt) RenderTexture.ReleaseTemporary(rt);
+                if(m) Object.DestroyImmediate(m);
+                foreach(var t in textures) if(t) Object.DestroyImmediate(t);
+            }
+        }
         private static void CopyFloat(Material src, Material dst, string p)
         {
             if (src.HasProperty(p) && dst.HasProperty(p)) dst.SetFloat(p,src.GetFloat(p));
