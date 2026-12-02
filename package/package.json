@@ -1,9 +1,9 @@
 {
   "name": "jp.nekoneko.nntoon",
   "displayName": "NN - Toon Shader (Foundation Alpha)",
-  "version": "0.2.0-alpha.32",
+  "version": "0.2.0-alpha.33",
   "unity": "2022.3",
-  "description": "Unity validation: combined packed arrays and static RGBA normal exclusion; 15 draw and 10 persistence checks.",
+  "description": "Unity validation: five-feature unused static profile, preserving RGBA tint and native features; 19 checks.",
   "author": {
     "name": "ねこねこ",
     "url": "https://github.com/kureh4"
@@ -11,6 +11,6 @@
   "license": "MIT",
   "vpmDependencies": {},
   "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
-  "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.32.zip",
+  "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.33.zip",
   "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html"
 }
