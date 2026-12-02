@@ -337,32 +337,16 @@ Shader "Hidden/NNToon_ltsother_baker"
                         {
                             float4 nnBakeMask = LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, input.uv0);
                             float4 tintR = _NNPoiRGBARColor;
-                            if (_NNPoiRGBATextureEnabled > 0.5 && _NNPoiRGBARTextureWeight > 0.0 && nnBakeMask.r > 0.0 && tintR.a > 0.0)
-                            {
-                                float4 layer = LIL_SAMPLE_2D(_NNPoiRGBARAlbedoTex, sampler_MainTex, input.uv0 * _NNPoiRGBARAlbedoTex_ST.xy + _NNPoiRGBARAlbedoTex_ST.zw);
-                                tintR *= lerp(float4(1,1,1,1), layer, saturate(_NNPoiRGBARTextureWeight));
-                            }
+                            NN_POI_LAYER_TINT(tintR, nnBakeMask.r, _NNPoiRGBARAlbedoTex, _NNPoiRGBARAlbedoTex_ST, _NNPoiRGBARTextureWeight, input.uv0)
                             col.rgb = NNPoiRGBAColor(col.rgb, nnBakeMask.r, tintR, _NNPoiRGBARBlend);
                             float4 tintG = _NNPoiRGBAGColor;
-                            if (_NNPoiRGBATextureEnabled > 0.5 && _NNPoiRGBAGTextureWeight > 0.0 && nnBakeMask.g > 0.0 && tintG.a > 0.0)
-                            {
-                                float4 layer = LIL_SAMPLE_2D(_NNPoiRGBAGAlbedoTex, sampler_MainTex, input.uv0 * _NNPoiRGBAGAlbedoTex_ST.xy + _NNPoiRGBAGAlbedoTex_ST.zw);
-                                tintG *= lerp(float4(1,1,1,1), layer, saturate(_NNPoiRGBAGTextureWeight));
-                            }
+                            NN_POI_LAYER_TINT(tintG, nnBakeMask.g, _NNPoiRGBAGAlbedoTex, _NNPoiRGBAGAlbedoTex_ST, _NNPoiRGBAGTextureWeight, input.uv0)
                             col.rgb = NNPoiRGBAColor(col.rgb, nnBakeMask.g, tintG, _NNPoiRGBAGBlend);
                             float4 tintB = _NNPoiRGBABColor;
-                            if (_NNPoiRGBATextureEnabled > 0.5 && _NNPoiRGBABTextureWeight > 0.0 && nnBakeMask.b > 0.0 && tintB.a > 0.0)
-                            {
-                                float4 layer = LIL_SAMPLE_2D(_NNPoiRGBABAlbedoTex, sampler_MainTex, input.uv0 * _NNPoiRGBABAlbedoTex_ST.xy + _NNPoiRGBABAlbedoTex_ST.zw);
-                                tintB *= lerp(float4(1,1,1,1), layer, saturate(_NNPoiRGBABTextureWeight));
-                            }
+                            NN_POI_LAYER_TINT(tintB, nnBakeMask.b, _NNPoiRGBABAlbedoTex, _NNPoiRGBABAlbedoTex_ST, _NNPoiRGBABTextureWeight, input.uv0)
                             col.rgb = NNPoiRGBAColor(col.rgb, nnBakeMask.b, tintB, _NNPoiRGBABBlend);
                             float4 tintA = _NNPoiRGBAAColor;
-                            if (_NNPoiRGBATextureEnabled > 0.5 && _NNPoiRGBAATextureWeight > 0.0 && nnBakeMask.a > 0.0 && tintA.a > 0.0)
-                            {
-                                float4 layer = LIL_SAMPLE_2D(_NNPoiRGBAAAlbedoTex, sampler_MainTex, input.uv0 * _NNPoiRGBAAAlbedoTex_ST.xy + _NNPoiRGBAAAlbedoTex_ST.zw);
-                                tintA *= lerp(float4(1,1,1,1), layer, saturate(_NNPoiRGBAATextureWeight));
-                            }
+                            NN_POI_LAYER_TINT(tintA, nnBakeMask.a, _NNPoiRGBAAAlbedoTex, _NNPoiRGBAAAlbedoTex_ST, _NNPoiRGBAATextureWeight, input.uv0)
                             col.rgb = NNPoiRGBAColor(col.rgb, nnBakeMask.a, tintA, _NNPoiRGBAABlend);
                         }
                     }
