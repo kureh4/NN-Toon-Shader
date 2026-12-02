@@ -915,6 +915,11 @@ namespace NNToon
                 unrelated=new AnimationClip{name="Unrelated"};
                 AnimationUtility.SetEditorCurve(unrelated,EditorCurveBinding.FloatCurve("Body",typeof(MeshRenderer),"material._Color.r"),AnimationCurve.Constant(0,1,1));
                 Check("unrelated curve allowed",global::NekoNeko.NNToon.NNOptimizerPlanner.CanStrip(a,new[]{unrelated}));
+                AnimationUtility.SetEditorCurve(clip,EditorCurveBinding.FloatCurve("Body",typeof(MeshRenderer),"material._NNPoiRGBAEnabled"),AnimationCurve.Constant(0,1,1));
+                Check("master RGBA animation blocks",!global::NekoNeko.NNToon.NNOptimizerPlanner.CanStrip(a,new[]{clip}));
+                AnimationUtility.SetObjectReferenceCurve(unrelated,EditorCurveBinding.PPtrCurve("Body",typeof(MeshRenderer),"material._NNPoiRGBARAlbedoTex"),new[]{new ObjectReferenceKeyframe{time=0,value=pattern}});
+                Check("packed texture animation detected",global::NekoNeko.NNToon.NNOptimizerPlanner.ClipRisks(a,new[]{unrelated},true).Count>0);
+                Check("unpacked albedo animation does not block normal-only exclusion",global::NekoNeko.NNToon.NNOptimizerPlanner.CanStrip(a,new[]{unrelated}));
                 Check("shader diagnostics",Messages(original).Length+Messages(stripped).Length+Messages(provider).Length==0);
             }
             catch(Exception e){Debug.LogException(e);}
@@ -922,7 +927,7 @@ namespace NNToon
             {
                 if(preview!=null)preview.Cleanup();
                 foreach(var o in new UnityEngine.Object[]{mesh,pattern,normal,a,b,clip,swap,unrelated})if(o)DestroyImmediate(o);
-                Debug.Log("NN Optimizer self-test: "+passed+" / 12 PASS (executed "+total+"; GPU reflection and VRChat build pending)");
+                Debug.Log("NN Optimizer self-test: "+passed+" / 15 PASS (executed "+total+"; GPU reflection and VRChat build pending)");
             }
         }
         void Run()
