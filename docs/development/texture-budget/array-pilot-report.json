@@ -1,0 +1,26 @@
+{
+  "baseline": "0.2.0-alpha.24",
+  "branch": "dev/alpha25-texture-budget",
+  "staticChecks": {
+    "originalShadersUnchanged": true,
+    "wrapperUsesOnlyPilot": true,
+    "providerMacroOnlyNew": true,
+    "arrayExclusiveDeclaration": true,
+    "arrayOneSampleSite": true,
+    "selector16": true,
+    "sameLayerReuse": true,
+    "has44ExpectedChecks": true,
+    "uniqueMeta": true
+  },
+  "expectedUnityChecks": 44,
+  "unityExecuted": false,
+  "gpuResourceReflectionMeasured": false,
+  "originalShaderAssetsUnchanged": true,
+  "packagePublished": false,
+  "limits": [
+    "Opaque body only; no production material replacement or asset generation",
+    "Array texture must use compatible dimensions, format, color space and mip layout",
+    "Existing shader remains 3 active masks; fourth restored only in pilot",
+    "Runtime animation and VRChat build retention not verified"
+  ]
+}
