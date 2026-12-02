@@ -7,7 +7,7 @@ namespace NekoNeko.NNToon
 {
     internal static class NNGlobalMaskGUI
     {
-        private static readonly string[] Channels = new[]{"Off","1R","1G","1B","1A","2R","2G","2B","2A","3R","3G","3B","3A"};
+        private static readonly string[] Channels = new[]{"Off","1R","1G","1B","1A","2R","2G","2B","2A","3R","3G","3B","3A","4R","4G","4B","4A"};
         private static readonly string[] Blends = new[]{"Replace / 置換","Subtract / 減算","Multiply / 乗算","Divide / 除算","Min / 最小","Max / 最大","Average / 平均","Add / 加算"};
         private static void Popup(MaterialEditor editor, string name, string label, string[] choices)
         {
@@ -34,23 +34,25 @@ namespace NekoNeko.NNToon
             editor.ShaderProperty(enabled,"有効");
             if(!enabled.hasMixedValue && enabled.floatValue<=0.5f) return;
             EditorGUILayout.HelpBox("通常Opaqueの本体色のみ。UV0 / 静的UV / 色度・色相の効果強度に適用。輪郭線・Baker・特殊パスの対応は今後追加。Poiyomiと同じ描画結果は未確認です。",MessageType.Info);
-            for(int i=0;i<3;i++)
+            for(int i=0;i<4;i++)
             {
                 var tex=MaterialEditor.GetMaterialProperty(editor.targets,"_NNGlobalMask"+i);
-                editor.TexturePropertySingleLine(new GUIContent("Mask "+(i+1)),tex);
+                editor.TexturePropertySingleLine(new GUIContent("Mask "+(i+1)+(i==3?" (配列用・通常版では未描画)":"")),tex);
                 editor.TextureScaleOffsetProperty(tex);
             }
-            EditorGUILayout.HelpBox("Unityのテクスチャ上限対策：Mask 4は一時停止中。元のテクスチャ・選択値は保持します。4R〜4Aが設定済みの場合、その効果はマスクなしになります。",MessageType.Warning);
+            EditorGUILayout.HelpBox("Mask 4の設定は配列生成用です。通常シェーダーでは4R〜4Aを選んでもマスクなしになります。配列試験版を別マテリアルとして生成してください。",MessageType.Warning);
             foreach(var group in new[]{"Chroma","Hue"})
             {
                 string prefix="_NNGlobalMask"+group;
                 string label=group=="Chroma"?"色度":"色相";
                 if(editor.targets.Any(t=>t is Material m && m.GetFloat(prefix+"Channel")>12f))
-                    EditorGUILayout.HelpBox(label+": Mask 4の保存値があります。変更するまで元の選択値を保持します。",MessageType.Warning);
+                    EditorGUILayout.HelpBox(label+": 通常版ではMask 4は描画されません。配列コピーで確認してください。",MessageType.Warning);
                 Popup(editor,prefix+"Channel",label+" マスク",Channels);
                 Popup(editor,prefix+"Blend",label+" 合成",Blends);
                 editor.ShaderProperty(MaterialEditor.GetMaterialProperty(editor.targets,prefix+"Local"),label+" ローカル強度");
             }
+            if(editor.targets.Length==1 && editor.target is Material source && source.shader.name==NNGlobalMaskArrayBuilder.OriginalShader)
+                if(GUILayout.Button("Global Mask 配列マテリアル生成 (試験版)"))NNGlobalMaskArrayWindow.OpenFor(source);
         }
     }
 }
