@@ -16,7 +16,7 @@
     "sameUVSampler": true,
     "fourNewUsePasses": true,
     "combinedPilot": true,
-    "newGuidDistinct": false,
+    "newGuidDistinct": true,
     "sixtyTests": true,
     "genericProbeExclusion": true
   },
@@ -28,5 +28,12 @@
     "Synthetic textures only in tests; asset generation not implemented for RGBA Albedo",
     "GPU reflected resources, Meta bake output and VRChat build not verified",
     "Five fewer declared bindings in combined path is a theoretical resource reduction, not measured performance"
-  ]
+  ],
+  "guidRecheck": {
+    "passed": true,
+    "guids": [
+      "e8db3f15a9244ce9b475e22b4af7b306",
+      "f174dcdbe33d4515b1f574daf243dc37"
+    ]
+  }
 }
