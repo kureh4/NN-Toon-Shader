@@ -153,7 +153,7 @@ namespace NekoNeko.NNToon
             log.AppendLine("Target: "+dst.name+" / declaration candidates "+passed+" / blocked "+blocked+" / unknown "+unknown.Length);
             log.AppendLine("Source version and render parity not verified; replacement disabled.");
         }
-        private static void InspectPoi(Material m, Shader src, Schema schema, StringBuilder log)
+        internal static void InspectPoi(Material m, Shader src, Schema schema, StringBuilder log)
         {
             // Preset mapping is deliberately limited; never guess transparent blend semantics.
             var a=Index(src);
@@ -180,7 +180,33 @@ namespace NekoNeko.NNToon
                 if(valid) {pass++;log.AppendLine("REVIEW: "+string.Join(", ",rule.source.Select(p=>p.name))+" -> "+string.Join(", ",rule.target.Select(p=>p.name))+" / "+rule.status+" / "+rule.condition);}
                 else blocked++;
             }
-            int unknown=a.Keys.Count(k=>!known.Contains(k)&&k!="_Mode");
+            var unclassified = a.Keys.Where(k => !known.Contains(k) && k != "_Mode").ToArray();
+            int unknown = unclassified.Length;
+            // A changed value helps prioritize mapping work; a default value does NOT prove inactivity.
+            var defaults = new Material(src);
+            try
+            {
+                var changed = new List<string>();
+                foreach (string p in unclassified)
+                {
+                    switch (src.GetPropertyType(a[p]))
+                    {
+                        case ShaderPropertyType.Color: if (m.GetColor(p) != defaults.GetColor(p)) changed.Add(p); break;
+                        case ShaderPropertyType.Vector: if (m.GetVector(p) != defaults.GetVector(p)) changed.Add(p); break;
+                        case ShaderPropertyType.Int: if (m.GetInteger(p) != defaults.GetInteger(p)) changed.Add(p); break;
+                        case ShaderPropertyType.Float:
+                        case ShaderPropertyType.Range: if (m.GetFloat(p) != defaults.GetFloat(p)) changed.Add(p); break;
+                        case ShaderPropertyType.Texture:
+                            if (m.GetTexture(p) != defaults.GetTexture(p) || m.GetTextureScale(p) != defaults.GetTextureScale(p) ||
+                                m.GetTextureOffset(p) != defaults.GetTextureOffset(p)) changed.Add(p);
+                            break;
+                    }
+                }
+                log.AppendLine("Unclassified changed from shader defaults: " + changed.Count);
+                foreach (string p in changed) log.AppendLine("PRIORITY REVIEW: " + p);
+                log.AppendLine("Default values do not establish feature inactivity.");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(defaults); }
             log.AppendLine("Target: "+dst.name+" / rule declarations "+pass+" / blocked "+blocked+" / unclassified "+unknown);
             log.AppendLine("BLOCK: 未分類機能の有効状態・変換条件・バージョン未確認。Poiyomi変換はまだ実行しません。");
         }
@@ -327,6 +353,11 @@ namespace NekoNeko.NNToon
                         string sourceName = m.shader.name;
                         if (sourceName.StartsWith("NN/", StringComparison.Ordinal) || sourceName.StartsWith("Hidden/NNToon", StringComparison.Ordinal))
                         { already++; log.AppendLine("ALREADY NN: " + m.name + " / " + sourceName); continue; }
+                        if (sourceName == ".poiyomi/Poiyomi Toon")
+                        {
+                            NNMaterialPreflight.InspectPoi(m, m.shader, schema, log);
+                            held++; log.AppendLine("KEEP POI: " + m.name + " / 条件未確定"); continue;
+                        }
                         if (!SupportedLil.Contains(sourceName)) throw new InvalidOperationException("対象外: " + sourceName);
                         var variant = schema.lilVariants.FirstOrDefault(v => v.sourceShader == m.shader.name);
                         if (variant == null) throw new InvalidOperationException("対応表なし");
