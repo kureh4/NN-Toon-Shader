@@ -186,6 +186,30 @@ CBUFFER_START(UnityPerMaterial)
     float4  _FakeShadowVector;
     lilBool _Invisible;
 #elif defined(LIL_BAKER)
+    float _NNBakeApplyExtensions;
+    float _NNPoiChromatize;
+    float _NNPoiHueEnabled;
+    float _NNPoiHueMode;
+    float _NNPoiHue;
+    float _NNPoiHueSpeed;
+    float _NNPoiRGBAEnabled;
+    float _NNPoiRGBATextureEnabled;
+    float4 _NNPoiRGBARColor;
+    float _NNPoiRGBARBlend;
+    float4 _NNPoiRGBARAlbedoTex_ST;
+    float _NNPoiRGBARTextureWeight;
+    float4 _NNPoiRGBAGColor;
+    float _NNPoiRGBAGBlend;
+    float4 _NNPoiRGBAGAlbedoTex_ST;
+    float _NNPoiRGBAGTextureWeight;
+    float4 _NNPoiRGBABColor;
+    float _NNPoiRGBABBlend;
+    float4 _NNPoiRGBABAlbedoTex_ST;
+    float _NNPoiRGBABTextureWeight;
+    float4 _NNPoiRGBAAColor;
+    float _NNPoiRGBAABlend;
+    float4 _NNPoiRGBAAAlbedoTex_ST;
+    float _NNPoiRGBAATextureWeight;
     float4  _Color;
     float4  _MainTex_ST;
     float4  _MainTexHSVG;
@@ -994,6 +1018,13 @@ uint _UdonForceSceneLighting;
 
 //------------------------------------------------------------------------------------------------------------------------------
 // Custom properties
+#if defined(LIL_BAKER)
+    TEXTURE2D(_NNPoiRGBAMask);
+    TEXTURE2D(_NNPoiRGBARAlbedoTex);
+    TEXTURE2D(_NNPoiRGBAGAlbedoTex);
+    TEXTURE2D(_NNPoiRGBABAlbedoTex);
+    TEXTURE2D(_NNPoiRGBAAAlbedoTex);
+#endif
 #if defined(LIL_FAKESHADOW)
     TEXTURE2D(_NNPoiRGBAMask);
 #endif
