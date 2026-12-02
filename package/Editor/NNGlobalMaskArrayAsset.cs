@@ -16,6 +16,8 @@ namespace NekoNeko.NNToon
         public Material source;
         public Material generatedMaterial;
         public Texture2DArray generatedArray;
+        public Texture2DArray generatedAlbedoArray;
+        public bool includesAlbedo;
         public string sourceDependencyHash;
         public string formatVersion = "1";
         public bool IsCurrent()
@@ -23,7 +25,10 @@ namespace NekoNeko.NNToon
             string p=source ? AssetDatabase.GetAssetPath(source) : "";
             return !string.IsNullOrEmpty(p) && source.shader && source.shader.name==NNGlobalMaskArrayBuilder.OriginalShader && !EditorUtility.IsDirty(source) &&
                 Enumerable.Range(0,4).All(i=>{var t=source.GetTexture("_NNGlobalMask"+i);return !t || !EditorUtility.IsDirty(t);}) &&
-                generatedMaterial && generatedArray &&
+                (!includesAlbedo || NNGlobalMaskArrayBuilder.AlbedoProperties.All(n=>{var t=source.GetTexture(n);return !t || !EditorUtility.IsDirty(t);})) &&
+                generatedMaterial && generatedArray && generatedMaterial.shader &&
+                generatedMaterial.shader.name==(includesAlbedo?NNGlobalMaskArrayBuilder.CombinedShader:NNGlobalMaskArrayBuilder.ArrayShader) &&
+                (!includesAlbedo || (generatedAlbedoArray && generatedMaterial.HasProperty(NNGlobalMaskArrayBuilder.AlbedoArrayProperty) && generatedMaterial.GetTexture(NNGlobalMaskArrayBuilder.AlbedoArrayProperty)==generatedAlbedoArray)) &&
                 generatedMaterial.HasProperty("_NNGlobalMaskArray") &&
                 generatedMaterial.GetTexture("_NNGlobalMaskArray")==generatedArray &&
                 sourceDependencyHash==AssetDatabase.GetAssetDependencyHash(p).ToString();
@@ -35,14 +40,19 @@ namespace NekoNeko.NNToon
         internal const string OriginalShader="NN/NNToon Shader";
         internal const string ArrayShader="Hidden/NNToonGlobalMaskArrayPilot";
         internal const string ArrayProperty="_NNGlobalMaskArray";
+        internal const string CombinedShader="Hidden/NNToonRGBAAlbedoArrayPilot";
+        internal const string AlbedoArrayProperty="_NNPoiRGBAAlbedoArray";
+        internal static readonly string[] MaskProperties=Enumerable.Range(0,4).Select(i=>"_NNGlobalMask"+i).ToArray();
+        internal static readonly string[] AlbedoProperties="RGBA".Select(c=>"_NNPoiRGBA"+c+"AlbedoTex").ToArray();
+        internal static bool IsGeneratedShader(Shader s)=>s && (s.name==ArrayShader || s.name==CombinedShader || s.name=="Hidden/NNToonRGBANormalArrayPilot");
 
-        internal static string Validate(Material source)
+        internal static string Validate(Material source,bool includeAlbedo=false)
         {
             if(!source || !source.shader || source.shader.name!=OriginalShader)
                 return "通常OpaqueのNNマテリアルのみ対応します。";
             if(!SystemInfo.supports2DArrayTextures || !SystemInfo.SupportsTextureFormat(TextureFormat.RGBA32))
                 return "Texture2DArray / RGBA32非対応です。";
-            var dst=Shader.Find(ArrayShader);
+            var dst=Shader.Find(includeAlbedo?CombinedShader:ArrayShader);
             if(!dst || !dst.isSupported) return "配列試験用シェーダーが使用できません。";
             if(source.GetTag("RenderType",false)!="Opaque")
                 return "RenderTypeがOpaque以外のマテリアルは対象外です。";
@@ -50,10 +60,15 @@ namespace NekoNeko.NNToon
             foreach(string k in source.shaderKeywords)
                 if(!dst.keywordSpace.FindKeyword(k).isValid)
                     return "未対応キーワード: "+k;
+            string maskError=ValidateGroup(source,MaskProperties);
+            return maskError??(includeAlbedo?ValidateGroup(source,AlbedoProperties):null);
+        }
+
+        private static string ValidateGroup(Material source,string[] properties)
+        {
             Texture2D first=null;
-            for(int i=0;i<4;i++)
+            foreach(string p in properties)
             {
-                string p="_NNGlobalMask"+i;
                 int id=source.shader.FindPropertyIndex(p);
                 if(id<0 || source.shader.GetPropertyType(id)!=ShaderPropertyType.Texture ||
                    source.shader.GetPropertyTextureDimension(id)!=TextureDimension.Tex2D)
@@ -78,7 +93,19 @@ namespace NekoNeko.NNToon
         {
             string error=Validate(source);
             if(error!=null) throw new InvalidOperationException(error);
-            var layers=Enumerable.Range(0,4).Select(i=>source.GetTexture("_NNGlobalMask"+i) as Texture2D).ToArray();
+            return BuildGroup(source,MaskProperties);
+        }
+
+        internal static Texture2DArray BuildAlbedoArray(Material source)
+        {
+            string error=Validate(source,true);
+            if(error!=null)throw new InvalidOperationException(error);
+            return BuildGroup(source,AlbedoProperties);
+        }
+
+        private static Texture2DArray BuildGroup(Material source,string[] properties)
+        {
+            var layers=properties.Select(p=>source.GetTexture(p) as Texture2D).ToArray();
             var first=layers.FirstOrDefault(t=>t);
             int width=first?first.width:1, height=first?first.height:1, mipCount=first?first.mipmapCount:1;
             bool linear=!first || !GraphicsFormatUtility.IsSRGBFormat(first.graphicsFormat);
@@ -119,12 +146,13 @@ namespace NekoNeko.NNToon
             catch{Object.DestroyImmediate(array);throw;}
         }
 
-        internal static Material BuildMaterial(Material source,Texture2DArray array)
+        internal static Material BuildMaterial(Material source,Texture2DArray array,Texture2DArray albedo=null)
         {
-            string error=Validate(source);
+            bool combined=albedo!=null;
+            string error=Validate(source,combined);
             if(error!=null) throw new InvalidOperationException(error);
-            if(!array || array.depth!=4) throw new InvalidOperationException("4レイヤーの配列が必要です。");
-            var m=new Material(Shader.Find(ArrayShader));
+            if(!array || array.depth!=4 || (combined && albedo.depth!=4)) throw new InvalidOperationException("4レイヤーの配列が必要です。");
+            var m=new Material(Shader.Find(combined?CombinedShader:ArrayShader));
             try
             {
                 // Copy by typed property, never change the source shader or import settings.
@@ -158,24 +186,25 @@ namespace NekoNeko.NNToon
                 foreach(string pass in new[]{"FORWARD","FORWARD_ADD","SHADOW_CASTER","META"})
                     m.SetShaderPassEnabled(pass,source.GetShaderPassEnabled(pass));
                 m.SetTexture(ArrayProperty,array);
+                if(combined)m.SetTexture(AlbedoArrayProperty,albedo);
                 return m;
             }
             catch{Object.DestroyImmediate(m);throw;}
         }
 
-        internal static NNGlobalMaskArrayAsset SaveCopy(Material source,string path)
+        internal static NNGlobalMaskArrayAsset SaveCopy(Material source,string path,bool includeAlbedo=false)
         {
             string sourcePath=source ? AssetDatabase.GetAssetPath(source) : "";
             if(string.IsNullOrEmpty(sourcePath) || !EditorUtility.IsPersistent(source))
                 throw new InvalidOperationException("保存済みの元マテリアルを選択してください。");
-            string error=Validate(source);
+            string error=Validate(source,includeAlbedo);
             if(error!=null) throw new InvalidOperationException(error);
             if(EditorUtility.IsDirty(source)) throw new InvalidOperationException("元マテリアルを保存してから生成してください。");
-            for(int i=0;i<4;i++)
+            foreach(string property in includeAlbedo?MaskProperties.Concat(AlbedoProperties):MaskProperties.AsEnumerable())
             {
-                var t=source.GetTexture("_NNGlobalMask"+i);
+                var t=source.GetTexture(property);
                 if(t && (!EditorUtility.IsPersistent(t) || EditorUtility.IsDirty(t)))
-                    throw new InvalidOperationException("Mask "+(i+1)+": 保存済みテクスチャを指定してください。");
+                    throw new InvalidOperationException(property+": 保存済みテクスチャを指定してください。");
             }
             if(string.IsNullOrEmpty(path) || !path.StartsWith("Assets/",StringComparison.Ordinal) || !path.EndsWith(".mat",StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Assets内の.matを指定してください。");
@@ -183,20 +212,25 @@ namespace NekoNeko.NNToon
             string stem=path.Substring(0,path.Length-4);
             string arrayPath=AssetDatabase.GenerateUniqueAssetPath(stem+"_Array.asset");
             string infoPath=AssetDatabase.GenerateUniqueAssetPath(stem+"_Source.asset");
+            string albedoPath=AssetDatabase.GenerateUniqueAssetPath(stem+"_AlbedoArray.asset");
             var hash=AssetDatabase.GetAssetDependencyHash(sourcePath).ToString();
-            Texture2DArray array=null;Material mat=null;NNGlobalMaskArrayAsset info=null;
-            bool arraySaved=false,matSaved=false,infoSaved=false;
+            Texture2DArray array=null,albedo=null;Material mat=null;NNGlobalMaskArrayAsset info=null;
+            bool arraySaved=false,albedoSaved=false,matSaved=false,infoSaved=false;
             try
             {
                 array=BuildArray(source);
-                mat=BuildMaterial(source,array);
+                if(includeAlbedo)albedo=BuildAlbedoArray(source);
+                mat=BuildMaterial(source,array,albedo);
                 info=ScriptableObject.CreateInstance<NNGlobalMaskArrayAsset>();
                 array.name=source.name+"_GlobalMaskArray";mat.name=Path.GetFileNameWithoutExtension(path);
                 info.source=source;info.generatedMaterial=mat;info.generatedArray=array;info.sourceDependencyHash=hash;
+                info.includesAlbedo=includeAlbedo;info.generatedAlbedoArray=albedo;info.formatVersion=includeAlbedo?"2":"1";
                 AssetDatabase.CreateAsset(array,arrayPath);arraySaved=true;
+                if(includeAlbedo){albedo.name=source.name+"_RGBAAlbedoArray";AssetDatabase.CreateAsset(albedo,albedoPath);albedoSaved=true;}
                 AssetDatabase.CreateAsset(mat,path);matSaved=true;
                 AssetDatabase.CreateAsset(info,infoPath);infoSaved=true;
                 AssetDatabase.SaveAssetIfDirty(array);
+                if(albedo)AssetDatabase.SaveAssetIfDirty(albedo);
                 AssetDatabase.SaveAssetIfDirty(mat);
                 AssetDatabase.SaveAssetIfDirty(info);
                 return info;
@@ -205,6 +239,7 @@ namespace NekoNeko.NNToon
             {
                 if(infoSaved)AssetDatabase.DeleteAsset(infoPath);
                 if(matSaved)AssetDatabase.DeleteAsset(path);
+                if(albedoSaved)AssetDatabase.DeleteAsset(albedoPath);
                 if(arraySaved)AssetDatabase.DeleteAsset(arrayPath);
                 throw;
             }
@@ -213,6 +248,7 @@ namespace NekoNeko.NNToon
                 if(info && !EditorUtility.IsPersistent(info))Object.DestroyImmediate(info);
                 if(mat && !EditorUtility.IsPersistent(mat))Object.DestroyImmediate(mat);
                 if(array && !EditorUtility.IsPersistent(array))Object.DestroyImmediate(array);
+                if(albedo && !EditorUtility.IsPersistent(albedo))Object.DestroyImmediate(albedo);
             }
         }
     }
@@ -222,6 +258,7 @@ namespace NekoNeko.NNToon
         private Material source;
         private NNGlobalMaskArrayAsset info;
         private bool acknowledged;
+        private bool includeAlbedo;
         [MenuItem("ねこねこツール/NN - Toon Shader/Global Mask 配列マテリアル生成")]
         private static void Open()
         {
@@ -230,7 +267,7 @@ namespace NekoNeko.NNToon
         internal static void OpenFor(Material source,NNGlobalMaskArrayAsset info=null)
         {
             var w=GetWindow<NNGlobalMaskArrayWindow>("NN Global Mask Array");
-            w.source=source;w.info=info;w.acknowledged=false;w.Show();
+            w.source=source;w.info=info;w.includeAlbedo=info && info.includesAlbedo;w.acknowledged=false;w.Show();
         }
         private void OnGUI()
         {
@@ -238,7 +275,10 @@ namespace NekoNeko.NNToon
             EditorGUI.BeginChangeCheck();
             source=(Material)EditorGUILayout.ObjectField("元マテリアル",source,typeof(Material),false);
             if(EditorGUI.EndChangeCheck())acknowledged=false;
-            string error=NNGlobalMaskArrayBuilder.Validate(source);
+            EditorGUI.BeginChangeCheck();
+            includeAlbedo=EditorGUILayout.ToggleLeft("RGBAカラーも配列化 (試験版)",includeAlbedo);
+            if(EditorGUI.EndChangeCheck())acknowledged=false;
+            string error=NNGlobalMaskArrayBuilder.Validate(source,includeAlbedo);
             if(error!=null)EditorGUILayout.HelpBox(error,MessageType.Warning);
             EditorGUILayout.HelpBox("アニメーション、MaterialPropertyBlock、外部スクリプト、独自タグの完全互換とVRChatビルドは未検証。自動差し替えはしません。",MessageType.Warning);
             acknowledged=EditorGUILayout.ToggleLeft("静的マテリアルの試験用コピーを生成する",acknowledged);
@@ -248,7 +288,7 @@ namespace NekoNeko.NNToon
                 string p=EditorUtility.SaveFilePanelInProject("保存先",source.name+"_NNArray","mat","別のマテリアルを保存します。");
                 if(!string.IsNullOrEmpty(p))
                 {
-                    try{info=NNGlobalMaskArrayBuilder.SaveCopy(source,p);Selection.activeObject=info.generatedMaterial;EditorGUIUtility.PingObject(info.generatedMaterial);}
+                    try{info=NNGlobalMaskArrayBuilder.SaveCopy(source,p,includeAlbedo);Selection.activeObject=info.generatedMaterial;EditorGUIUtility.PingObject(info.generatedMaterial);}
                     catch(Exception e){Debug.LogException(e);EditorUtility.DisplayDialog("生成失敗",e.Message,"OK");}
                 }
             }
@@ -257,8 +297,9 @@ namespace NekoNeko.NNToon
             {
                 EditorGUILayout.ObjectField("生成マテリアル",info.generatedMaterial,typeof(Material),false);
                 EditorGUILayout.ObjectField("生成配列",info.generatedArray,typeof(Texture2DArray),false);
+                if(info.includesAlbedo)EditorGUILayout.ObjectField("RGBAカラー配列",info.generatedAlbedoArray,typeof(Texture2DArray),false);
                 EditorGUILayout.HelpBox(info.IsCurrent()?"元アセットの依存ハッシュは一致。生成物の直接編集や実行時変更は別途確認してください。":"元アセット変更または生成物の参照不一致。新しいコピーを生成してください。",info.IsCurrent()?MessageType.Info:MessageType.Warning);
-                if(GUILayout.Button("元マテリアルから再生成を準備")){source=info.source;acknowledged=false;}
+                if(GUILayout.Button("元マテリアルから再生成を準備")){source=info.source;includeAlbedo=info.includesAlbedo;acknowledged=false;}
             }
         }
     }
