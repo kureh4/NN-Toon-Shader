@@ -35,5 +35,13 @@
     "Project-wide scan is conservative and covers discoverable saved clips; runtime/build-generated curves, external scripts, unsaved clips and external assets may be missed",
     "Array generator remains manual, entry scan is advisory and no automatic application occurs",
     "No actual compiled GPU resource reflection or timing, no VRChat build, no Unity execution of new tests, no test yet for persistence of the new static copy"
-  ]
+  ],
+  "guidRecheck": {
+    "passed": false,
+    "guids": [
+      "6f193acd9275042f3a83eb6d94720c1e8",
+      "b30db56f978b4fd8a041e6b592c34d17",
+      "5c1b58ae89da44aeac2375d2c0a328b1"
+    ]
+  }
 }
