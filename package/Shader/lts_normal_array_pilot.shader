@@ -796,6 +796,6 @@ Shader "Hidden/NNToonRGBANormalArrayPilot"
     }
     Fallback "Unlit/Texture"
 
-    // Isolated GPU validation shader; no production conversion or Inspector integration.
+    CustomEditor "NekoNeko.NNToon.NNGlobalMaskArrayInspector"
 }
 
