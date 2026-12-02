@@ -1,0 +1,41 @@
+{
+  "base": "0.2.0-alpha.32",
+  "priorUserUnity": {
+    "combinedDraw": {
+      "passed": 15,
+      "total": 15
+    },
+    "assetPersistence": {
+      "passed": 10,
+      "total": 10
+    },
+    "source": "Unity Console screenshots 2026-12-02"
+  },
+  "staticChecks": {
+    "oldIncludesRestored": true,
+    "albedoBindingGuard": true,
+    "albedoTintPreserved": true,
+    "pbrFourSites": true,
+    "emissionThreeSites": true,
+    "noGlobalMaskMacro": true,
+    "fourPasses": true,
+    "profileMacros": true,
+    "guids": true,
+    "allOffGuard": true,
+    "animationRecheck": true,
+    "profileProvenance": true,
+    "genericInspectorGuard": true,
+    "testCount": true,
+    "noSourceShaderChange": true
+  },
+  "expectedUnityChecks": 19,
+  "unityExecuted": false,
+  "packagePublished": false,
+  "scope": "One isolated opaque static profile requiring normal, albedo texture, emission, PBR and Global Mask all explicitly off; keeps RGBA tint, standard features, all saved properties. Theoretical removal of 11 optional texture bindings versus baseline, shared RGBA mask retained; PBR/emission reuse it and do not save additional unique slots.",
+  "limitations": [
+    "Not independent per-feature combinations, no new packed profile; existing modes unchanged",
+    "Only source guard verification and test code; GPU reflection, Meta output and VRChat build untested",
+    "Saved clip scan conservative; runtime/build-generated animations and material property blocks not guaranteed",
+    "Native lilToon feature stripping deferred pending dependency analysis; no user material mutation"
+  ]
+}
