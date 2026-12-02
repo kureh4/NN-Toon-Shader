@@ -1,0 +1,40 @@
+name: Alpha 34 validation package
+on:
+  push:
+    branches: [dev/alpha34-mirror-camera]
+    paths:
+      - 'package/**'
+      - 'build_vpm.py'
+      - '.github/workflows/build-alpha34-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python build_vpm.py
+      - name: Verify ZIP and listing
+        run: |
+          python - <<'PY'
+          import hashlib, json, zipfile
+          from pathlib import Path
+          p = Path('docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.34.zip')
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              m = json.loads(z.read('package.json'))
+              assert m['version'] == '0.2.0-alpha.34'
+              assert m['name'] == 'jp.nekoneko.nntoon'
+          entry = json.loads(Path('docs/index.json').read_text())['packages'][m['name']]['versions'][m['version']]
+          assert entry['zipSHA256'] == hashlib.sha256(p.read_bytes()).hexdigest()
+          print('ZIP CRC, manifest and listing hash passed')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alpha34-validation-vpm
+          path: docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.34.zip
+          if-no-files-found: error
