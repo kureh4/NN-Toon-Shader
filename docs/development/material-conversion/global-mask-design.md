@@ -22,3 +22,10 @@ Status: design only; no GPU feature has been enabled. Source comparison: Poiyomi
 ## Acceptance tests
 - Disabled identity; all 16 selectors; all 8 blend modes including zero divisor; per-slot ST/pan; UV parity; texture dimensions; missing/mismatched target; active unsupported modifiers; animated selectors; no duplicate sampling for identical sampling keys; no unnecessary reads when off; forward/additional/Meta/Baker/variant parity; GPU timing on same avatar and settings.
 - Use versioned preflight rule schema for every supported consumer. Verify Unity 2022.3.22f1 compilation and VRChat builds before release. No performance or rendering certification yet.
+
+## Pilot implementation on alpha.22 development branch
+- Standard opaque pass and outline shader's body: four static UV0 textures, ST, 16 selector IDs and eight blend IDs, two consumers (OKLab chroma and hue effect strength). Off maintains the former pipeline. Outline stroke is not affected. Meta code path uses the same main color pipeline, but actual UV/pass parity has not been tested. Uses sampler_MainTex; panning, alternate UV, split channels and modifier families are not implemented.
+- Pilot blends the resulting NN color effect, not a certified reproduction of Poiyomi mask evaluation. Six conversion candidates added as review-only, automatic conversion remains blocked. Static Baker blocks active Global Mask. Other legacy conversion paths need audit.
+- Same demanded slot sampled once per color-pipeline invocation. This is source-level structure, not a GPU benchmark or sharing across all features/passes.
+- Static checks: allProperties=PASS, defaultOff=PASS, oneSamplePerSlot=PASS, selectorGuard=PASS, disabledGuard=PASS, preserveOldPipeline=PASS, guiGuard=PASS, bakerGuard=PASS, rulesReviewOnly=PASS
+- Unity compile/render, special variants, compatibility and GPU tests remain pending. No VCC publication.
