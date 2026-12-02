@@ -919,6 +919,19 @@ CBUFFER_START(UnityPerMaterial)
     float _NNPoiRGBAABlend;
 #endif
 
+#if defined(NN_GLOBAL_MASK_COLOR_SUPPORTED)
+    float _NNGlobalMaskEnabled;
+    float4 _NNGlobalMask0_ST;
+    float4 _NNGlobalMask1_ST;
+    float4 _NNGlobalMask2_ST;
+    float4 _NNGlobalMask3_ST;
+    float _NNGlobalMaskChromaChannel;
+    float _NNGlobalMaskChromaBlend;
+    float _NNGlobalMaskChromaLocal;
+    float _NNGlobalMaskHueChannel;
+    float _NNGlobalMaskHueBlend;
+    float _NNGlobalMaskHueLocal;
+#endif
 #if defined(LIL_CUSTOM_PROPERTIES)
     LIL_CUSTOM_PROPERTIES
 #endif
@@ -1044,6 +1057,12 @@ uint _UdonForceSceneLighting;
     #endif
 #endif
 
+#if defined(NN_GLOBAL_MASK_COLOR_SUPPORTED)
+    TEXTURE2D(_NNGlobalMask0);
+    TEXTURE2D(_NNGlobalMask1);
+    TEXTURE2D(_NNGlobalMask2);
+    TEXTURE2D(_NNGlobalMask3);
+#endif
 #if defined(LIL_CUSTOM_TEXTURES)
     LIL_CUSTOM_TEXTURES
 #endif
