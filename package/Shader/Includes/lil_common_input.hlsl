@@ -1044,10 +1044,14 @@ uint _UdonForceSceneLighting;
 #if !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
     TEXTURE2D(_NNPoiRGBAMask);
     #if !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
-        TEXTURE2D(_NNPoiRGBARAlbedoTex);
-        TEXTURE2D(_NNPoiRGBAGAlbedoTex);
-        TEXTURE2D(_NNPoiRGBABAlbedoTex);
-        TEXTURE2D(_NNPoiRGBAAAlbedoTex);
+        #if defined(NN_RGBA_ALBEDO_ARRAY_PILOT)
+            TEXTURE2D_ARRAY(_NNPoiRGBAAlbedoArray);
+        #else
+            TEXTURE2D(_NNPoiRGBARAlbedoTex);
+            TEXTURE2D(_NNPoiRGBAGAlbedoTex);
+            TEXTURE2D(_NNPoiRGBABAlbedoTex);
+            TEXTURE2D(_NNPoiRGBAAAlbedoTex);
+        #endif
     #endif
     #if !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
         TEXTURE2D(_NNPoiRGBARNormalMap);

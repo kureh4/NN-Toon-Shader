@@ -1,0 +1,39 @@
+{
+  "base": "0.2.0-alpha.27",
+  "priorUserAssetTest": {
+    "passed": 20,
+    "total": 20,
+    "source": "Unity Console screenshot 2026-12-02"
+  },
+  "staticChecks": {
+    "oldShaderFilesUnchanged": true,
+    "oldInputPathIdentical": true,
+    "oldFragPathIdentical": true,
+    "exclusiveArrayBinding": true,
+    "originalBakerBindingsPreserved": true,
+    "fourSliceRouting": true,
+    "sameTintMath": true,
+    "sameUVSampler": true,
+    "fourNewUsePasses": true,
+    "combinedPilot": true,
+    "newGuidDistinct": true,
+    "sixtyTests": true,
+    "genericProbeExclusion": true
+  },
+  "expectedUnityChecks": 60,
+  "unityExecuted": false,
+  "packagePublished": false,
+  "scope": "Independent opaque combined array pilot. Existing normal shader and Global Mask-only pilot preserved; baseline uses identical tint macro, Baker unchanged. RGBA albedo array has four slices and preserves individual ST, weight, texture alpha and R/G/B/A order.",
+  "limits": [
+    "Synthetic textures only in tests; asset generation not implemented for RGBA Albedo",
+    "GPU reflected resources, Meta bake output and VRChat build not verified",
+    "Five fewer declared bindings in combined path is a theoretical resource reduction, not measured performance"
+  ],
+  "guidRecheck": {
+    "passed": true,
+    "guids": [
+      "e8db3f15a9244ce9b475e22b4af7b306",
+      "f174dcdbe33d4515b1f574daf243dc37"
+    ]
+  }
+}
