@@ -226,17 +226,28 @@ namespace NNToon.External
                 var renderers = avatarGameObject.GetComponentsInChildren<Renderer>(true);
                 var mats = renderers.SelectMany(r => r.sharedMaterials).Where(m => m).Distinct().ToArray();
                 var nn = mats.Where(m => m.shader && m.shader.name == "NN/NNToon Shader").ToArray();
-                if (nn.Length == 0) return true;
+                var optimized = mats.Where(m => m.shader && (m.shader.name == NekoNeko.NNToon.NNOptimizerPlanner.StaticShader || m.shader.name == NekoNeko.NNToon.NNOptimizerPlanner.UnusedShader)).ToArray();
+                if (nn.Length == 0 && optimized.Length == 0) return true;
                 var clips = NekoNeko.NNToon.NNOptimizerPlanner.ProjectClips().Concat(VRChatModule.GetAnimationClipsFromGameObject(avatarGameObject))
                     .Where(c => c).Distinct().ToArray();
-                var log = new System.Text.StringBuilder("[NNToon] Build optimizer audit / alpha.39 / read-only");
+                var log = new System.Text.StringBuilder("[NNToon] Build optimizer audit / alpha.40 / read-only");
                 int eligible = 0, held = 0;
+                log.AppendLine("\nAlready optimized: " + optimized.Length + " / ordinary NN: " + nn.Length);
+                log.AppendLine("Build object: scene=" + avatarGameObject.scene.name + " / path=" + avatarGameObject.scene.path + " / persistent=" + EditorUtility.IsPersistent(avatarGameObject));
+                foreach (var m in optimized) log.AppendLine("ALREADY OPTIMIZED: " + m.name);
                 foreach (var m in nn)
                 {
                     bool blocked = renderers.Any(r => r.HasPropertyBlock() && r.sharedMaterials.Contains(m));
                     if (blocked) { held++; log.AppendLine("\nKEEP: " + m.name + " / MaterialPropertyBlock"); continue; }
                     bool five = NekoNeko.NNToon.NNOptimizerPlanner.CanStrip(m, clips, true);
                     bool normal = five || NekoNeko.NNToon.NNOptimizerPlanner.CanStrip(m, clips, false);
+                    if (normal)
+                    {
+                        Material probe = null;
+                        try { probe = NekoNeko.NNToon.NNGlobalMaskArrayBuilder.CopyTyped(m, Shader.Find(NekoNeko.NNToon.NNOptimizerPlanner.TargetShader(five))); }
+                        catch (Exception e) { normal = false; log.AppendLine("COPY CHECK FAILED: " + m.name + " / " + e.Message); }
+                        finally { if (probe) UnityEngine.Object.DestroyImmediate(probe); }
+                    }
                     if (normal)
                     {
                         eligible++;
