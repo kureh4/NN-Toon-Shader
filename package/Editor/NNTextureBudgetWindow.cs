@@ -107,6 +107,7 @@ namespace NekoNeko.NNToon
                 report="NN Texture Budget / "+Application.unityVersion+" / "+SystemInfo.graphicsDeviceType+"\n"+
                     "対象マテリアル: "+mats.Length+"\n\n"+string.Join("\n",mats.Select(Analyze));
             }
+            if(GUILayout.Button("Shader Optimizerを開く"))NNOptimizerWindow.Open();
             if(Selection.activeObject is Material selected && selected.shader && selected.shader.name==NNGlobalMaskArrayBuilder.OriginalShader)
                 if(GUILayout.Button("選択マテリアルの配列生成へ"))NNGlobalMaskArrayWindow.OpenFor(selected);
             using(new EditorGUI.DisabledScope(string.IsNullOrEmpty(report)))
