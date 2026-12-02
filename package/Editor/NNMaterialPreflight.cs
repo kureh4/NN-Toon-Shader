@@ -230,7 +230,7 @@ namespace NekoNeko.NNToon
             {
                 string p = src.GetPropertyName(i);
                 int j = dst.FindPropertyIndex(p);
-                if (!known.Contains(p)) return "未登録プロパティ: " + p;
+                if (!known.Contains(p) && p != "_DummyProperty") return "未登録プロパティ: " + p;
                 if (j < 0 || src.GetPropertyType(i) != dst.GetPropertyType(j)) return "型または定義の不一致: " + p;
                 if (src.GetPropertyType(i) == ShaderPropertyType.Texture && src.GetPropertyTextureDimension(i) != dst.GetPropertyTextureDimension(j))
                     return "テクスチャ次元不一致: " + p;
