@@ -357,18 +357,28 @@
     #endif
     #define NN_POI_MAIN_CHROMATIZE fd.col.rgb = NNPoiChromatizeMain(fd.col.rgb, _NNPoiChromatize);
     #if (defined(LIL_PASS_FORWARD_NORMAL_INCLUDED) || defined(LIL_PASS_FORWARD_FUR_INCLUDED) || defined(LIL_PASS_META_INCLUDED) || (defined(LIL_PASS_FORWARD_GEM_INCLUDED) && !defined(LIL_GEM_PRE))) && !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+        #if defined(NN_RGBA_ALBEDO_ARRAY_PILOT)
+            // Same tint/alpha equation and sampler, different resource binding only.
+            #define NN_RGBA_ALBEDO_TINT(tint, mask, tex, st, weight, uv, slice) \
+                if (_NNPoiRGBATextureEnabled > 0.5 && (weight) > 0.0 && (mask) > 0.0 && (tint).a > 0.0) { \
+                    float4 nnSharedLayer = LIL_SAMPLE_2D_ARRAY(_NNPoiRGBAAlbedoArray, sampler_MainTex, (uv) * (st).xy + (st).zw, slice); \
+                    tint *= lerp(float4(1,1,1,1), nnSharedLayer, saturate(weight)); \
+                }
+        #else
+            #define NN_RGBA_ALBEDO_TINT(tint, mask, tex, st, weight, uv, slice) NN_POI_LAYER_TINT(tint, mask, tex, st, weight, uv)
+        #endif
         #define NN_POI_TEXTURE_TINT_R \
             float4 nnTintR = _NNPoiRGBARColor; \
-            NN_POI_LAYER_TINT(nnTintR, nnPoiMask.r, _NNPoiRGBARAlbedoTex, _NNPoiRGBARAlbedoTex_ST, _NNPoiRGBARTextureWeight, fd.uvMain)
+            NN_RGBA_ALBEDO_TINT(nnTintR, nnPoiMask.r, _NNPoiRGBARAlbedoTex, _NNPoiRGBARAlbedoTex_ST, _NNPoiRGBARTextureWeight, fd.uvMain, 0)
         #define NN_POI_TEXTURE_TINT_G \
             float4 nnTintG = _NNPoiRGBAGColor; \
-            NN_POI_LAYER_TINT(nnTintG, nnPoiMask.g, _NNPoiRGBAGAlbedoTex, _NNPoiRGBAGAlbedoTex_ST, _NNPoiRGBAGTextureWeight, fd.uvMain)
+            NN_RGBA_ALBEDO_TINT(nnTintG, nnPoiMask.g, _NNPoiRGBAGAlbedoTex, _NNPoiRGBAGAlbedoTex_ST, _NNPoiRGBAGTextureWeight, fd.uvMain, 1)
         #define NN_POI_TEXTURE_TINT_B \
             float4 nnTintB = _NNPoiRGBABColor; \
-            NN_POI_LAYER_TINT(nnTintB, nnPoiMask.b, _NNPoiRGBABAlbedoTex, _NNPoiRGBABAlbedoTex_ST, _NNPoiRGBABTextureWeight, fd.uvMain)
+            NN_RGBA_ALBEDO_TINT(nnTintB, nnPoiMask.b, _NNPoiRGBABAlbedoTex, _NNPoiRGBABAlbedoTex_ST, _NNPoiRGBABTextureWeight, fd.uvMain, 2)
         #define NN_POI_TEXTURE_TINT_A \
             float4 nnTintA = _NNPoiRGBAAColor; \
-            NN_POI_LAYER_TINT(nnTintA, nnPoiMask.a, _NNPoiRGBAAAlbedoTex, _NNPoiRGBAAAlbedoTex_ST, _NNPoiRGBAATextureWeight, fd.uvMain)
+            NN_RGBA_ALBEDO_TINT(nnTintA, nnPoiMask.a, _NNPoiRGBAAAlbedoTex, _NNPoiRGBAAAlbedoTex_ST, _NNPoiRGBAATextureWeight, fd.uvMain, 3)
     #else
         #define NN_POI_TEXTURE_TINT_R float4 nnTintR = _NNPoiRGBARColor;
         #define NN_POI_TEXTURE_TINT_G float4 nnTintG = _NNPoiRGBAGColor;
