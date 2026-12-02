@@ -15,9 +15,10 @@ namespace NekoNeko.NNToon
         private string infoError;
         internal static bool HasUsableArray(Material m)
         {
-            return m && m.shader && m.shader.name==NNGlobalMaskArrayBuilder.ArrayShader &&
+            return m && m.shader && (m.shader.name==NNGlobalMaskArrayBuilder.ArrayShader || m.shader.name==NNGlobalMaskArrayBuilder.CombinedShader) &&
                 m.HasProperty(NNGlobalMaskArrayBuilder.ArrayProperty) &&
-                m.GetTexture(NNGlobalMaskArrayBuilder.ArrayProperty) is Texture2DArray a && a.depth==4;
+                m.GetTexture(NNGlobalMaskArrayBuilder.ArrayProperty) is Texture2DArray a && a.depth==4 &&
+                (m.shader.name!=NNGlobalMaskArrayBuilder.CombinedShader || (m.GetTexture(NNGlobalMaskArrayBuilder.AlbedoArrayProperty) is Texture2DArray b && b.depth==4));
         }
         internal static NNGlobalMaskArrayAsset FindInfo(Material m,out string error)
         {
@@ -59,6 +60,7 @@ namespace NekoNeko.NNToon
             using(new EditorGUI.DisabledScope(true))
             {
                 EditorGUILayout.ObjectField("配列",m.GetTexture(NNGlobalMaskArrayBuilder.ArrayProperty),typeof(Texture2DArray),false);
+                if(m.shader.name==NNGlobalMaskArrayBuilder.CombinedShader)EditorGUILayout.ObjectField("RGBAカラー配列",m.GetTexture(NNGlobalMaskArrayBuilder.AlbedoArrayProperty),typeof(Texture2DArray),false);
                 EditorGUILayout.ObjectField("元マテリアル",cachedInfo?cachedInfo.source:null,typeof(Material),false);
                 EditorGUILayout.ObjectField("管理情報",cachedInfo,typeof(NNGlobalMaskArrayAsset),false);
             }

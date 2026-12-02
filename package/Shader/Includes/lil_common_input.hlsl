@@ -1054,10 +1054,14 @@ uint _UdonForceSceneLighting;
         #endif
     #endif
     #if !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
-        TEXTURE2D(_NNPoiRGBARNormalMap);
-        TEXTURE2D(_NNPoiRGBAGNormalMap);
-        TEXTURE2D(_NNPoiRGBABNormalMap);
-        TEXTURE2D(_NNPoiRGBAANormalMap);
+        #if defined(NN_RGBA_NORMAL_ARRAY_PILOT)
+            TEXTURE2D_ARRAY(_NNPoiRGBANormalArray);
+        #else
+            TEXTURE2D(_NNPoiRGBARNormalMap);
+            TEXTURE2D(_NNPoiRGBAGNormalMap);
+            TEXTURE2D(_NNPoiRGBABNormalMap);
+            TEXTURE2D(_NNPoiRGBAANormalMap);
+        #endif
     #endif
 #endif
 

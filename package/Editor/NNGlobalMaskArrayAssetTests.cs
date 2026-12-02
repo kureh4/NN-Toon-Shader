@@ -14,7 +14,7 @@ namespace NekoNeko.NNToon
         private static void Run()
         {
             string folder=null;
-            Material source=null,copy=null;Texture2DArray array=null,whiteArray=null,srgbArray=null;
+            Material source=null,copy=null;Texture2DArray array=null,whiteArray=null,srgbArray=null,albedoTest=null;
             Texture2D incompatible=null,unreadable=null;
             var layers=new Texture2D[4];
             int total=0,passed=0;
@@ -131,16 +131,48 @@ namespace NekoNeko.NNToon
                 Check("regeneration uses distinct output, previous copy intact",next && next!=info && next.generatedMaterial!=info.generatedMaterial &&
                     next.generatedMaterial.GetFloat("_NNGlobalMaskChromaChannel")==14 &&
                     info.generatedMaterial.GetFloat("_NNGlobalMaskChromaChannel")==13);
+                var props=NNGlobalMaskArrayBuilder.AlbedoProperties;
+                for(int i=0;i<4;i++)
+                {
+                    source.SetTexture(props[i],layers[3-i]);
+                    source.SetTextureScale(props[i],new Vector2(1+i*.3f,1+i*.15f));
+                    source.SetTextureOffset(props[i],new Vector2(i*.12f,i*.08f));
+                    source.SetFloat("_NNPoiRGBA"+"RGBA"[i]+"TextureWeight",.2f+i*.2f);
+                }
+                source.SetFloat("_NNPoiRGBATextureEnabled",1);
+                AssetDatabase.SaveAssetIfDirty(source);
+                Check("combined input validated",NNGlobalMaskArrayBuilder.Validate(source,true)==null);
+                albedoTest=NNGlobalMaskArrayBuilder.BuildAlbedoArray(source);
+                Check("albedo exact bytes and all mips",Enumerable.Range(0,4).All(i=>Equal(albedoTest,i,layers[3-i])));
+                var combined=NNGlobalMaskArrayBuilder.SaveCopy(source,folder+"/Combined.mat",true);
+                Check("combined shader and both array assets",combined && combined.includesAlbedo && combined.generatedMaterial.shader.name==NNGlobalMaskArrayBuilder.CombinedShader &&
+                    combined.generatedMaterial.GetTexture(NNGlobalMaskArrayBuilder.ArrayProperty)==combined.generatedArray &&
+                    combined.generatedMaterial.GetTexture(NNGlobalMaskArrayBuilder.AlbedoArrayProperty)==combined.generatedAlbedoArray);
+                Check("combined persistence and exact bytes",combined.IsCurrent() && EditorUtility.IsPersistent(combined.generatedAlbedoArray) &&
+                    Enumerable.Range(0,4).All(i=>Equal(combined.generatedAlbedoArray,i,layers[3-i])));
+                Check("albedo source references, ST and weights preserved",Enumerable.Range(0,4).All(i=>
+                    combined.generatedMaterial.GetTexture(props[i])==source.GetTexture(props[i]) &&
+                    combined.generatedMaterial.GetTextureScale(props[i])==source.GetTextureScale(props[i]) &&
+                    combined.generatedMaterial.GetTextureOffset(props[i])==source.GetTextureOffset(props[i]) &&
+                    combined.generatedMaterial.GetFloat("_NNPoiRGBA"+"RGBA"[i]+"TextureWeight")==source.GetFloat("_NNPoiRGBA"+"RGBA"[i]+"TextureWeight")));
+                Check("combined copy recognized by inspector",NNGlobalMaskArrayInspector.CanEdit(combined.generatedMaterial,combined));
+                combined.generatedMaterial.SetTexture(NNGlobalMaskArrayBuilder.AlbedoArrayProperty,null);
+                Check("missing albedo array blocks edit",!NNGlobalMaskArrayInspector.CanEdit(combined.generatedMaterial,combined));
+                combined.generatedMaterial.SetTexture(NNGlobalMaskArrayBuilder.AlbedoArrayProperty,combined.generatedAlbedoArray);
+                source.SetTexture(props[0],incompatible);
+                Check("mixed albedo color space rejected",NNGlobalMaskArrayBuilder.Validate(source,true)!=null);
+                Check("albedo change marks combined copy stale",!combined.IsCurrent());
+                Check("original shader and original mask-only copy retained",source.shader==shader && info.generatedMaterial.shader.name==NNGlobalMaskArrayBuilder.ArrayShader && !info.includesAlbedo);
             }
             catch(Exception e){Debug.LogException(e);}
             finally
             {
-                foreach(var o in new Object[]{copy,array,whiteArray,srgbArray,incompatible,unreadable,source})
+                foreach(var o in new Object[]{copy,array,whiteArray,srgbArray,albedoTest,incompatible,unreadable,source})
                     if(o && !EditorUtility.IsPersistent(o))Object.DestroyImmediate(o);
                 foreach(var t in layers)if(t && !EditorUtility.IsPersistent(t))Object.DestroyImmediate(t);
                 if(!string.IsNullOrEmpty(folder) && AssetDatabase.IsValidFolder(folder) && !AssetDatabase.DeleteAsset(folder))
                     Debug.LogError("NN Array Asset: 検証フォルダ削除失敗 "+folder);
-                Debug.Log("NN Global Mask Array asset self-test: "+passed+" / 20 PASS (executed "+total+")");
+                Debug.Log("NN Global Mask Array asset self-test: "+passed+" / 30 PASS (executed "+total+")");
             }
         }
     }
