@@ -37,3 +37,19 @@ Static checks (source patterns, not runtime tests):
 - assetPaths: PASS
 - guardAnimation: PASS
 - metaGuid: PASS
+
+## Inspector integration and shared layer sampling
+- Existing optimization area now exposes the non-destructive NN bake window. Legacy color bake buttons 0–3 remain present, but are disabled when any selected material has active NN color extensions, to avoid silent loss. Other legacy conversion/optimization commands are not yet audited.
+- Shared RGBA layer texture sampling macro used by Forward/Meta and opt-in Baker; preserves original calculation.
+- Experimental support extended to standard Cutout in addition to opaque. AudioLink and active unsupported features remain excluded; transparent, Lite, outline and special shaders pending.
+- Added Unity menu NN焼き込み簡易検証 with five runtime checks (identity, R tint, texture multiplication, legacy opt-out, independent packing sources). This code is not executed in the current environment.
+
+Static pattern checks:
+- sharedMacro: PASS
+- forward4: PASS
+- baker4: PASS
+- oldControls: PASS
+- guard: PASS
+- cutout: PASS
+- copyOnly: PASS
+- selfTestCases: PASS
