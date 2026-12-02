@@ -108,6 +108,9 @@
 // Shader
 #include "lil_common_vert.hlsl"
 #include "lil_common_frag.hlsl"
+#if defined(NN_DETAIL_PILOT)
+    #include "NNDetail.hlsl"
+#endif
 
 float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
 {
@@ -295,6 +298,14 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
         // Main Color
         BEFORE_MAIN
         OVERRIDE_MAIN
+        #if defined(NN_DETAIL_PILOT)
+            float2 nnDetailMask = 0.0;
+            if (_NNDetailEnabled > 0.5)
+            {
+                nnDetailMask = LIL_SAMPLE_2D(_NNDetailMask, sampler_MainTex, fd.uv0 * _NNDetailMask_ST.xy + _NNDetailMask_ST.zw).rg;
+                NNDetailApplyColor(fd.col.rgb, fd.uv0, nnDetailMask.r);
+            }
+        #endif
 
         //------------------------------------------------------------------------------------------------------------------------------
         // Normal
@@ -351,6 +362,10 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
                     #undef NN_RGBA_NORMAL_SAMPLE
                 #endif
 
+                #if defined(NN_DETAIL_PILOT)
+                    if (_NNDetailEnabled > 0.5 && nnDetailMask.g * _NNDetailNormalScale > 0.0)
+                        normalmap = NNDetailApplyNormal(normalmap, fd.uv0, nnDetailMask.g);
+                #endif
                 fd.N = normalize(mul(normalmap, fd.TBN));
                 fd.N = fd.facing < (_FlipNormal-1.0) ? -fd.N : fd.N;
             #else
