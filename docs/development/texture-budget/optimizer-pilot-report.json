@@ -1,0 +1,39 @@
+{
+  "base": "0.2.0-alpha.30",
+  "priorUserUnity": {
+    "importedNormalAsset": {
+      "passed": 24,
+      "total": 24
+    },
+    "source": "Unity Console screenshot 2026-12-02"
+  },
+  "staticChecks": {
+    "originalInputRestored": true,
+    "originalForwardRestored": true,
+    "exclusiveNormalRemoval": true,
+    "normalCodeGuard": true,
+    "fourPasses": true,
+    "isolatedMacro": true,
+    "explicitDisabledGuard": true,
+    "projectClipScan": true,
+    "floatAndObjectCurves": true,
+    "swapGuard": true,
+    "recheckBeforeSave": true,
+    "uniqueNonDestructiveSave": true,
+    "sourceReferenceAndHash": true,
+    "typedCopy": true,
+    "packingScan": true,
+    "test15": true,
+    "newGuids": false
+  },
+  "expectedUnityChecks": 15,
+  "unityExecuted": false,
+  "packagePublished": false,
+  "scope": "First static compile-time exclusion variant: ordinary opaque RGBA normals only, leaving all ShaderLab properties and standard normals intact. Optimizer UI offers validated array modes and conservative project AnimationClip scan. Static copy generation rechecks clips, retains source/hash and does not replace renderers.",
+  "limitations": [
+    "Array packing and static exclusion are separate paths, not yet combined into one generated shader",
+    "Project-wide scan is conservative and covers discoverable saved clips; runtime/build-generated curves, external scripts, unsaved clips and external assets may be missed",
+    "Array generator remains manual, entry scan is advisory and no automatic application occurs",
+    "No actual compiled GPU resource reflection or timing, no VRChat build, no Unity execution of new tests, no test yet for persistence of the new static copy"
+  ]
+}
