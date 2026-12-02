@@ -716,7 +716,8 @@ namespace NNToon
                         var raw=new Color32[n*n];
                         for(int y=0;y<n;y++)for(int x=0;x<n;x++)
                         {
-                            // R/G and A/G both carry usable direction data for platform-specific unpacking.
+                            // Synthetic linear RGBA: XY in RG, alpha 1 for RG-or-RG*alpha unpacking.
+                            // Imported compressed normal-map encodings require separate verification.
                             float nx=Mathf.Sin((x+1)*.4f+slot*1.3f)*.55f;
                             float ny=Mathf.Cos((y+1)*.33f+slot*.7f)*.55f;
                             byte X=(byte)Mathf.RoundToInt((nx*.5f+.5f)*255);
