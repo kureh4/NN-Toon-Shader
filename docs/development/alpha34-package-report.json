@@ -1,0 +1,18 @@
+{
+  "version": "0.2.0-alpha.34",
+  "status": "Git-installable validation source; ZIP upload failed; main VCC unchanged",
+  "zipCandidate": {
+    "entryCount": 897,
+    "changedEntries": 27,
+    "unchangedEntries": 870,
+    "bytes": 4254231,
+    "sha256": "b540fc23f44edebba736c680772ee4e9bdaf2736ae8cdb8c3b36b30dac92beef",
+    "changedPayloadCrcVerified": true,
+    "unchangedCompressedRecordsPreserved": true,
+    "uploaded": false
+  },
+  "unityTested": false,
+  "vrchatTested": false,
+  "buildCommand": "python3 build_vpm.py (local checkout; creates ZIP and updates branch-local VPM index)",
+  "sourceCommit": "3f71e6d1cdfb09c067c2eabed112929b5c39b20d"
+}
