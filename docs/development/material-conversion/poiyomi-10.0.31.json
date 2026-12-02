@@ -7090,5 +7090,136 @@
       "condition": "Selector and blend IDs correspond; NN pilot blends the resulting color effect, Poiyomi calculation stage still needs comparison. Block conversion until equivalent semantics are proven."
     }
   ],
-  "globalMaskPilotStatus": "review_only_no_auto_conversion"
+  "globalMaskPilotStatus": "review_only_no_auto_conversion",
+  "detailPilotRules": [
+    {
+      "source": [
+        {
+          "name": "_DetailEnabled",
+          "type": "Float"
+        }
+      ],
+      "target": [
+        {
+          "name": "_NNDetailEnabled",
+          "type": "Float"
+        }
+      ],
+      "status": "review",
+      "condition": "BLOCK: isolated alpha.34 Opaque detail pilot only; UV0/ST supported; require zero pan, stochastic off, theme off, global masks off; normal and color ordering/Poiyomi pixel parity and safe target selection not verified. Do not auto convert."
+    },
+    {
+      "source": [
+        {
+          "name": "_DetailMask",
+          "type": "2D"
+        }
+      ],
+      "target": [
+        {
+          "name": "_NNDetailMask",
+          "type": "2D"
+        }
+      ],
+      "status": "review",
+      "condition": "BLOCK: isolated alpha.34 Opaque detail pilot only; UV0/ST supported; require zero pan, stochastic off, theme off, global masks off; normal and color ordering/Poiyomi pixel parity and safe target selection not verified. Do not auto convert."
+    },
+    {
+      "source": [
+        {
+          "name": "_DetailTex",
+          "type": "2D"
+        }
+      ],
+      "target": [
+        {
+          "name": "_NNDetailTex",
+          "type": "2D"
+        }
+      ],
+      "status": "review",
+      "condition": "BLOCK: isolated alpha.34 Opaque detail pilot only; UV0/ST supported; require zero pan, stochastic off, theme off, global masks off; normal and color ordering/Poiyomi pixel parity and safe target selection not verified. Do not auto convert."
+    },
+    {
+      "source": [
+        {
+          "name": "_DetailTint",
+          "type": "Color"
+        }
+      ],
+      "target": [
+        {
+          "name": "_NNDetailTint",
+          "type": "Color"
+        }
+      ],
+      "status": "review",
+      "condition": "BLOCK: isolated alpha.34 Opaque detail pilot only; UV0/ST supported; require zero pan, stochastic off, theme off, global masks off; normal and color ordering/Poiyomi pixel parity and safe target selection not verified. Do not auto convert."
+    },
+    {
+      "source": [
+        {
+          "name": "_DetailTexIntensity",
+          "type": "Range(0, 10)"
+        }
+      ],
+      "target": [
+        {
+          "name": "_NNDetailIntensity",
+          "type": "Range(0,10)"
+        }
+      ],
+      "status": "review",
+      "condition": "BLOCK: isolated alpha.34 Opaque detail pilot only; UV0/ST supported; require zero pan, stochastic off, theme off, global masks off; normal and color ordering/Poiyomi pixel parity and safe target selection not verified. Do not auto convert."
+    },
+    {
+      "source": [
+        {
+          "name": "_DetailBrightness",
+          "type": "Range(0, 2)"
+        }
+      ],
+      "target": [
+        {
+          "name": "_NNDetailBrightness",
+          "type": "Range(0,2)"
+        }
+      ],
+      "status": "review",
+      "condition": "BLOCK: isolated alpha.34 Opaque detail pilot only; UV0/ST supported; require zero pan, stochastic off, theme off, global masks off; normal and color ordering/Poiyomi pixel parity and safe target selection not verified. Do not auto convert."
+    },
+    {
+      "source": [
+        {
+          "name": "_DetailNormalMap",
+          "type": "2D"
+        }
+      ],
+      "target": [
+        {
+          "name": "_NNDetailNormalMap",
+          "type": "2D"
+        }
+      ],
+      "status": "review",
+      "condition": "BLOCK: isolated alpha.34 Opaque detail pilot only; UV0/ST supported; require zero pan, stochastic off, theme off, global masks off; normal and color ordering/Poiyomi pixel parity and safe target selection not verified. Do not auto convert."
+    },
+    {
+      "source": [
+        {
+          "name": "_DetailNormalMapScale",
+          "type": "Range(0, 10)"
+        }
+      ],
+      "target": [
+        {
+          "name": "_NNDetailNormalScale",
+          "type": "Range(0,10)"
+        }
+      ],
+      "status": "review",
+      "condition": "BLOCK: isolated alpha.34 Opaque detail pilot only; UV0/ST supported; require zero pan, stochastic off, theme off, global masks off; normal and color ordering/Poiyomi pixel parity and safe target selection not verified. Do not auto convert."
+    }
+  ],
+  "detailPilotStatus": "Isolated pilot, not automatic conversion; remaining Poiyomi detail properties unimplemented."
 }
