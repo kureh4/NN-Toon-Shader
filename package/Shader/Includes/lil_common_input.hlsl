@@ -1058,10 +1058,14 @@ uint _UdonForceSceneLighting;
 #endif
 
 #if defined(NN_GLOBAL_MASK_COLOR_SUPPORTED)
-    TEXTURE2D(_NNGlobalMask0);
-    TEXTURE2D(_NNGlobalMask1);
-    TEXTURE2D(_NNGlobalMask2);
-    // Slot 4 property retained in ShaderLab, no GPU texture binding in this validation build.
+    #if defined(NN_GLOBAL_MASK_ARRAY_PILOT)
+        TEXTURE2D_ARRAY(_NNGlobalMaskArray);
+    #else
+        TEXTURE2D(_NNGlobalMask0);
+        TEXTURE2D(_NNGlobalMask1);
+        TEXTURE2D(_NNGlobalMask2);
+        // Slot 4 property retained; no GPU texture binding in the baseline.
+    #endif
 #endif
 #if defined(LIL_CUSTOM_TEXTURES)
     LIL_CUSTOM_TEXTURES
