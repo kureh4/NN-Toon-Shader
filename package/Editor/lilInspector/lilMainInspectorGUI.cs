@@ -753,6 +753,7 @@ namespace NNToon
                                         m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(m_MaterialEditor.targets, "_NNPoiOutlineEnabled"), "NN追加機能を輪郭線にも適用");
                                         EditorGUILayout.HelpBox("輪郭線UVを使用して色度・色相・RGBA色合成・テクスチャ・発光を適用します。法線やPBRは輪郭線には適用しません。", MessageType.Info);
                                     }
+                                    global::NekoNeko.NNToon.NNGlobalMaskGUI.Draw(m_MaterialEditor);
                                     // NN extensions use native MaterialEditor controls; do not switch shader assets.
                                     if(m_MaterialEditor.targets.All(t => t is Material mt && mt.HasProperty("_NNPoiHueEnabled")))
                                     {
