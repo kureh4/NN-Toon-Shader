@@ -65,6 +65,7 @@ namespace NekoNeko.NNToon
             }
             return risks.Distinct().ToList();
         }
+        // Scope: serialized AnimationClip assets discoverable by AssetDatabase, not runtime or build-generated curves.
         internal static AnimationClip[] ProjectClips()
         {
             return AssetDatabase.FindAssets("t:AnimationClip").Select(AssetDatabase.GUIDToAssetPath).Distinct()
