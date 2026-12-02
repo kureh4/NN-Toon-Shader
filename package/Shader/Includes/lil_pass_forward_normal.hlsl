@@ -109,6 +109,34 @@
 #include "lil_common_vert.hlsl"
 #include "lil_common_frag.hlsl"
 
+// NN alpha.34 pilot: VRChat camera and mirror modes. No texture or sampler bindings.
+#if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
+float _VRChatMirrorMode;
+float _VRChatCameraMode;
+float _NNVisibilityEnabled;
+float _NNVisibilityNormal;
+float _NNVisibilityMirrorVR;
+float _NNVisibilityMirrorDesktop;
+float _NNVisibilityCameraVR;
+float _NNVisibilityCameraDesktop;
+float _NNVisibilityScreenshot;
+
+void NNApplyCameraVisibility()
+{
+    if (_NNVisibilityEnabled > 0.5)
+    {
+        bool hidden =
+            (_VRChatMirrorMode == 0.0 && _VRChatCameraMode == 0.0 && _NNVisibilityNormal < 0.5) ||
+            (_VRChatMirrorMode == 1.0 && _NNVisibilityMirrorVR < 0.5) ||
+            (_VRChatMirrorMode == 2.0 && _NNVisibilityMirrorDesktop < 0.5) ||
+            (_VRChatCameraMode == 1.0 && _NNVisibilityCameraVR < 0.5) ||
+            (_VRChatCameraMode == 2.0 && _NNVisibilityCameraDesktop < 0.5) ||
+            (_VRChatCameraMode == 3.0 && _NNVisibilityScreenshot < 0.5);
+        if (hidden) clip(-1.0);
+    }
+}
+#endif
+
 float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
 {
     //------------------------------------------------------------------------------------------------------------------------------
@@ -116,6 +144,9 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
     LIL_FORCE_SCENE_LIGHT;
     LIL_SETUP_INSTANCE_ID(input);
     LIL_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    #if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
+        NNApplyCameraVisibility();
+    #endif
     lilFragData fd = lilInitFragData();
 
     // For VRCLV
