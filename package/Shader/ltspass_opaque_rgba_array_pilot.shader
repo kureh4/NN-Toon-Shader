@@ -2,6 +2,13 @@ Shader "Hidden/NNToon_ltspass_opaque_rgba_array_pilot"
 {
     Properties
     {
+        [Enum(Off,0,On,1)] _NNVisibilityEnabled ("Camera/Mirror Visibility", Float) = 0
+        [Enum(Hide,0,Show,1)] _NNVisibilityNormal ("Normal View", Float) = 1
+        [Enum(Hide,0,Show,1)] _NNVisibilityMirrorVR ("VR Mirror", Float) = 1
+        [Enum(Hide,0,Show,1)] _NNVisibilityMirrorDesktop ("Desktop Mirror", Float) = 1
+        [Enum(Hide,0,Show,1)] _NNVisibilityCameraVR ("VR Camera", Float) = 1
+        [Enum(Hide,0,Show,1)] _NNVisibilityCameraDesktop ("Desktop Camera", Float) = 1
+        [Enum(Hide,0,Show,1)] _NNVisibilityScreenshot ("Screenshot", Float) = 1
         [Enum(Off,0,On,1)] _NNGlobalMaskEnabled ("NN Global Mask", Float) = 0
         [HideInInspector] _NNGlobalMaskArray ("NN Global Mask Array (pilot)", 2DArray) = "" {}
         _NNGlobalMask0 ("Global Mask 1", 2D) = "white" {}
@@ -875,6 +882,7 @@ Shader "Hidden/NNToon_ltspass_opaque_rgba_array_pilot"
             #pragma multi_compile_vertex _ FOG_LINEAR FOG_EXP FOG_EXP2
             #pragma multi_compile_instancing
             #define LIL_PASS_FORWARD
+            #define NN_OPAQUE_VISIBILITY_PILOT
 
             //----------------------------------------------------------------------------------------------------------------------
             // Pass
@@ -923,6 +931,7 @@ Shader "Hidden/NNToon_ltspass_opaque_rgba_array_pilot"
             #pragma multi_compile_vertex _ FOG_LINEAR FOG_EXP FOG_EXP2
             #pragma multi_compile_instancing
             #define LIL_PASS_FORWARD
+            #define NN_OPAQUE_VISIBILITY_PILOT
 
             //----------------------------------------------------------------------------------------------------------------------
             // Pass
@@ -976,6 +985,7 @@ Shader "Hidden/NNToon_ltspass_opaque_rgba_array_pilot"
             #pragma multi_compile_vertex _ FOG_LINEAR FOG_EXP FOG_EXP2
             #pragma multi_compile_instancing
             #define LIL_PASS_FORWARDADD
+            #define NN_OPAQUE_VISIBILITY_PILOT
 
             //----------------------------------------------------------------------------------------------------------------------
             // Pass
@@ -1024,6 +1034,7 @@ Shader "Hidden/NNToon_ltspass_opaque_rgba_array_pilot"
             #pragma multi_compile_vertex _ FOG_LINEAR FOG_EXP FOG_EXP2
             #pragma multi_compile_instancing
             #define LIL_PASS_FORWARDADD
+            #define NN_OPAQUE_VISIBILITY_PILOT
 
             //----------------------------------------------------------------------------------------------------------------------
             // Pass

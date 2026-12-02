@@ -32,7 +32,7 @@ namespace NNToon
                 string[] labels = { "通常表示", "VRミラー", "デスクトップミラー", "VRカメラ", "デスクトップカメラ", "スクリーンショット" };
                 for(int i = 1; i < names.Length; i++)
                     m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets, names[i]), labels[i-1]);
-                EditorGUILayout.HelpBox("試験機能：描画のみ制御します。影・特殊シェーダー・変換・最適化は未対応です。", MessageType.Info);
+                EditorGUILayout.HelpBox("試験機能：描画のみ制御します。配列・Optimizerコピーは設定を保持する設計です。影・特殊シェーダー・通常の変換は未検証です。", MessageType.Info);
             }
             EditorGUILayout.EndVertical();
             EditorGUILayout.EndVertical();

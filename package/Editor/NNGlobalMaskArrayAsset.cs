@@ -60,8 +60,6 @@ namespace NekoNeko.NNToon
         {
             if(!source || !source.shader || source.shader.name!=OriginalShader)
                 return "通常OpaqueのNNマテリアルのみ対応します。";
-            if(source.HasProperty("_NNVisibilityEnabled") && source.GetFloat("_NNVisibilityEnabled") > 0.5f)
-                return "ミラー・カメラ表示制御を使用中のため、配列への変換は未対応です。";
             if(!SystemInfo.supports2DArrayTextures || !SystemInfo.SupportsTextureFormat(TextureFormat.RGBA32))
                 return "Texture2DArray / RGBA32非対応です。";
             if(includeNormal && !includeAlbedo)return "法線配列にはカラー配列も必要です。";
@@ -216,6 +214,10 @@ namespace NekoNeko.NNToon
                 m.doubleSidedGI=source.doubleSidedGI;m.globalIlluminationFlags=source.globalIlluminationFlags;
                 foreach(string pass in new[]{"FORWARD","FORWARD_ADD","SHADOW_CASTER","META"})
                     m.SetShaderPassEnabled(pass,source.GetShaderPassEnabled(pass));
+                // Camera visibility must survive every typed copy, even when currently disabled.
+                foreach(string p in new[]{"_NNVisibilityEnabled","_NNVisibilityNormal","_NNVisibilityMirrorVR","_NNVisibilityMirrorDesktop","_NNVisibilityCameraVR","_NNVisibilityCameraDesktop","_NNVisibilityScreenshot"})
+                    if(source.HasProperty(p) && (!m.HasProperty(p) || m.GetFloat(p)!=source.GetFloat(p)))
+                        throw new InvalidOperationException("表示制御の互換性なし: "+p);
                 return m;
             }
             catch{Object.DestroyImmediate(m);throw;}
