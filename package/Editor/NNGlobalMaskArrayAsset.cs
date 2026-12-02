@@ -225,10 +225,12 @@ namespace NekoNeko.NNToon
         [MenuItem("ねこねこツール/NN - Toon Shader/Global Mask 配列マテリアル生成")]
         private static void Open()
         {
+            OpenFor(Selection.activeObject as Material,Selection.activeObject as NNGlobalMaskArrayAsset);
+        }
+        internal static void OpenFor(Material source,NNGlobalMaskArrayAsset info=null)
+        {
             var w=GetWindow<NNGlobalMaskArrayWindow>("NN Global Mask Array");
-            w.source=Selection.activeObject as Material;
-            w.info=Selection.activeObject as NNGlobalMaskArrayAsset;
-            w.acknowledged=false;
+            w.source=source;w.info=info;w.acknowledged=false;w.Show();
         }
         private void OnGUI()
         {
