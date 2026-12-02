@@ -9,6 +9,75 @@ namespace NekoNeko.NNToon
 {
     internal static class NNCombinedOptimizerAssetTests
     {
+        [MenuItem("ねこねこツール/NN - Toon Shader/表示制御テスト用マテリアル作成")]
+        private static void CreateVisibilityMaterials()
+        {
+            var shader = Shader.Find("NN/NNToon Shader");
+            if (!shader || !shader.isSupported)
+            {
+                EditorUtility.DisplayDialog("NN - Toon Shader", "通常シェーダーが見つからないか、使用できません。", "OK");
+                return;
+            }
+            string[] props = { "_NNVisibilityEnabled", "_NNVisibilityNormal", "_NNVisibilityMirrorVR",
+                "_NNVisibilityMirrorDesktop", "_NNVisibilityCameraVR", "_NNVisibilityCameraDesktop", "_NNVisibilityScreenshot" };
+            var probe = new Material(shader);
+            try
+            {
+                if (props.Any(p => !probe.HasProperty(p)) || !probe.HasProperty("_Color"))
+                {
+                    EditorUtility.DisplayDialog("NN - Toon Shader", "必要なシェーダープロパティが不足しています。", "OK");
+                    return;
+                }
+            }
+            finally { Object.DestroyImmediate(probe); }
+
+            const string root = "Assets/NN_VisibilityTest";
+            if (!AssetDatabase.IsValidFolder(root))
+            {
+                if (string.IsNullOrEmpty(AssetDatabase.CreateFolder("Assets", "NN_VisibilityTest")))
+                {
+                    Debug.LogError("NN Visibility: テストフォルダ作成失敗");
+                    return;
+                }
+            }
+            string folderPath = AssetDatabase.GenerateUniqueAssetPath(root + "/Materials");
+            string guid = AssetDatabase.CreateFolder(root, System.IO.Path.GetFileName(folderPath));
+            if (string.IsNullOrEmpty(guid))
+            {
+                Debug.LogError("NN Visibility: テストフォルダ作成失敗");
+                return;
+            }
+            string folder = AssetDatabase.GUIDToAssetPath(guid);
+            var created = new System.Collections.Generic.List<Object>();
+            try
+            {
+                void Make(string name, Color color, float[] values)
+                {
+                    var mat = new Material(shader);
+                    try
+                    {
+                        mat.SetColor("_Color", color);
+                        for (int i = 0; i < props.Length; i++) mat.SetFloat(props[i], values[i]);
+                        AssetDatabase.CreateAsset(mat, folder + "/" + name + ".mat");
+                        AssetDatabase.SaveAssetIfDirty(mat);
+                        created.Add(mat);
+                    }
+                    finally { if (mat && !EditorUtility.IsPersistent(mat)) Object.DestroyImmediate(mat); }
+                }
+                Make("01_Control_AllVisible", new Color(0.2f, 1f, 0.3f, 1f), new float[] {0,1,1,1,1,1,1});
+                Make("02_HideInMirror", new Color(1f, 0.3f, 0.55f, 1f), new float[] {1,1,0,0,1,1,1});
+                Make("03_HideInCamera", new Color(0.25f, 0.65f, 1f, 1f), new float[] {1,1,1,1,0,0,0});
+                Selection.objects = created.ToArray();
+                EditorGUIUtility.PingObject(created[1]);
+                Debug.Log("NN Visibility: テスト用マテリアル3個作成完了: " + folder);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                Debug.LogWarning("NN Visibility: 作成途中のファイルは " + folder + " に残っています。");
+            }
+        }
+
         [MenuItem("ねこねこツール/NN - Toon Shader/表示制御・Optimizer設定保持検証")]
         private static void RunVisibility()
         {
