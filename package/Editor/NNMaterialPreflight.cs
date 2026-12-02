@@ -212,12 +212,15 @@ namespace NekoNeko.NNToon
         }
     }
 
-    // Preview only: generate independent assets for review. No source/renderer/clip writes.
+    // Explicit preview generation, guarded scene application and persistent restoration.
     internal sealed class NNMaterialConverterWindow : EditorWindow
     {
         private GameObject avatar;
         private Material material;
         private bool confirmed;
+        private GameObject generatedFor;
+        private readonly List<NNConversionBatchAsset> batch = new List<NNConversionBatchAsset>();
+        private const string ConversionRoot = "Assets/NN_MaterialConversion";
         private string report = "";
         private Vector2 scroll;
         [MenuItem("ねこねこツール/NN - Toon Shader/マテリアル変換（試験版）")]
@@ -234,11 +237,16 @@ namespace NekoNeko.NNToon
             EditorGUI.BeginChangeCheck();
             avatar = (GameObject)EditorGUILayout.ObjectField("アバター", avatar, typeof(GameObject), true);
             material = (Material)EditorGUILayout.ObjectField("個別マテリアル", material, typeof(Material), false);
-            if (EditorGUI.EndChangeCheck()) confirmed = false;
-            EditorGUILayout.HelpBox("lilToonのOpaque/Cutout/Outline/Transparent/TwoPassTransparentOutline/FakeShadowの別コピーを生成する試験版です。描画一致は未認証。Poiyomi・その他形式・未登録プロパティは保留します。元データとRendererは変更しません。", MessageType.Warning);
+            if (EditorGUI.EndChangeCheck()) { confirmed = false; generatedFor = null; batch.Clear(); report = ""; }
+            EditorGUILayout.HelpBox("lilToonのOpaque/Cutout/Outline/Transparent/TwoPassTransparentOutline/FakeShadowの別コピーを生成する試験版です。描画一致は未認証。Poiyomi・その他形式・未登録プロパティは保留します。生成は元データとRendererを変更しません。適用は選択アバターの参照のみ変更します。", MessageType.Warning);
             confirmed = EditorGUILayout.ToggleLeft("試験コピーであり、描画比較が必要なことを確認", confirmed);
             using (new EditorGUI.DisabledScope((!avatar && !material) || !confirmed))
                 if (GUILayout.Button("変換コピーを一括生成")) Generate();
+            using (new EditorGUI.DisabledScope(!CanEditAvatar() || !confirmed || generatedFor != avatar || batch.Count == 0))
+                if (GUILayout.Button("変換コピーをアバターに一括適用（Undo対応）")) Apply();
+            using (new EditorGUI.DisabledScope(!CanEditAvatar()))
+                if (GUILayout.Button("変換前のマテリアルへ戻す")) Restore();
+            EditorGUILayout.LabelField("今回の変換コピー: " + batch.Count);
             if (string.IsNullOrEmpty(report)) return;
             if (GUILayout.Button("結果をコピー")) EditorGUIUtility.systemCopyBuffer = report;
             scroll = EditorGUILayout.BeginScrollView(scroll);
@@ -307,7 +315,6 @@ namespace NekoNeko.NNToon
                 if (pass != copy.GetPassName(i)) return false;
                 if (!string.IsNullOrEmpty(pass))
                 {
-                    copy.SetShaderPassEnabled(pass, source.GetShaderPassEnabled(pass));
                     if (source.GetShaderPassEnabled(pass) != copy.GetShaderPassEnabled(pass)) return false;
                 }
             }
@@ -331,9 +338,19 @@ namespace NekoNeko.NNToon
             return true;
         }
 
+        private static void CopyPassStates(Material source, Material copy)
+        {
+            for (int i = 0; i < source.passCount; i++)
+            {
+                string pass = source.GetPassName(i);
+                if (!string.IsNullOrEmpty(pass)) copy.SetShaderPassEnabled(pass, source.GetShaderPassEnabled(pass));
+            }
+        }
+
         private void Generate()
         {
-            var log = new StringBuilder("NN Material Converter / alpha.40 / preview only\n");
+            batch.Clear(); generatedFor = avatar;
+            var log = new StringBuilder("NN Material Converter / alpha.41 / preview only\n");
             int generated = 0, held = 0, already = 0;
             try
             {
@@ -347,6 +364,8 @@ namespace NekoNeko.NNToon
                 foreach (var m in mats.OrderBy(m => m.name))
                 {
                     Material copy = null;
+                    NNConversionBatchAsset info = null;
+                    string output = null, mapping = null;
                     try
                     {
                         if (!m.shader) throw new InvalidOperationException("シェーダーなし");
@@ -365,6 +384,7 @@ namespace NekoNeko.NNToon
                         string error = Check(m, target, variant.matching);
                         if (error != null) throw new InvalidOperationException(error);
                         copy = NNGlobalMaskArrayBuilder.CopyTyped(m, target);
+                        CopyPassStates(m, copy);
                         if (!EqualValues(m, copy)) throw new InvalidOperationException("設定値の読み戻し不一致");
                         if (folder == null)
                         {
@@ -378,18 +398,176 @@ namespace NekoNeko.NNToon
                         if (safe.Length > 60) safe = safe.Substring(0, 60);
                         string path = AssetDatabase.GenerateUniqueAssetPath(folder + "/" + safe + "_NN.mat");
                         AssetDatabase.CreateAsset(copy, path);
+                        output = path;
                         AssetDatabase.SaveAssetIfDirty(copy);
+                        info = ScriptableObject.CreateInstance<NNConversionBatchAsset>();
+                        info.source = m;
+                        info.generated = copy;
+                        info.sourceHash = AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(m)).ToString();
+                        info.generatedHash = AssetDatabase.GetAssetDependencyHash(path).ToString();
+                        string infoPath = AssetDatabase.GenerateUniqueAssetPath(path.Substring(0, path.Length - 4) + "_Mapping.asset");
+                        AssetDatabase.CreateAsset(info, infoPath);
+                        mapping = infoPath;
+                        AssetDatabase.SaveAssetIfDirty(info);
+                        batch.Add(info);
                         generated++;
                         log.AppendLine("GENERATED: " + m.name + " -> " + path + " / typed values PASS");
                     }
-                    catch (Exception e) { held++; log.AppendLine("KEEP: " + m.name + " / " + e.Message); }
-                    finally { if (copy && !EditorUtility.IsPersistent(copy)) UnityEngine.Object.DestroyImmediate(copy); }
+                    catch (Exception e)
+                    {
+                        if (mapping != null) AssetDatabase.DeleteAsset(mapping);
+                        if (output != null) AssetDatabase.DeleteAsset(output);
+                        held++; log.AppendLine("KEEP: " + m.name + " / " + e.Message);
+                    }
+                    finally
+                    {
+                        if (copy && !EditorUtility.IsPersistent(copy)) UnityEngine.Object.DestroyImmediate(copy);
+                        if (info && !EditorUtility.IsPersistent(info)) UnityEngine.Object.DestroyImmediate(info);
+                    }
                 }
             }
             catch (Exception e) { log.AppendLine("中断: " + e.Message); }
             log.AppendLine("Generated: " + generated + " / Held: " + held + " / Already NN: " + already);
             log.AppendLine("元マテリアル・Renderer・AnimationClip未変更。描画比較が必要。");
             report = log.ToString(); Debug.Log(report);
+        }
+
+        private bool CanEditAvatar()
+        {
+            return avatar && !EditorApplication.isPlayingOrWillChangePlaymode &&
+                !EditorUtility.IsPersistent(avatar) && avatar.scene.IsValid() && avatar.scene.isLoaded &&
+                UnityEditor.SceneManagement.PrefabStageUtility.GetPrefabStage(avatar) == null;
+        }
+
+        private AnimationClip[] Clips()
+        {
+            // Includes serialized clips across the project and clips attached to the avatar.
+            // Descriptor/build-generated clips outside this scope are not certified.
+            return NNOptimizerPlanner.ProjectClips().Concat(avatar.GetComponentsInChildren<Animator>(true)
+                .Where(a => a.runtimeAnimatorController).SelectMany(a => a.runtimeAnimatorController.animationClips))
+                .Where(c => c).Distinct().ToArray();
+        }
+
+        private static string AnimationRisk(Material source, Material target, AnimationClip[] clips)
+        {
+            foreach (var clip in clips)
+            {
+                foreach (var binding in AnimationUtility.GetObjectReferenceCurveBindings(clip))
+                    foreach (var key in AnimationUtility.GetObjectReferenceCurve(clip, binding))
+                        if (key.value == source) return "マテリアル差し替え: " + clip.name + " / " + binding.propertyName;
+                foreach (var binding in AnimationUtility.GetCurveBindings(clip))
+                {
+                    string p = binding.propertyName ?? "";
+                    if (!p.StartsWith("material.", StringComparison.Ordinal)) continue;
+                    p = p.Substring("material.".Length);
+                    int dot = p.IndexOf('.');
+                    if (dot >= 0) p = p.Substring(0, dot);
+                    if (p.EndsWith("_ST", StringComparison.Ordinal)) p = p.Substring(0, p.Length - 3);
+                    if (!source.HasProperty(p)) continue;
+                    if (!target.HasProperty(p) || source.shader.GetPropertyType(source.shader.FindPropertyIndex(p)) !=
+                        target.shader.GetPropertyType(target.shader.FindPropertyIndex(p)))
+                        return "非互換プロパティ曲線: " + clip.name + " / " + binding.propertyName;
+                }
+            }
+            return null;
+        }
+
+        private void Apply()
+        {
+            if (!CanEditAvatar() || !confirmed || generatedFor != avatar || batch.Count == 0) return;
+            var log = new StringBuilder("NN Material Converter / alpha.41 / apply\n");
+            try
+            {
+                var schema = NNMaterialPreflight.Load();
+                var clips = Clips();
+                var map = new Dictionary<Material, Material>();
+                foreach (var info in batch)
+                {
+                    if (!info || !info.source || !info.generated) { log.AppendLine("KEEP: 無効な変換情報"); continue; }
+                    var source = info.source; var copy = info.generated;
+                    string reason = null;
+                    var v = schema.lilVariants.FirstOrDefault(x => source.shader && x.sourceShader == source.shader.name);
+                    if (v == null || !SupportedLil.Contains(v.sourceShader) || !copy.shader || copy.shader.name != v.targetShader)
+                        reason = "変換形式変更";
+                    else if (EditorUtility.IsDirty(source) || EditorUtility.IsDirty(copy) ||
+                        AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(source)).ToString() != info.sourceHash ||
+                        AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(copy)).ToString() != info.generatedHash)
+                        reason = "生成後に元またはコピーのデータが変更されました";
+                    else reason = Check(source, copy.shader, v.matching) ?? AnimationRisk(source, copy, clips);
+                    if (reason == null && !EqualValues(source, copy)) reason = "設定値不一致";
+                    if (reason != null) { log.AppendLine("KEEP: " + source.name + " / " + reason); continue; }
+                    map[source] = copy;
+                    log.AppendLine("PASS: " + source.name + " -> " + copy.name);
+                }
+                int changed = Replace(map, true, log);
+                log.AppendLine("Applied slots: " + changed + " / Validated materials: " + map.Count + " / Clips: " + clips.Length);
+                log.AppendLine("元マテリアル・AnimationClip未変更。描画一致・動的生成アニメーションは未検証。");
+            }
+            catch (Exception e) { log.AppendLine("中断: " + e.Message); }
+            report = log.ToString(); Debug.Log(report);
+        }
+
+        private void Restore()
+        {
+            if (!CanEditAvatar()) return;
+            var log = new StringBuilder("NN Material Converter / alpha.41 / restore\n");
+            try
+            {
+                var map = new Dictionary<Material, Material>();
+                if (AssetDatabase.IsValidFolder(ConversionRoot))
+                {
+                    var entries = AssetDatabase.FindAssets("t:NNConversionBatchAsset", new[] { ConversionRoot })
+                        .Select(g => AssetDatabase.LoadAssetAtPath<NNConversionBatchAsset>(AssetDatabase.GUIDToAssetPath(g)))
+                        .Where(a => a && a.source && a.generated).GroupBy(a => a.generated);
+                    foreach (var group in entries)
+                    {
+                        var sources = group.Select(a => a.source).Distinct().ToArray();
+                        if (sources.Length == 1) map[group.Key] = sources[0];
+                        else log.AppendLine("KEEP: 復元先重複 " + group.Key.name);
+                    }
+                }
+                log.AppendLine("Restored slots: " + Replace(map, false, log));
+                log.AppendLine("生成アセットは削除していません。");
+            }
+            catch (Exception e) { log.AppendLine("中断: " + e.Message); }
+            report = log.ToString(); Debug.Log(report);
+        }
+
+        private int Replace(Dictionary<Material, Material> map, bool applying, StringBuilder log)
+        {
+            if (!CanEditAvatar()) return 0;
+            var changes = new List<KeyValuePair<Renderer, Material[]>>();
+            int slots = 0;
+            foreach (var renderer in avatar.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = renderer.sharedMaterials;
+                if (applying && renderer.HasPropertyBlock() && mats.Any(m => m && map.ContainsKey(m)))
+                { log.AppendLine("KEEP RENDERER: " + renderer.name + " / MaterialPropertyBlock"); continue; }
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                    if (mats[i] && map.TryGetValue(mats[i], out var next) && next && next != mats[i])
+                    { mats[i] = next; changed = true; slots++; }
+                if (changed) changes.Add(new KeyValuePair<Renderer, Material[]>(renderer, mats));
+            }
+            if (changes.Count == 0) return 0;
+            Undo.IncrementCurrentGroup();
+            int group = Undo.GetCurrentGroup();
+            string title = applying ? "NN Material Convert Apply" : "NN Material Convert Restore";
+            Undo.SetCurrentGroupName(title);
+            try
+            {
+                foreach (var change in changes)
+                {
+                    Undo.RecordObject(change.Key, title);
+                    change.Key.sharedMaterials = change.Value;
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(change.Key);
+                    EditorUtility.SetDirty(change.Key);
+                }
+                UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(avatar.scene);
+                Undo.CollapseUndoOperations(group);
+                return slots;
+            }
+            catch { Undo.RevertAllDownToGroup(group); throw; }
         }
     }
 }
