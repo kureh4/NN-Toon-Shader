@@ -314,7 +314,7 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
                     OVERRIDE_NORMAL_2ND
                 #endif
 
-                #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+                #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER) && !defined(NN_OPT_NO_RGBA_NORMAL)
                     #if defined(NN_RGBA_NORMAL_ARRAY_PILOT)
                         #define NN_RGBA_NORMAL_SAMPLE(tex, uv, slice) LIL_SAMPLE_2D_ARRAY(_NNPoiRGBANormalArray, sampler_MainTex, uv, slice)
                     #else
