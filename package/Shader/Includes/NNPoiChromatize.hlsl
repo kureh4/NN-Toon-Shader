@@ -124,4 +124,10 @@ float3 NNPoiRGBAColor(float3 baseColor, float mask, float4 color, float mode)
     else if (mode == 20.0) mixed = baseColor + baseColor * color.rgb;
     return lerp(baseColor, mixed, alpha);
 }
+// Shared layer sampling for Forward, Meta and opt-in Baker. Keep original arithmetic.
+#define NN_POI_LAYER_TINT(tint, mask, tex, st, weight, uv) \
+    if (_NNPoiRGBATextureEnabled > 0.5 && (weight) > 0.0 && (mask) > 0.0 && (tint).a > 0.0) { \
+        float4 nnSharedLayer = LIL_SAMPLE_2D(tex, sampler_MainTex, (uv) * (st).xy + (st).zw); \
+        tint *= lerp(float4(1,1,1,1), nnSharedLayer, saturate(weight)); \
+    }
 #endif
