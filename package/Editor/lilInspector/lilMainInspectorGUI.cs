@@ -2043,10 +2043,19 @@ namespace NNToon
                         EditorGUILayout.BeginVertical(boxInnerHalf);
                         DrawOptimizationButton(material, !(isLite && isMulti));
                         lilEditorGUI.RemoveUnusedPropertiesGUI(material);
-                        TextureBakeGUI(material, 0);
-                        TextureBakeGUI(material, 1);
-                        TextureBakeGUI(material, 2);
-                        TextureBakeGUI(material, 3);
+                        // Preserve the old controls, but prevent silent loss of active NN color settings.
+                        bool nnBakeGuard = materials.Any(global::NekoNeko.NNToon.NNStaticColorBaker.HasActiveNNColor);
+                        if(nnBakeGuard)
+                            EditorGUILayout.HelpBox("NN色調整が有効なため、従来の色焼き込みは一時無効です。下のNN静的色焼き込みを使用してください。", MessageType.Info);
+                        using(new EditorGUI.DisabledScope(nnBakeGuard))
+                        {
+                            TextureBakeGUI(material, 0);
+                            TextureBakeGUI(material, 1);
+                            TextureBakeGUI(material, 2);
+                            TextureBakeGUI(material, 3);
+                        }
+                        if(materials.Length == 1 && GUILayout.Button("NN静的色焼き込み (非破壊・試験版)"))
+                            global::NekoNeko.NNToon.NNStaticColorBaker.OpenFor(material);
                         if(lilEditorGUI.Button(GetLoc("sConvertLite"))) CreateLiteMaterial(material);
                         if(mtoon != null && lilEditorGUI.Button(GetLoc("sConvertMToon"))) CreateMToonMaterial(material);
                         if(!isMulti && !isFur && !isRefr && !isGem && lilEditorGUI.Button(GetLoc("sConvertMulti"))) CreateMultiMaterial(material);
