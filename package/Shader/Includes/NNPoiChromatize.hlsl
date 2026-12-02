@@ -87,7 +87,12 @@ float3 NNPoiHueMain(float3 rgb, float enabled, float shift, float speed, float s
 {
     if (enabled < 0.5) return rgb;
     if (selectOrShift > 0.5 && shift == 0.0 && speed == 0.0) return rgb;
-    float turn = frac(shift + speed * _Time.y);
+    #if defined(LIL_WITHOUT_ANIMATION)
+        float turn = frac(shift);
+        if (selectOrShift > 0.5 && turn == 0.0) return rgb;
+    #else
+        float turn = frac(shift + speed * _Time.y);
+    #endif
     #if defined(LIL_COLORSPACE_GAMMA)
         float3 linearColor = lilSRGBToLinear(max(rgb, 0.0));
         return lilLinearToSRGB(max(NNPoiHueShiftOKLab(linearColor, turn, selectOrShift), 0.0));
