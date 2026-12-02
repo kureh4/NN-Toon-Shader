@@ -24,12 +24,12 @@ namespace NekoNeko.NNToon
             }
             EditorGUI.showMixedValue=prev;
         }
-        internal static void Draw(MaterialEditor editor)
+        internal static void Draw(MaterialEditor editor, bool arrayMode=false)
         {
             var names=new[]{"_NNGlobalMaskEnabled","_NNGlobalMask0","_NNGlobalMask1","_NNGlobalMask2","_NNGlobalMask3","_NNGlobalMaskChromaChannel","_NNGlobalMaskChromaBlend","_NNGlobalMaskChromaLocal","_NNGlobalMaskHueChannel","_NNGlobalMaskHueBlend","_NNGlobalMaskHueLocal"};
             if(editor.targets.Length==0 || !editor.targets.All(t=>t is Material m && names.All(m.HasProperty))) return;
             EditorGUILayout.Space();
-            EditorGUILayout.LabelField("NN Global Mask (試験版)",EditorStyles.boldLabel);
+            EditorGUILayout.LabelField(arrayMode?"NN Global Mask (配列・16チャンネル)":"NN Global Mask (試験版)",EditorStyles.boldLabel);
             var enabled=MaterialEditor.GetMaterialProperty(editor.targets,"_NNGlobalMaskEnabled");
             editor.ShaderProperty(enabled,"有効");
             if(!enabled.hasMixedValue && enabled.floatValue<=0.5f) return;
@@ -37,21 +37,23 @@ namespace NekoNeko.NNToon
             for(int i=0;i<4;i++)
             {
                 var tex=MaterialEditor.GetMaterialProperty(editor.targets,"_NNGlobalMask"+i);
-                editor.TexturePropertySingleLine(new GUIContent("Mask "+(i+1)+(i==3?" (配列用・通常版では未描画)":"")),tex);
+                using(new EditorGUI.DisabledScope(arrayMode))
+                    editor.TexturePropertySingleLine(new GUIContent("Mask "+(i+1)+(!arrayMode&&i==3?" (配列用・通常版では未描画)":"")),tex);
                 editor.TextureScaleOffsetProperty(tex);
             }
-            EditorGUILayout.HelpBox("Mask 4の設定は配列生成用です。通常シェーダーでは4R〜4Aを選んでもマスクなしになります。配列試験版を別マテリアルとして生成してください。",MessageType.Warning);
+            if(arrayMode) EditorGUILayout.HelpBox("4枚・16チャンネル対応。画像は元マテリアルで変更して再生成してください。UVと合成設定はこのコピーで直接編集できます。",MessageType.Info);
+            else EditorGUILayout.HelpBox("Mask 4の設定は配列生成用です。通常シェーダーでは4R〜4Aを選んでもマスクなしになります。配列試験版を別マテリアルとして生成してください。",MessageType.Warning);
             foreach(var group in new[]{"Chroma","Hue"})
             {
                 string prefix="_NNGlobalMask"+group;
                 string label=group=="Chroma"?"色度":"色相";
-                if(editor.targets.Any(t=>t is Material m && m.GetFloat(prefix+"Channel")>12f))
+                if(!arrayMode && editor.targets.Any(t=>t is Material m && m.GetFloat(prefix+"Channel")>12f))
                     EditorGUILayout.HelpBox(label+": 通常版ではMask 4は描画されません。配列コピーで確認してください。",MessageType.Warning);
                 Popup(editor,prefix+"Channel",label+" マスク",Channels);
                 Popup(editor,prefix+"Blend",label+" 合成",Blends);
                 editor.ShaderProperty(MaterialEditor.GetMaterialProperty(editor.targets,prefix+"Local"),label+" ローカル強度");
             }
-            if(editor.targets.Length==1 && editor.target is Material source && source.shader.name==NNGlobalMaskArrayBuilder.OriginalShader)
+            if(!arrayMode && editor.targets.Length==1 && editor.target is Material source && source.shader.name==NNGlobalMaskArrayBuilder.OriginalShader)
                 if(GUILayout.Button("Global Mask 配列マテリアル生成 (試験版)"))NNGlobalMaskArrayWindow.OpenFor(source);
         }
     }
