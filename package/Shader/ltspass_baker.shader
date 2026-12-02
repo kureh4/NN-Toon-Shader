@@ -3,6 +3,30 @@ Shader "Hidden/NNToon_ltsother_baker"
     Properties
     {
         _NNPoiChromatize ("Poiyomi OKLab Chromatize", Range(-1,10)) = 0
+        [HideInInspector] _NNBakeApplyExtensions ("Apply NN extensions explicitly", Float) = 0
+        [Enum(Off,0,On,1)] _NNPoiRGBATextureEnabled ("RGBA Texture Enabled", Float) = 0
+        _NNPoiRGBARAlbedoTex ("RGBA R Albedo Texture", 2D) = "white" {}
+        _NNPoiRGBARTextureWeight ("RGBA R Texture Influence", Range(0,1)) = 0
+        _NNPoiRGBAGAlbedoTex ("RGBA G Albedo Texture", 2D) = "white" {}
+        _NNPoiRGBAGTextureWeight ("RGBA G Texture Influence", Range(0,1)) = 0
+        _NNPoiRGBABAlbedoTex ("RGBA B Albedo Texture", 2D) = "white" {}
+        _NNPoiRGBABTextureWeight ("RGBA B Texture Influence", Range(0,1)) = 0
+        _NNPoiRGBAAAlbedoTex ("RGBA A Albedo Texture", 2D) = "white" {}
+        _NNPoiRGBAATextureWeight ("RGBA A Texture Influence", Range(0,1)) = 0
+        [Enum(Off,0,On,1)] _NNPoiHueEnabled ("Poiyomi Hue Enabled", Float) = 0
+        [Enum(Select,0,Shift,1)] _NNPoiHueMode ("Poiyomi Hue Mode", Float) = 1
+        _NNPoiHue ("Poiyomi OKLab Hue", Range(0,1)) = 0
+        _NNPoiHueSpeed ("Poiyomi Hue Speed", Range(-5,5)) = 0
+        [Enum(Off,0,On,1)] _NNPoiRGBAEnabled ("Poiyomi RGBA Enabled", Float) = 0
+        [NoScaleOffset] _NNPoiRGBAMask ("Poiyomi RGBA Mask", 2D) = "black" {}
+        _NNPoiRGBARColor ("Poiyomi RGBA R Color", Color) = (1,1,1,0)
+        _NNPoiRGBARBlend ("Poiyomi RGBA R Blend", Float) = 0
+        _NNPoiRGBAGColor ("Poiyomi RGBA G Color", Color) = (1,1,1,0)
+        _NNPoiRGBAGBlend ("Poiyomi RGBA G Blend", Float) = 0
+        _NNPoiRGBABColor ("Poiyomi RGBA B Color", Color) = (1,1,1,0)
+        _NNPoiRGBABBlend ("Poiyomi RGBA B Blend", Float) = 0
+        _NNPoiRGBAAColor ("Poiyomi RGBA A Color", Color) = (1,1,1,0)
+        _NNPoiRGBAABlend ("Poiyomi RGBA A Blend", Float) = 0
 
         //----------------------------------------------------------------------------------------------------------------------
         // Main
@@ -201,6 +225,7 @@ Shader "Hidden/NNToon_ltsother_baker"
             #include "Includes/lil_pipeline_brp.hlsl"
             #include "Includes/lil_common.hlsl"
             #include "Includes/lil_common_appdata.hlsl"
+            #include "Includes/NNPoiChromatize.hlsl"
 
             TEXTURE2D(_PackingTexture1);
             TEXTURE2D(_PackingTexture2);
@@ -303,6 +328,44 @@ Shader "Hidden/NNToon_ltsother_baker"
                     #endif
                     col.rgb = lerp(baseColor, col.rgb, colorAdjustMask);
                     col *= _Color;
+                    // Opt-in only: legacy callers do not bake NN settings or reset them.
+                    if (_NNBakeApplyExtensions > 0.5)
+                    {
+                        col.rgb = NNPoiChromatizeMain(col.rgb, _NNPoiChromatize);
+                        col.rgb = NNPoiHueMain(col.rgb, _NNPoiHueEnabled, _NNPoiHue, _NNPoiHueSpeed, _NNPoiHueMode);
+                        if (_NNPoiRGBAEnabled > 0.5)
+                        {
+                            float4 nnBakeMask = LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, input.uv0);
+                            float4 tintR = _NNPoiRGBARColor;
+                            if (_NNPoiRGBATextureEnabled > 0.5 && _NNPoiRGBARTextureWeight > 0.0 && nnBakeMask.r > 0.0 && tintR.a > 0.0)
+                            {
+                                float4 layer = LIL_SAMPLE_2D(_NNPoiRGBARAlbedoTex, sampler_MainTex, input.uv0 * _NNPoiRGBARAlbedoTex_ST.xy + _NNPoiRGBARAlbedoTex_ST.zw);
+                                tintR *= lerp(float4(1,1,1,1), layer, saturate(_NNPoiRGBARTextureWeight));
+                            }
+                            col.rgb = NNPoiRGBAColor(col.rgb, nnBakeMask.r, tintR, _NNPoiRGBARBlend);
+                            float4 tintG = _NNPoiRGBAGColor;
+                            if (_NNPoiRGBATextureEnabled > 0.5 && _NNPoiRGBAGTextureWeight > 0.0 && nnBakeMask.g > 0.0 && tintG.a > 0.0)
+                            {
+                                float4 layer = LIL_SAMPLE_2D(_NNPoiRGBAGAlbedoTex, sampler_MainTex, input.uv0 * _NNPoiRGBAGAlbedoTex_ST.xy + _NNPoiRGBAGAlbedoTex_ST.zw);
+                                tintG *= lerp(float4(1,1,1,1), layer, saturate(_NNPoiRGBAGTextureWeight));
+                            }
+                            col.rgb = NNPoiRGBAColor(col.rgb, nnBakeMask.g, tintG, _NNPoiRGBAGBlend);
+                            float4 tintB = _NNPoiRGBABColor;
+                            if (_NNPoiRGBATextureEnabled > 0.5 && _NNPoiRGBABTextureWeight > 0.0 && nnBakeMask.b > 0.0 && tintB.a > 0.0)
+                            {
+                                float4 layer = LIL_SAMPLE_2D(_NNPoiRGBABAlbedoTex, sampler_MainTex, input.uv0 * _NNPoiRGBABAlbedoTex_ST.xy + _NNPoiRGBABAlbedoTex_ST.zw);
+                                tintB *= lerp(float4(1,1,1,1), layer, saturate(_NNPoiRGBABTextureWeight));
+                            }
+                            col.rgb = NNPoiRGBAColor(col.rgb, nnBakeMask.b, tintB, _NNPoiRGBABBlend);
+                            float4 tintA = _NNPoiRGBAAColor;
+                            if (_NNPoiRGBATextureEnabled > 0.5 && _NNPoiRGBAATextureWeight > 0.0 && nnBakeMask.a > 0.0 && tintA.a > 0.0)
+                            {
+                                float4 layer = LIL_SAMPLE_2D(_NNPoiRGBAAAlbedoTex, sampler_MainTex, input.uv0 * _NNPoiRGBAAAlbedoTex_ST.xy + _NNPoiRGBAAAlbedoTex_ST.zw);
+                                tintA *= lerp(float4(1,1,1,1), layer, saturate(_NNPoiRGBAATextureWeight));
+                            }
+                            col.rgb = NNPoiRGBAColor(col.rgb, nnBakeMask.a, tintA, _NNPoiRGBAABlend);
+                        }
+                    }
 
                     bool isRightHand = input.tangentW > 0.0;
 
