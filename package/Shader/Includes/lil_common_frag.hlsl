@@ -356,28 +356,16 @@
     #if (defined(LIL_PASS_FORWARD_NORMAL_INCLUDED) || defined(LIL_PASS_FORWARD_FUR_INCLUDED) || defined(LIL_PASS_META_INCLUDED) || (defined(LIL_PASS_FORWARD_GEM_INCLUDED) && !defined(LIL_GEM_PRE))) && !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
         #define NN_POI_TEXTURE_TINT_R \
             float4 nnTintR = _NNPoiRGBARColor; \
-            if (_NNPoiRGBATextureEnabled > 0.5 && _NNPoiRGBARTextureWeight > 0.0 && nnPoiMask.r > 0.0 && nnTintR.a > 0.0) { \
-                float4 nnLayerR = LIL_SAMPLE_2D(_NNPoiRGBARAlbedoTex, sampler_MainTex, fd.uvMain * _NNPoiRGBARAlbedoTex_ST.xy + _NNPoiRGBARAlbedoTex_ST.zw); \
-                nnTintR *= lerp(float4(1,1,1,1), nnLayerR, saturate(_NNPoiRGBARTextureWeight)); \
-            }
+            NN_POI_LAYER_TINT(nnTintR, nnPoiMask.r, _NNPoiRGBARAlbedoTex, _NNPoiRGBARAlbedoTex_ST, _NNPoiRGBARTextureWeight, fd.uvMain)
         #define NN_POI_TEXTURE_TINT_G \
             float4 nnTintG = _NNPoiRGBAGColor; \
-            if (_NNPoiRGBATextureEnabled > 0.5 && _NNPoiRGBAGTextureWeight > 0.0 && nnPoiMask.g > 0.0 && nnTintG.a > 0.0) { \
-                float4 nnLayerG = LIL_SAMPLE_2D(_NNPoiRGBAGAlbedoTex, sampler_MainTex, fd.uvMain * _NNPoiRGBAGAlbedoTex_ST.xy + _NNPoiRGBAGAlbedoTex_ST.zw); \
-                nnTintG *= lerp(float4(1,1,1,1), nnLayerG, saturate(_NNPoiRGBAGTextureWeight)); \
-            }
+            NN_POI_LAYER_TINT(nnTintG, nnPoiMask.g, _NNPoiRGBAGAlbedoTex, _NNPoiRGBAGAlbedoTex_ST, _NNPoiRGBAGTextureWeight, fd.uvMain)
         #define NN_POI_TEXTURE_TINT_B \
             float4 nnTintB = _NNPoiRGBABColor; \
-            if (_NNPoiRGBATextureEnabled > 0.5 && _NNPoiRGBABTextureWeight > 0.0 && nnPoiMask.b > 0.0 && nnTintB.a > 0.0) { \
-                float4 nnLayerB = LIL_SAMPLE_2D(_NNPoiRGBABAlbedoTex, sampler_MainTex, fd.uvMain * _NNPoiRGBABAlbedoTex_ST.xy + _NNPoiRGBABAlbedoTex_ST.zw); \
-                nnTintB *= lerp(float4(1,1,1,1), nnLayerB, saturate(_NNPoiRGBABTextureWeight)); \
-            }
+            NN_POI_LAYER_TINT(nnTintB, nnPoiMask.b, _NNPoiRGBABAlbedoTex, _NNPoiRGBABAlbedoTex_ST, _NNPoiRGBABTextureWeight, fd.uvMain)
         #define NN_POI_TEXTURE_TINT_A \
             float4 nnTintA = _NNPoiRGBAAColor; \
-            if (_NNPoiRGBATextureEnabled > 0.5 && _NNPoiRGBAATextureWeight > 0.0 && nnPoiMask.a > 0.0 && nnTintA.a > 0.0) { \
-                float4 nnLayerA = LIL_SAMPLE_2D(_NNPoiRGBAAAlbedoTex, sampler_MainTex, fd.uvMain * _NNPoiRGBAAAlbedoTex_ST.xy + _NNPoiRGBAAAlbedoTex_ST.zw); \
-                nnTintA *= lerp(float4(1,1,1,1), nnLayerA, saturate(_NNPoiRGBAATextureWeight)); \
-            }
+            NN_POI_LAYER_TINT(nnTintA, nnPoiMask.a, _NNPoiRGBAAAlbedoTex, _NNPoiRGBAAAlbedoTex_ST, _NNPoiRGBAATextureWeight, fd.uvMain)
     #else
         #define NN_POI_TEXTURE_TINT_R float4 nnTintR = _NNPoiRGBARColor;
         #define NN_POI_TEXTURE_TINT_G float4 nnTintG = _NNPoiRGBAGColor;
