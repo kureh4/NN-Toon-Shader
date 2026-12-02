@@ -115,8 +115,17 @@ namespace NekoNeko.NNToon
                     saved.generatedMaterial.GetTexture(NNGlobalMaskArrayBuilder.ArrayProperty)==saved.generatedArray &&
                     Enumerable.Range(0,4).All(i=>Equal(saved.generatedArray,i,layers[i])) &&
                     AssetDatabase.GetAssetDependencyHash(folder+"/Source.mat").ToString()==before);
+                Check("array inspector recognizes valid generated copy",NNGlobalMaskArrayInspector.HasUsableArray(saved.generatedMaterial) && NNGlobalMaskArrayInspector.CanEdit(saved.generatedMaterial,saved));
+                var found=NNGlobalMaskArrayInspector.FindInfo(saved.generatedMaterial,out string lookupError);
+                Check("inspector finds unique provenance",found==saved && lookupError==null);
+                Check("normal material rejected by array inspector",!NNGlobalMaskArrayInspector.HasUsableArray(source) && !NNGlobalMaskArrayInspector.CanEdit(source,saved));
+                saved.generatedMaterial.SetTexture(NNGlobalMaskArrayBuilder.ArrayProperty,null);
+                Check("missing array blocks editing",!NNGlobalMaskArrayInspector.CanEdit(saved.generatedMaterial,saved));
+                saved.generatedMaterial.SetTexture(NNGlobalMaskArrayBuilder.ArrayProperty,saved.generatedArray);
+                Check("restored array enables editing",NNGlobalMaskArrayInspector.CanEdit(saved.generatedMaterial,saved));
                 source.SetFloat("_NNGlobalMaskChromaChannel",14);EditorUtility.SetDirty(source);
                 Check("modified source detected",!info.IsCurrent());
+                Check("stale source blocks inspector editing",!NNGlobalMaskArrayInspector.CanEdit(info.generatedMaterial,info));
                 AssetDatabase.SaveAssetIfDirty(source);
                 var next=NNGlobalMaskArrayBuilder.SaveCopy(source,folder+"/Output.mat");
                 Check("regeneration uses distinct output, previous copy intact",next && next!=info && next.generatedMaterial!=info.generatedMaterial &&
@@ -131,7 +140,7 @@ namespace NekoNeko.NNToon
                 foreach(var t in layers)if(t && !EditorUtility.IsPersistent(t))Object.DestroyImmediate(t);
                 if(!string.IsNullOrEmpty(folder) && AssetDatabase.IsValidFolder(folder) && !AssetDatabase.DeleteAsset(folder))
                     Debug.LogError("NN Array Asset: 検証フォルダ削除失敗 "+folder);
-                Debug.Log("NN Global Mask Array asset self-test: "+passed+" / 14 PASS (executed "+total+")");
+                Debug.Log("NN Global Mask Array asset self-test: "+passed+" / 20 PASS (executed "+total+")");
             }
         }
     }
