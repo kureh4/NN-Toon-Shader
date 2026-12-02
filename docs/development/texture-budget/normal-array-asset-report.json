@@ -1,0 +1,41 @@
+{
+  "base": "0.2.0-alpha.29",
+  "priorUserUnity": {
+    "arrayAsset": {
+      "passed": 30,
+      "total": 30
+    },
+    "normalDraw": {
+      "passed": 29,
+      "total": 29
+    },
+    "source": "Unity Console screenshots 2026-12-02"
+  },
+  "staticChecks": {
+    "oldNormalShaderOnlyInspector": true,
+    "oldNormalGuid": true,
+    "validNewGuids": true,
+    "supportedFormats": true,
+    "exactByteCopy": true,
+    "sameFormatMipGuard": true,
+    "strictFourLayers": true,
+    "sharedLifecycle": true,
+    "oldSourcePreserved": true,
+    "platformGuard": true,
+    "inspectorGuard": true,
+    "optimizerPreflight": true,
+    "importTest24": true,
+    "renderParity": true,
+    "noSourceImportMutation": true
+  },
+  "expectedImportedNormalTests": 24,
+  "unityExecuted": false,
+  "packagePublished": false,
+  "scope": "Exact encoded mip bytes for same-platform readable RGBA32 / BC5 / DXT5 normal maps; three arrays saved as non-destructive copies, platform tracking and read-only optimizer preflight. New tests import actual PNG normal textures into temporary Windows Standalone assets and compare encoded bytes and draw output.",
+  "limitations": [
+    "Requires four assigned normals with identical dimensions, actual format and mip count; no missing-slot synthesis, Crunch, unreadable textures or format conversion",
+    "Mask/albedo groups remain strict RGBA32",
+    "Normal format support and actual importer output not yet verified in Unity; all 24 checks pending",
+    "No auto renderer replacement, animation safety proof, GPU benchmark or VRChat build yet"
+  ]
+}
