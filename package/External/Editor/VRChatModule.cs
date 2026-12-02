@@ -227,13 +227,16 @@ namespace NNToon.External
                 var mats = renderers.SelectMany(r => r.sharedMaterials).Where(m => m).Distinct().ToArray();
                 var nn = mats.Where(m => m.shader && m.shader.name == "NN/NNToon Shader").ToArray();
                 var optimized = mats.Where(m => m.shader && (m.shader.name == NekoNeko.NNToon.NNOptimizerPlanner.StaticShader || m.shader.name == NekoNeko.NNToon.NNOptimizerPlanner.UnusedShader)).ToArray();
-                if (nn.Length == 0 && optimized.Length == 0) return true;
+                
                 var clips = NekoNeko.NNToon.NNOptimizerPlanner.ProjectClips().Concat(VRChatModule.GetAnimationClipsFromGameObject(avatarGameObject))
                     .Where(c => c).Distinct().ToArray();
-                var log = new System.Text.StringBuilder("[NNToon] Build optimizer audit / alpha.40 / read-only");
+                var log = new System.Text.StringBuilder("[NNToon] Build optimizer audit / alpha.41 / read-only");
                 int eligible = 0, held = 0;
                 log.AppendLine("\nAlready optimized: " + optimized.Length + " / ordinary NN: " + nn.Length);
-                log.AppendLine("Build object: scene=" + avatarGameObject.scene.name + " / path=" + avatarGameObject.scene.path + " / persistent=" + EditorUtility.IsPersistent(avatarGameObject));
+                log.AppendLine("Build object: name=" + avatarGameObject.name + " / instanceID=" + avatarGameObject.GetInstanceID() + " / scene=" + avatarGameObject.scene.name + " / path=" + avatarGameObject.scene.path + " / persistent=" + EditorUtility.IsPersistent(avatarGameObject));
+                log.AppendLine("Preview scene: " + UnityEditor.SceneManagement.EditorSceneManager.IsPreviewScene(avatarGameObject.scene) + " / active scene: " + (avatarGameObject.scene == UnityEngine.SceneManagement.SceneManager.GetActiveScene()));
+                log.AppendLine("Total materials: " + mats.Length + " / Renderers: " + renderers.Length);
+                log.AppendLine("Scene context is diagnostic only; not proof of build isolation.");
                 foreach (var m in optimized) log.AppendLine("ALREADY OPTIMIZED: " + m.name);
                 foreach (var m in nn)
                 {
