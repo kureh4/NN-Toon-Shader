@@ -1,0 +1,37 @@
+{
+  "base": "0.2.0-alpha.28",
+  "priorUserAlbedoDrawTest": {
+    "passed": 60,
+    "total": 60,
+    "source": "Unity Console screenshot 2026-12-02"
+  },
+  "staticChecks": {
+    "baselineInputRestored": true,
+    "baselineForwardRestored": true,
+    "albedoPilotOnlyInspector": true,
+    "exclusiveNormalBinding": true,
+    "fourNormalRoutes": true,
+    "normalDecodePreserved": true,
+    "threeArrayMacros": true,
+    "normalWrapperFourPasses": true,
+    "uniqueNewGuids": true,
+    "sharedGenerator": true,
+    "saveAndRollback": true,
+    "assetTest30": true,
+    "normalTest29": true,
+    "combinedInspectorGuard": true,
+    "oldMaterialShaderNotAssigned": true
+  },
+  "expectedTests": {
+    "arrayAsset": 30,
+    "normalDraw": 29
+  },
+  "unityExecuted": false,
+  "packagePublished": false,
+  "scope": "Combined Global Mask and albedo array asset generation and provenance, using existing strict RGBA32 exact-copy builder. Independent normal-array opaque shader tests raw synthetic linear RGBA. Normal asset generation not implemented.",
+  "limits": [
+    "Readable uncompressed RGBA32, compatible dimensions/format/mips per group; no imported normal-map compression handling yet",
+    "Static generated copies only; original assets unchanged; no automatic renderer replacement",
+    "No measured compiled resource reflection, GPU speed or VRChat build verification"
+  ]
+}
