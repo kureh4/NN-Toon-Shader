@@ -49,7 +49,7 @@ namespace NNToon
         public void DrawAllGUI(MaterialEditor materialEditor, MaterialProperty[] props, Material material)
         {
             // Generated array copies must not enter the generic editor, including Multi-Editor.
-            if(materialEditor.targets.Any(t=>t is Material m && m.shader && m.shader.name==global::NekoNeko.NNToon.NNGlobalMaskArrayBuilder.ArrayShader))
+            if(materialEditor.targets.Any(t=>t is Material m && global::NekoNeko.NNToon.NNGlobalMaskArrayBuilder.IsGeneratedShader(m.shader)))
             {
                 EditorGUILayout.HelpBox("配列生成マテリアルは専用Inspectorで個別に編集してください。",MessageType.Info);
                 return;
