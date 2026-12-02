@@ -1,0 +1,46 @@
+{
+  "base": "0.2.0-alpha.33",
+  "priorUserUnity": {
+    "unusedProfile": {
+      "passed": 19,
+      "total": 19
+    },
+    "source": "Console screenshot 2026-12-02"
+  },
+  "poiyomi": {
+    "version": "10.0.31",
+    "blob": "3f8144204f1620d75d8f913858f318d43b1cae86",
+    "sourceLines": [
+      6526,
+      8703,
+      15021,
+      15059
+    ]
+  },
+  "staticChecks": {
+    "existingIncludesRestored": true,
+    "sameEightProperties": true,
+    "fourPasses": true,
+    "isolatedMacro": true,
+    "fiveOffProfile": true,
+    "threeBindings": true,
+    "sharedForwardMask": true,
+    "metaColor": true,
+    "noAlphaChange": true,
+    "colorMath": true,
+    "nativeNormal": true,
+    "testCount": true,
+    "defaultOff": true,
+    "reviewRules": true,
+    "inspectorGuard": true
+  },
+  "expectedUnityChecks": 15,
+  "unityExecuted": false,
+  "packagePublished": false,
+  "scope": "Opaque Detail pilot based on five-feature-off optimizer profile; R/G mask color/normal, separate UV0 ST, tint/intensity/brightness, existing native normal composition, forward and Meta color hook. Three new texture bindings and one shared mask read in forward. Default off. Mapping candidates review-only.",
+  "limitations": [
+    "Not full Poiyomi feature parity: UV selection, panning, stochastic, Theme, backface strength, Global Mask omitted; exact normal decode/composition and stage parity not established.",
+    "Pilot cannot be used as general production shader; five earlier optional features absent in this variant, preserved in existing shaders. No automatic conversion.",
+    "Actual GPU resources, Meta output, Poiyomi image parity, VRChat build not verified."
+  ]
+}
