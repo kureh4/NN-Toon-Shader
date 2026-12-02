@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0-alpha.32",
+  "shader_count": 76,
+  "existing_shader_files_byte_identical": true,
+  "global_mask_draw_prior_user_pass": 44,
+  "global_mask_asset_prior_user_pass": 20,
+  "rgba_array_prior_user_pass": 60,
+  "array_asset_prior_user_pass": 30,
+  "normal_draw_prior_user_pass": 29,
+  "imported_normal_prior_user_pass": 24,
+  "optimizer_prior_user_pass": 15,
+  "combined_draw_expected_checks": 15,
+  "optimizer_asset_expected_checks": 10,
+  "existing_hlsl_cginc_byte_identical": true,
+  "optimizer_pilot_only": true,
+  "unity_tested": false,
+  "old_versions_preserved": true,
+  "existing_shader_names_properties_and_meta_preserved": true,
+  "zip_verified": true,
+  "zipSHA256": "4963d5b73d76fa86ce2b6ebda854767d6f131ac3b09d049360e338315794a702"
+}

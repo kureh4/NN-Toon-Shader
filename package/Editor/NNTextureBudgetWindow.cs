@@ -93,6 +93,7 @@ namespace NekoNeko.NNToon
                 b.AppendLine("  Global Mask生成条件: "+(error??"形式適合（保存済みアセット・静的用途の確認は別途必要）"));
                 b.AppendLine("  Global Mask + RGBAカラー: "+(NNGlobalMaskArrayBuilder.Validate(mat,true)??"形式適合"));
                 b.AppendLine("  3配列生成条件: "+(NNGlobalMaskArrayBuilder.Validate(mat,true,true)??"形式適合（現在のインポート形式）"));
+                b.AppendLine("  2配列 + RGBA法線除外: "+(NNGlobalMaskArrayBuilder.Validate(mat,true,false,true)??"形式適合（AnimationClip検査が別途必要）"));
             }
             b.AppendLine("  自動最適化: 未実行。マテリアル交換・テクスチャアニメーションの検査が必要。");
             return b.ToString();

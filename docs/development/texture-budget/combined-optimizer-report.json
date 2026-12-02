@@ -1,0 +1,41 @@
+{
+  "base": "0.2.0-alpha.31",
+  "priorUserUnity": {
+    "optimizer": {
+      "passed": 15,
+      "total": 15
+    },
+    "source": "Unity Console screenshot 2026-12-02"
+  },
+  "staticChecks": {
+    "unchangedPriorShaderSources": true,
+    "combinedProviderMacros": true,
+    "allFourPasses": true,
+    "distinctNewGuids": true,
+    "mutualExclusion": true,
+    "explicitOffRequired": true,
+    "animationRecheck": true,
+    "typedCopyAndTarget": true,
+    "provenance": true,
+    "sourcePreservation": true,
+    "rollbackPreserved": true,
+    "inspectorAndPlanner": true,
+    "drawTest15": true,
+    "assetTest10": true,
+    "realFixtureAndBlockedReporting": true,
+    "genericSweepExcluded": true
+  },
+  "expectedUnityTests": {
+    "combinedDraw": 15,
+    "assetPersistence": 10
+  },
+  "unityExecuted": false,
+  "packagePublished": false,
+  "scope": "Isolated opaque variant combines Global Mask and albedo arrays with compile-time RGBA normal exclusion. Existing includes and old shader source files are unchanged in this feature scope. Uses existing typed-copy and array asset management; requires explicit normal OFF and saved-project clip recheck before combined generation.",
+  "limitations": [
+    "Only RGBA normal exclusion, not generalized feature stripping. No automatic replacement of renderer materials.",
+    "Asset persistence tests stop and explicitly report blocked if existing project clips trigger conservative protection; do not count skipped checks as PASS.",
+    "Saved clip scan cannot guarantee runtime scripts, generated animations or external dependencies. Restoration is by original reference/regeneration, not automatic renderer rollback.",
+    "Compiled resource counts, GPU timings and VRChat builds not measured."
+  ]
+}

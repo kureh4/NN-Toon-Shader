@@ -90,6 +90,8 @@ namespace NekoNeko.NNToon
                 DrawProperty(editor,m,"_NNPoiHue","色相");
                 DrawProperty(editor,m,"_NNPoiHueSpeed","回転速度（周/秒）");
             }
+            if(m.shader.name==NNGlobalMaskArrayBuilder.PackedStripShader)
+                EditorGUILayout.HelpBox("RGBA法線はコンパイル時に除外されています。復元は元マテリアルから再生成してください。",MessageType.Info);
             NNGlobalMaskGUI.Draw(editor,true);
             if(m.shader.name==NNGlobalMaskArrayBuilder.NormalShader)
             {

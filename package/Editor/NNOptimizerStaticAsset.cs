@@ -133,10 +133,10 @@ namespace NekoNeko.NNToon
             source=(Material)EditorGUILayout.ObjectField("元マテリアル",source,typeof(Material),false);
             if(EditorGUI.EndChangeCheck()){risks=null;packingRisks=null;acknowledged=false;}
             if(!source)return;
-            for(int mode=0;mode<3;mode++)
+            for(int mode=0;mode<4;mode++)
             {
-                string reason=NNGlobalMaskArrayBuilder.Validate(source,mode>0,mode>1);
-                EditorGUILayout.LabelField(new[]{"Global Mask","Global Mask + RGBAカラー","3配列"}[mode],reason??"形式適合");
+                string reason=NNGlobalMaskArrayBuilder.Validate(source,mode>0,mode==2,mode==3);
+                EditorGUILayout.LabelField(new[]{"Global Mask","Global Mask + RGBAカラー","3配列","2配列 + RGBA法線除外"}[mode],reason??"形式適合");
             }
             EditorGUILayout.HelpBox("配列化では画像差し替えや関連プロパティ曲線も保守的に検査します。検出時はこの画面からの生成を保留します。",MessageType.Info);
             if(packingRisks!=null)EditorGUILayout.LabelField("配列化関連候補 "+packingRisks.Count+" 件");

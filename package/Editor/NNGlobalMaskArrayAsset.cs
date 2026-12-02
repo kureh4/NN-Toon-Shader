@@ -19,6 +19,7 @@ namespace NekoNeko.NNToon
         public Texture2DArray generatedAlbedoArray;
         public bool includesAlbedo;
         public bool includesNormal;
+        public bool stripsNormal;
         public string normalBuildTarget;
         public Texture2DArray generatedNormalArray;
         public string sourceDependencyHash;
@@ -30,9 +31,10 @@ namespace NekoNeko.NNToon
                 Enumerable.Range(0,4).All(i=>{var t=source.GetTexture("_NNGlobalMask"+i);return !t || !EditorUtility.IsDirty(t);}) &&
                 (!includesAlbedo || NNGlobalMaskArrayBuilder.AlbedoProperties.All(n=>{var t=source.GetTexture(n);return !t || !EditorUtility.IsDirty(t);})) &&
                 generatedMaterial && generatedArray && generatedMaterial.shader &&
-                generatedMaterial.shader.name==NNGlobalMaskArrayBuilder.TargetShader(includesAlbedo,includesNormal) &&
+                generatedMaterial.shader.name==NNGlobalMaskArrayBuilder.TargetShader(includesAlbedo,includesNormal,stripsNormal) &&
                 (!includesAlbedo || (generatedAlbedoArray && generatedMaterial.HasProperty(NNGlobalMaskArrayBuilder.AlbedoArrayProperty) && generatedMaterial.GetTexture(NNGlobalMaskArrayBuilder.AlbedoArrayProperty)==generatedAlbedoArray)) &&
                 (!includesNormal || (normalBuildTarget==EditorUserBuildSettings.activeBuildTarget.ToString() && includesAlbedo && generatedNormalArray && generatedMaterial.HasProperty(NNGlobalMaskArrayBuilder.NormalArrayProperty) && generatedMaterial.GetTexture(NNGlobalMaskArrayBuilder.NormalArrayProperty)==generatedNormalArray && NNNormalArrayBuilder.Properties.All(n=>{var t=source.GetTexture(n);return t && !EditorUtility.IsDirty(t); }))) &&
+                (!stripsNormal || (includesAlbedo && !includesNormal && NNOptimizerPlanner.StaticStateError(source)==null)) &&
                 generatedMaterial.HasProperty("_NNGlobalMaskArray") &&
                 generatedMaterial.GetTexture("_NNGlobalMaskArray")==generatedArray &&
                 sourceDependencyHash==AssetDatabase.GetAssetDependencyHash(p).ToString();
@@ -48,19 +50,22 @@ namespace NekoNeko.NNToon
         internal const string AlbedoArrayProperty="_NNPoiRGBAAlbedoArray";
         internal const string NormalShader="Hidden/NNToonRGBANormalArrayPilot";
         internal const string NormalArrayProperty="_NNPoiRGBANormalArray";
-        internal static string TargetShader(bool albedo,bool normal)=>normal?NormalShader:albedo?CombinedShader:ArrayShader;
+        internal const string PackedStripShader="Hidden/NNToonOptimizerPackedNoRGBANormal";
+        internal static string TargetShader(bool albedo,bool normal,bool strip=false)=>strip?PackedStripShader:normal?NormalShader:albedo?CombinedShader:ArrayShader;
         internal static readonly string[] MaskProperties=Enumerable.Range(0,4).Select(i=>"_NNGlobalMask"+i).ToArray();
         internal static readonly string[] AlbedoProperties="RGBA".Select(c=>"_NNPoiRGBA"+c+"AlbedoTex").ToArray();
-        internal static bool IsGeneratedShader(Shader s)=>s && (s.name==ArrayShader || s.name==CombinedShader || s.name=="Hidden/NNToonRGBANormalArrayPilot" || s.name=="Hidden/NNToonOptimizerNoRGBANormal");
+        internal static bool IsGeneratedShader(Shader s)=>s && (s.name==ArrayShader || s.name==CombinedShader || s.name=="Hidden/NNToonRGBANormalArrayPilot" || s.name=="Hidden/NNToonOptimizerNoRGBANormal" || s.name==PackedStripShader);
 
-        internal static string Validate(Material source,bool includeAlbedo=false,bool includeNormal=false)
+        internal static string Validate(Material source,bool includeAlbedo=false,bool includeNormal=false,bool stripNormal=false)
         {
             if(!source || !source.shader || source.shader.name!=OriginalShader)
                 return "通常OpaqueのNNマテリアルのみ対応します。";
             if(!SystemInfo.supports2DArrayTextures || !SystemInfo.SupportsTextureFormat(TextureFormat.RGBA32))
                 return "Texture2DArray / RGBA32非対応です。";
             if(includeNormal && !includeAlbedo)return "法線配列にはカラー配列も必要です。";
-            var dst=Shader.Find(TargetShader(includeAlbedo,includeNormal));
+            if(stripNormal && (!includeAlbedo || includeNormal))return "法線除外と法線配列は同時に指定できません。カラー配列が必要です。";
+            if(stripNormal){var reason=NNOptimizerPlanner.StaticStateError(source);if(reason!=null)return reason;}
+            var dst=Shader.Find(TargetShader(includeAlbedo,includeNormal,stripNormal));
             if(!dst || !dst.isSupported) return "配列試験用シェーダーが使用できません。";
             if(source.GetTag("RenderType",false)!="Opaque")
                 return "RenderTypeがOpaque以外のマテリアルは対象外です。";
@@ -154,14 +159,14 @@ namespace NekoNeko.NNToon
             catch{Object.DestroyImmediate(array);throw;}
         }
 
-        internal static Material BuildMaterial(Material source,Texture2DArray array,Texture2DArray albedo=null,Texture2DArray normal=null)
+        internal static Material BuildMaterial(Material source,Texture2DArray array,Texture2DArray albedo=null,Texture2DArray normal=null,bool stripNormal=false)
         {
             bool combined=albedo!=null;
             bool normals=normal!=null;
-            string error=Validate(source,combined,normals);
+            string error=Validate(source,combined,normals,stripNormal);
             if(error!=null) throw new InvalidOperationException(error);
             if(!array || array.depth!=4 || (combined && albedo.depth!=4) || (normals && normal.depth!=4)) throw new InvalidOperationException("4レイヤーの配列が必要です。");
-            var m=CopyTyped(source,Shader.Find(TargetShader(combined,normals)));
+            var m=CopyTyped(source,Shader.Find(TargetShader(combined,normals,stripNormal)));
             try
             {
                 m.SetTexture(ArrayProperty,array);
@@ -214,13 +219,15 @@ namespace NekoNeko.NNToon
             catch{Object.DestroyImmediate(m);throw;}
         }
 
-        internal static NNGlobalMaskArrayAsset SaveCopy(Material source,string path,bool includeAlbedo=false,bool includeNormal=false)
+        internal static NNGlobalMaskArrayAsset SaveCopy(Material source,string path,bool includeAlbedo=false,bool includeNormal=false,bool stripNormal=false)
         {
             string sourcePath=source ? AssetDatabase.GetAssetPath(source) : "";
             if(string.IsNullOrEmpty(sourcePath) || !EditorUtility.IsPersistent(source))
                 throw new InvalidOperationException("保存済みの元マテリアルを選択してください。");
-            string error=Validate(source,includeAlbedo,includeNormal);
+            string error=Validate(source,includeAlbedo,includeNormal,stripNormal);
             if(error!=null) throw new InvalidOperationException(error);
+            if(stripNormal && NNOptimizerPlanner.ClipRisks(source,NNOptimizerPlanner.ProjectClips(),true).Count!=0)
+                throw new InvalidOperationException("配列化または法線除外に関連するAnimationClipを検出しました。");
             if(EditorUtility.IsDirty(source)) throw new InvalidOperationException("元マテリアルを保存してから生成してください。");
             var packedProperties=MaskProperties.AsEnumerable();
             if(includeAlbedo)packedProperties=packedProperties.Concat(AlbedoProperties);
@@ -247,11 +254,11 @@ namespace NekoNeko.NNToon
                 array=BuildArray(source);
                 if(includeAlbedo)albedo=BuildAlbedoArray(source);
                 if(includeNormal)normal=NNNormalArrayBuilder.Build(source);
-                mat=BuildMaterial(source,array,albedo,normal);
+                mat=BuildMaterial(source,array,albedo,normal,stripNormal);
                 info=ScriptableObject.CreateInstance<NNGlobalMaskArrayAsset>();
                 array.name=source.name+"_GlobalMaskArray";mat.name=Path.GetFileNameWithoutExtension(path);
                 info.source=source;info.generatedMaterial=mat;info.generatedArray=array;info.sourceDependencyHash=hash;
-                info.includesAlbedo=includeAlbedo;info.generatedAlbedoArray=albedo;info.includesNormal=includeNormal;info.generatedNormalArray=normal;info.normalBuildTarget=includeNormal?EditorUserBuildSettings.activeBuildTarget.ToString():"";info.formatVersion=includeNormal?"3":includeAlbedo?"2":"1";
+                info.includesAlbedo=includeAlbedo;info.generatedAlbedoArray=albedo;info.includesNormal=includeNormal;info.generatedNormalArray=normal;info.normalBuildTarget=includeNormal?EditorUserBuildSettings.activeBuildTarget.ToString():"";info.stripsNormal=stripNormal;info.formatVersion=stripNormal?"4":includeNormal?"3":includeAlbedo?"2":"1";
                 AssetDatabase.CreateAsset(array,arrayPath);arraySaved=true;
                 if(includeAlbedo){albedo.name=source.name+"_RGBAAlbedoArray";AssetDatabase.CreateAsset(albedo,albedoPath);albedoSaved=true;}
                 if(includeNormal){normal.name=source.name+"_RGBANormalArray";AssetDatabase.CreateAsset(normal,normalPath);normalSaved=true;}
@@ -291,6 +298,7 @@ namespace NekoNeko.NNToon
         private bool acknowledged;
         private bool includeAlbedo;
         private bool includeNormal;
+        private bool stripNormal;
         [MenuItem("ねこねこツール/NN - Toon Shader/Global Mask 配列マテリアル生成")]
         private static void Open()
         {
@@ -299,7 +307,7 @@ namespace NekoNeko.NNToon
         internal static void OpenFor(Material source,NNGlobalMaskArrayAsset info=null)
         {
             var w=GetWindow<NNGlobalMaskArrayWindow>("NN Global Mask Array");
-            w.source=source;w.info=info;w.includeAlbedo=info && info.includesAlbedo;w.includeNormal=info && info.includesNormal;w.acknowledged=false;w.Show();
+            w.source=source;w.info=info;w.includeAlbedo=info && info.includesAlbedo;w.includeNormal=info && info.includesNormal;w.stripNormal=info && info.stripsNormal;w.acknowledged=false;w.Show();
         }
         private void OnGUI()
         {
@@ -310,12 +318,17 @@ namespace NekoNeko.NNToon
             EditorGUI.BeginChangeCheck();
             includeAlbedo=EditorGUILayout.ToggleLeft("RGBAカラーも配列化 (試験版)",includeAlbedo);
             if(EditorGUI.EndChangeCheck())acknowledged=false;
-            if(!includeAlbedo)includeNormal=false;
+            if(!includeAlbedo){includeNormal=false;stripNormal=false;}
             EditorGUI.BeginChangeCheck();
             using(new EditorGUI.DisabledScope(!includeAlbedo))includeNormal=EditorGUILayout.ToggleLeft("RGBAノーマルも配列化 (試験版)",includeNormal);
             if(EditorGUI.EndChangeCheck())acknowledged=false;
+            if(includeNormal)stripNormal=false;
+            EditorGUI.BeginChangeCheck();
+            using(new EditorGUI.DisabledScope(!includeAlbedo||includeNormal))stripNormal=EditorGUILayout.ToggleLeft("未使用RGBA法線をコンパイル時除外",stripNormal);
+            if(EditorGUI.EndChangeCheck())acknowledged=false;
+            if(stripNormal)EditorGUILayout.HelpBox("法線OFFの静的用途専用。保存時に関連AnimationClipを再検査します。除外後のON操作は無効です。",MessageType.Warning);
             if(includeNormal)EditorGUILayout.HelpBox("法線は現在のビルドターゲットで読み取り可能な同形式の4枚が必要です。ターゲット変更後は再生成してください。VRChatビルド未検証。",MessageType.Warning);
-            string error=NNGlobalMaskArrayBuilder.Validate(source,includeAlbedo,includeNormal);
+            string error=NNGlobalMaskArrayBuilder.Validate(source,includeAlbedo,includeNormal,stripNormal);
             if(error!=null)EditorGUILayout.HelpBox(error,MessageType.Warning);
             EditorGUILayout.HelpBox("アニメーション、MaterialPropertyBlock、外部スクリプト、独自タグの完全互換とVRChatビルドは未検証。自動差し替えはしません。",MessageType.Warning);
             acknowledged=EditorGUILayout.ToggleLeft("静的マテリアルの試験用コピーを生成する",acknowledged);
@@ -325,7 +338,7 @@ namespace NekoNeko.NNToon
                 string p=EditorUtility.SaveFilePanelInProject("保存先",source.name+"_NNArray","mat","別のマテリアルを保存します。");
                 if(!string.IsNullOrEmpty(p))
                 {
-                    try{info=NNGlobalMaskArrayBuilder.SaveCopy(source,p,includeAlbedo,includeNormal);Selection.activeObject=info.generatedMaterial;EditorGUIUtility.PingObject(info.generatedMaterial);}
+                    try{info=NNGlobalMaskArrayBuilder.SaveCopy(source,p,includeAlbedo,includeNormal,stripNormal);Selection.activeObject=info.generatedMaterial;EditorGUIUtility.PingObject(info.generatedMaterial);}
                     catch(Exception e){Debug.LogException(e);EditorUtility.DisplayDialog("生成失敗",e.Message,"OK");}
                 }
             }
@@ -337,7 +350,7 @@ namespace NekoNeko.NNToon
                 if(info.includesAlbedo)EditorGUILayout.ObjectField("RGBAカラー配列",info.generatedAlbedoArray,typeof(Texture2DArray),false);
                 if(info.includesNormal)EditorGUILayout.ObjectField("RGBAノーマル配列",info.generatedNormalArray,typeof(Texture2DArray),false);
                 EditorGUILayout.HelpBox(info.IsCurrent()?"元アセットの依存ハッシュは一致。生成物の直接編集や実行時変更は別途確認してください。":"元アセット変更または生成物の参照不一致。新しいコピーを生成してください。",info.IsCurrent()?MessageType.Info:MessageType.Warning);
-                if(GUILayout.Button("元マテリアルから再生成を準備")){source=info.source;includeAlbedo=info.includesAlbedo;includeNormal=info.includesNormal;acknowledged=false;}
+                if(GUILayout.Button("元マテリアルから再生成を準備")){source=info.source;includeAlbedo=info.includesAlbedo;includeNormal=info.includesNormal;stripNormal=info.stripsNormal;acknowledged=false;}
             }
         }
     }
