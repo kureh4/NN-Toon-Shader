@@ -932,6 +932,16 @@ CBUFFER_START(UnityPerMaterial)
     float _NNGlobalMaskHueBlend;
     float _NNGlobalMaskHueLocal;
 #endif
+#if defined(NN_DETAIL_PILOT)
+    float _NNDetailEnabled;
+    float4 _NNDetailMask_ST;
+    float4 _NNDetailTex_ST;
+    float4 _NNDetailNormalMap_ST;
+    float4 _NNDetailTint;
+    float _NNDetailIntensity;
+    float _NNDetailBrightness;
+    float _NNDetailNormalScale;
+#endif
 #if defined(LIL_CUSTOM_PROPERTIES)
     LIL_CUSTOM_PROPERTIES
 #endif
@@ -1078,6 +1088,11 @@ uint _UdonForceSceneLighting;
         TEXTURE2D(_NNGlobalMask2);
         // Slot 4 property retained; no GPU texture binding in the baseline.
     #endif
+#endif
+#if defined(NN_DETAIL_PILOT)
+    TEXTURE2D(_NNDetailMask);
+    TEXTURE2D(_NNDetailTex);
+    TEXTURE2D(_NNDetailNormalMap);
 #endif
 #if defined(LIL_CUSTOM_TEXTURES)
     LIL_CUSTOM_TEXTURES
