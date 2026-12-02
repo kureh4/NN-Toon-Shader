@@ -19,6 +19,7 @@ namespace NekoNeko.NNToon
         public Texture2DArray generatedAlbedoArray;
         public bool includesAlbedo;
         public bool includesNormal;
+        public string normalBuildTarget;
         public Texture2DArray generatedNormalArray;
         public string sourceDependencyHash;
         public string formatVersion = "1";
@@ -31,7 +32,7 @@ namespace NekoNeko.NNToon
                 generatedMaterial && generatedArray && generatedMaterial.shader &&
                 generatedMaterial.shader.name==NNGlobalMaskArrayBuilder.TargetShader(includesAlbedo,includesNormal) &&
                 (!includesAlbedo || (generatedAlbedoArray && generatedMaterial.HasProperty(NNGlobalMaskArrayBuilder.AlbedoArrayProperty) && generatedMaterial.GetTexture(NNGlobalMaskArrayBuilder.AlbedoArrayProperty)==generatedAlbedoArray)) &&
-                (!includesNormal || (includesAlbedo && generatedNormalArray && generatedMaterial.HasProperty(NNGlobalMaskArrayBuilder.NormalArrayProperty) && generatedMaterial.GetTexture(NNGlobalMaskArrayBuilder.NormalArrayProperty)==generatedNormalArray && NNNormalArrayBuilder.Properties.All(n=>{var t=source.GetTexture(n);return t && !EditorUtility.IsDirty(t); }))) &&
+                (!includesNormal || (normalBuildTarget==EditorUserBuildSettings.activeBuildTarget.ToString() && includesAlbedo && generatedNormalArray && generatedMaterial.HasProperty(NNGlobalMaskArrayBuilder.NormalArrayProperty) && generatedMaterial.GetTexture(NNGlobalMaskArrayBuilder.NormalArrayProperty)==generatedNormalArray && NNNormalArrayBuilder.Properties.All(n=>{var t=source.GetTexture(n);return t && !EditorUtility.IsDirty(t); }))) &&
                 generatedMaterial.HasProperty("_NNGlobalMaskArray") &&
                 generatedMaterial.GetTexture("_NNGlobalMaskArray")==generatedArray &&
                 sourceDependencyHash==AssetDatabase.GetAssetDependencyHash(p).ToString();
@@ -238,7 +239,7 @@ namespace NekoNeko.NNToon
                 info=ScriptableObject.CreateInstance<NNGlobalMaskArrayAsset>();
                 array.name=source.name+"_GlobalMaskArray";mat.name=Path.GetFileNameWithoutExtension(path);
                 info.source=source;info.generatedMaterial=mat;info.generatedArray=array;info.sourceDependencyHash=hash;
-                info.includesAlbedo=includeAlbedo;info.generatedAlbedoArray=albedo;info.includesNormal=includeNormal;info.generatedNormalArray=normal;info.formatVersion=includeNormal?"3":includeAlbedo?"2":"1";
+                info.includesAlbedo=includeAlbedo;info.generatedAlbedoArray=albedo;info.includesNormal=includeNormal;info.generatedNormalArray=normal;info.normalBuildTarget=includeNormal?EditorUserBuildSettings.activeBuildTarget.ToString():"";info.formatVersion=includeNormal?"3":includeAlbedo?"2":"1";
                 AssetDatabase.CreateAsset(array,arrayPath);arraySaved=true;
                 if(includeAlbedo){albedo.name=source.name+"_RGBAAlbedoArray";AssetDatabase.CreateAsset(albedo,albedoPath);albedoSaved=true;}
                 if(includeNormal){normal.name=source.name+"_RGBANormalArray";AssetDatabase.CreateAsset(normal,normalPath);normalSaved=true;}
@@ -301,6 +302,7 @@ namespace NekoNeko.NNToon
             EditorGUI.BeginChangeCheck();
             using(new EditorGUI.DisabledScope(!includeAlbedo))includeNormal=EditorGUILayout.ToggleLeft("RGBAノーマルも配列化 (試験版)",includeNormal);
             if(EditorGUI.EndChangeCheck())acknowledged=false;
+            if(includeNormal)EditorGUILayout.HelpBox("法線は現在のビルドターゲットで読み取り可能な同形式の4枚が必要です。ターゲット変更後は再生成してください。VRChatビルド未検証。",MessageType.Warning);
             string error=NNGlobalMaskArrayBuilder.Validate(source,includeAlbedo,includeNormal);
             if(error!=null)EditorGUILayout.HelpBox(error,MessageType.Warning);
             EditorGUILayout.HelpBox("アニメーション、MaterialPropertyBlock、外部スクリプト、独自タグの完全互換とVRChatビルドは未検証。自動差し替えはしません。",MessageType.Warning);
