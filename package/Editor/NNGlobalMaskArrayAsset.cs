@@ -51,7 +51,7 @@ namespace NekoNeko.NNToon
         internal static string TargetShader(bool albedo,bool normal)=>normal?NormalShader:albedo?CombinedShader:ArrayShader;
         internal static readonly string[] MaskProperties=Enumerable.Range(0,4).Select(i=>"_NNGlobalMask"+i).ToArray();
         internal static readonly string[] AlbedoProperties="RGBA".Select(c=>"_NNPoiRGBA"+c+"AlbedoTex").ToArray();
-        internal static bool IsGeneratedShader(Shader s)=>s && (s.name==ArrayShader || s.name==CombinedShader || s.name=="Hidden/NNToonRGBANormalArrayPilot");
+        internal static bool IsGeneratedShader(Shader s)=>s && (s.name==ArrayShader || s.name==CombinedShader || s.name=="Hidden/NNToonRGBANormalArrayPilot" || s.name=="Hidden/NNToonOptimizerNoRGBANormal");
 
         internal static string Validate(Material source,bool includeAlbedo=false,bool includeNormal=false)
         {
@@ -161,7 +161,22 @@ namespace NekoNeko.NNToon
             string error=Validate(source,combined,normals);
             if(error!=null) throw new InvalidOperationException(error);
             if(!array || array.depth!=4 || (combined && albedo.depth!=4) || (normals && normal.depth!=4)) throw new InvalidOperationException("4レイヤーの配列が必要です。");
-            var m=new Material(Shader.Find(TargetShader(combined,normals)));
+            var m=CopyTyped(source,Shader.Find(TargetShader(combined,normals)));
+            try
+            {
+                m.SetTexture(ArrayProperty,array);
+                if(combined)m.SetTexture(AlbedoArrayProperty,albedo);
+                if(normals)m.SetTexture(NormalArrayProperty,normal);
+                return m;
+            }
+            catch{Object.DestroyImmediate(m);throw;}
+        }
+
+        internal static Material CopyTyped(Material source,Shader target)
+        {
+            if(!target || !target.isSupported)throw new InvalidOperationException("対象シェーダー非対応");
+            foreach(string k in source.shaderKeywords)if(!target.keywordSpace.FindKeyword(k).isValid)throw new InvalidOperationException("未対応キーワード: "+k);
+            var m=new Material(target);
             try
             {
                 // Copy by typed property, never change the source shader or import settings.
@@ -194,9 +209,6 @@ namespace NekoNeko.NNToon
                 m.doubleSidedGI=source.doubleSidedGI;m.globalIlluminationFlags=source.globalIlluminationFlags;
                 foreach(string pass in new[]{"FORWARD","FORWARD_ADD","SHADOW_CASTER","META"})
                     m.SetShaderPassEnabled(pass,source.GetShaderPassEnabled(pass));
-                m.SetTexture(ArrayProperty,array);
-                if(combined)m.SetTexture(AlbedoArrayProperty,albedo);
-                if(normals)m.SetTexture(NormalArrayProperty,normal);
                 return m;
             }
             catch{Object.DestroyImmediate(m);throw;}

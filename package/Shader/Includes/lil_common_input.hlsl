@@ -1054,7 +1054,9 @@ uint _UdonForceSceneLighting;
         #endif
     #endif
     #if !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
-        #if defined(NN_RGBA_NORMAL_ARRAY_PILOT)
+        #if defined(NN_OPT_NO_RGBA_NORMAL)
+            // Static optimizer: no RGBA normal texture binding.
+        #elif defined(NN_RGBA_NORMAL_ARRAY_PILOT)
             TEXTURE2D_ARRAY(_NNPoiRGBANormalArray);
         #else
             TEXTURE2D(_NNPoiRGBARNormalMap);
