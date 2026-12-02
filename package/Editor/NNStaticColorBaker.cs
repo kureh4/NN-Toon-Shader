@@ -16,19 +16,30 @@ namespace NekoNeko.NNToon
         [MenuItem("ねこねこツール/NN - Toon Shader/NN静的色焼き込み (試験版)")]
         private static void Open()
         {
+            OpenFor(Selection.activeObject as Material);
+        }
+        internal static void OpenFor(Material material)
+        {
             var w = GetWindow<NNStaticColorBaker>("NN 色焼き込み");
-            w.source = Selection.activeObject as Material;
+            w.source = material;
+            w.Show();
+        }
+        internal static bool HasActiveNNColor(Material m)
+        {
+            return m && ((m.HasProperty("_NNPoiChromatize") && m.GetFloat("_NNPoiChromatize") != 0f) || On(m,"_NNPoiHueEnabled") || On(m,"_NNPoiRGBAEnabled"));
         }
         private static bool On(Material m, string p) => m.HasProperty(p) && m.GetFloat(p) > 0.5f;
         private static string Validate(Material m)
         {
-            if (!m || !m.shader || m.shader.name != "NN/NNToon Shader") return "通常OpaqueのNNマテリアルのみ対応します。";
+            if (!m || !m.shader || (m.shader.name != "NN/NNToon Shader" && m.shader.name != "Hidden/NNToonCutout")) return "通常Opaque・CutoutのNNマテリアルのみ対応します。";
             if (QualitySettings.activeColorSpace != ColorSpace.Linear) return "Linear色空間のみ対応します。";
             if (!SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat) || !SystemInfo.SupportsTextureFormat(TextureFormat.RGBAFloat)) return "浮動小数点テクスチャ非対応です。";
             if (!m.HasProperty("_NNPoiRGBAEnabled") || !m.HasProperty("_NNPoiChromatize")) return "NNプロパティがありません。";
             if (m.GetColor("_Color") != Color.white || m.GetVector("_MainTexHSVG") != new Vector4(0,1,1,1) || m.GetFloat("_MainGradationStrength") != 0) return "この試験版では標準色補正・色乗算を初期値にした場合のみ対応します。";
             if (m.GetVector("_MainTex_ScrollRotate") != Vector4.zero || (On(m,"_NNPoiHueEnabled") && m.GetFloat("_NNPoiHueSpeed") != 0)) return "UVまたは色相アニメーションは対象外です。";
+            if (On(m,"_UseAudioLink")) return "AudioLink使用中のマテリアルは対象外です。";
             foreach (var p in Toggles) if (On(m,p)) return "併用機能は対象外: " + p;
+            if (!HasActiveNNColor(m)) return "焼き込むNN色調整が有効になっていません。";
             var t = m.GetTexture("_MainTex");
             if (t && !(t is Texture2D)) return "メインテクスチャはTexture2Dのみ対応します。";
             return null;
