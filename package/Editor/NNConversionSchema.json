@@ -5460,7 +5460,7 @@
         }
       ],
       "status": "review",
-      "condition": "Copy texture and ST candidate only for UV0, zero panning, unsplit sampling, no modifiers, and equivalent sampler. No automatic replacement."
+      "condition": "BLOCK: Slot 4 GPU binding temporarily disabled in alpha.23; retain source texture and settings; no automatic conversion."
     },
     {
       "source": [
@@ -5484,7 +5484,7 @@
         }
       ],
       "status": "review",
-      "condition": "Selector and blend IDs correspond; NN pilot blends the resulting color effect, Poiyomi calculation stage still needs comparison. Block conversion until equivalent semantics are proven."
+      "condition": "Selector and blend IDs correspond; NN pilot blends the resulting color effect, Poiyomi calculation stage still needs comparison. Block conversion until equivalent semantics are proven. Selectors 13–16 are reserved and unsupported in alpha.23."
     }
   ]
 }
