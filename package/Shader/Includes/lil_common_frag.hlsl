@@ -352,6 +352,9 @@
 
 #if !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
     #include "NNPoiChromatize.hlsl"
+    #if defined(NN_GLOBAL_MASK_COLOR_SUPPORTED) && !defined(LIL_OUTLINE)
+        #include "NNGlobalMask.hlsl"
+    #endif
     #define NN_POI_MAIN_CHROMATIZE fd.col.rgb = NNPoiChromatizeMain(fd.col.rgb, _NNPoiChromatize);
     #if (defined(LIL_PASS_FORWARD_NORMAL_INCLUDED) || defined(LIL_PASS_FORWARD_FUR_INCLUDED) || defined(LIL_PASS_META_INCLUDED) || (defined(LIL_PASS_FORWARD_GEM_INCLUDED) && !defined(LIL_GEM_PRE))) && !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
         #define NN_POI_TEXTURE_TINT_R \
@@ -372,8 +375,7 @@
         #define NN_POI_TEXTURE_TINT_B float4 nnTintB = _NNPoiRGBABColor;
         #define NN_POI_TEXTURE_TINT_A float4 nnTintA = _NNPoiRGBAAColor;
     #endif
-    #define NN_POI_MAIN_EXTENSIONS \
-        fd.col.rgb = NNPoiHueMain(fd.col.rgb, _NNPoiHueEnabled, _NNPoiHue, _NNPoiHueSpeed, _NNPoiHueMode); \
+    #define NN_POI_RGBA_EXTENSIONS \
         if (_NNPoiRGBAEnabled > 0.5) { \
             float4 nnPoiMask = LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, fd.uvMain); \
             NN_POI_TEXTURE_TINT_R \
@@ -385,7 +387,32 @@
             NN_POI_TEXTURE_TINT_A \
             fd.col.rgb = NNPoiRGBAColor(fd.col.rgb, nnPoiMask.a, nnTintA, _NNPoiRGBAABlend); \
         }
+    #define NN_POI_MAIN_EXTENSIONS \
+        fd.col.rgb = NNPoiHueMain(fd.col.rgb, _NNPoiHueEnabled, _NNPoiHue, _NNPoiHueSpeed, _NNPoiHueMode); \
+        NN_POI_RGBA_EXTENSIONS
+    #if defined(NN_GLOBAL_MASK_COLOR_SUPPORTED) && !defined(LIL_OUTLINE)
+        #define NN_POI_MAIN_COLOR_PIPELINE \
+            if (_NNGlobalMaskEnabled > 0.5) { \
+                float nnChromaWeight, nnHueWeight; \
+                NNGlobalColorWeights(fd.uv0, nnChromaWeight, nnHueWeight); \
+                if (nnChromaWeight > 0.0) { \
+                    float3 nnChroma = NNPoiChromatizeMain(fd.col.rgb, _NNPoiChromatize); \
+                    fd.col.rgb = nnChromaWeight >= 1.0 ? nnChroma : lerp(fd.col.rgb, nnChroma, nnChromaWeight); \
+                } \
+                if (nnHueWeight > 0.0) { \
+                    float3 nnHue = NNPoiHueMain(fd.col.rgb, _NNPoiHueEnabled, _NNPoiHue, _NNPoiHueSpeed, _NNPoiHueMode); \
+                    fd.col.rgb = nnHueWeight >= 1.0 ? nnHue : lerp(fd.col.rgb, nnHue, nnHueWeight); \
+                } \
+                NN_POI_RGBA_EXTENSIONS \
+            } else { \
+                NN_POI_MAIN_CHROMATIZE \
+                NN_POI_MAIN_EXTENSIONS \
+            }
+    #else
+        #define NN_POI_MAIN_COLOR_PIPELINE NN_POI_MAIN_CHROMATIZE NN_POI_MAIN_EXTENSIONS
+    #endif
 #else
+    #define NN_POI_MAIN_COLOR_PIPELINE
     #define NN_POI_MAIN_CHROMATIZE
     #define NN_POI_MAIN_EXTENSIONS
 #endif
@@ -395,8 +422,7 @@
         LIL_GET_MAIN_TEX \
         LIL_APPLY_MAIN_TONECORRECTION \
         fd.col *= _Color; \
-        NN_POI_MAIN_CHROMATIZE \
-        NN_POI_MAIN_EXTENSIONS
+        NN_POI_MAIN_COLOR_PIPELINE
 #endif
 
 //------------------------------------------------------------------------------------------------------------------------------
