@@ -485,6 +485,49 @@ public class NNToonSetting : ScriptableObject
         }
     }
 
+    // NN extension shaders are canonical package sources, not legacy container output.
+    // Until the container templates and optimized input layout are migrated, never
+    // regenerate these files or specialize their shared input for a mixed build.
+    internal static bool IsNNExtensionShaderSource(string shaderPath)
+    {
+        if (string.IsNullOrEmpty(shaderPath) || !shaderPath.EndsWith(".shader", StringComparison.OrdinalIgnoreCase))
+            return false;
+        string shaderFolder = lilDirectoryManager.GetShaderFolderPath();
+        if (string.IsNullOrEmpty(shaderFolder)) return false;
+        string directory = Path.GetDirectoryName(shaderPath);
+        if (string.IsNullOrEmpty(directory) ||
+            !string.Equals(directory.Replace('\\', '/'), shaderFolder.Replace('\\', '/'), StringComparison.Ordinal))
+            return false;
+        string name = Path.GetFileNameWithoutExtension(shaderPath);
+        // Explicit alpha.34 variants: protect even if a stale file lost the markers.
+        switch (name)
+        {
+            case "lts": case "lts_o": case "lts_cutout": case "lts_cutout_o":
+            case "lts_trans": case "lts_trans_o": case "ltspass_opaque":
+            case "ltspass_cutout": case "ltspass_transparent":
+            case "lts_array_pilot": case "lts_normal_array_pilot": case "lts_rgba_array_pilot":
+            case "lts_opt_no_rgba_normal": case "lts_opt_packed": case "lts_opt_unused":
+            case "ltspass_opaque_array_pilot": case "ltspass_opaque_normal_array_pilot":
+            case "ltspass_opaque_rgba_array_pilot": case "ltspass_opaque_opt_no_rgba_normal":
+            case "ltspass_opaque_opt_packed": case "ltspass_opaque_opt_unused":
+                return true;
+        }
+        if (!File.Exists(shaderPath)) return false;
+        string source = File.ReadAllText(shaderPath);
+        return source.Contains("_NN") || source.Contains("NN_OPAQUE_VISIBILITY_PILOT");
+    }
+
+    private static bool PreserveNNExtensionBuild(List<Shader> shaders)
+    {
+        var protectedNames = shaders.Where(s => s && IsNNExtensionShaderSource(AssetDatabase.GetAssetPath(s)))
+            .Select(s => s.name).Distinct().ToArray();
+        if (protectedNames.Length == 0) return false;
+        lilEditorParameters.instance.forceOptimize = false;
+        Debug.Log("[NNToon] Build preserve: legacy template regeneration and shared input specialization skipped for this build. Explicit Optimizer profiles remain available. Protected: "
+            + string.Join(", ", protectedNames));
+        return true;
+    }
+
     internal static void ApplyShaderSetting(NNToonSetting shaderSetting, string reportTitle = null)
     {
         SaveShaderSetting(shaderSetting);
@@ -495,6 +538,7 @@ public class NNToonSetting : ScriptableObject
         foreach(var baseShaderPath in lilDirectoryManager.FindAssetsPath("", new[] {baseShaderFolderPath}).Where(p => p.Contains(".lilinternal")))
         {
             string shaderPath = shaderFolderPath + Path.AltDirectorySeparatorChar + Path.GetFileNameWithoutExtension(baseShaderPath) + ".shader";
+            if (IsNNExtensionShaderSource(shaderPath)) continue;
             File.WriteAllText(shaderPath, lilShaderContainer.UnpackContainer(baseShaderPath));
         }
         foreach(var folder in lilDirectoryManager.FindAssetsPath("t:shader").Where(p => p.Contains(".nncontainer")).Select(p => Path.GetDirectoryName(p)).Distinct())
@@ -531,7 +575,7 @@ public class NNToonSetting : ScriptableObject
             if(shaderPath.Contains(".nncontainer")) continue;
 
             string baseShaderPath = baseShaderFolderPath + Path.AltDirectorySeparatorChar + Path.GetFileNameWithoutExtension(shaderPath) + ".lilinternal";
-            if(!File.Exists(baseShaderPath)) continue;
+            if(!File.Exists(baseShaderPath) || IsNNExtensionShaderSource(shaderPath)) continue;
             File.WriteAllText(shaderPath, lilShaderContainer.UnpackContainer(baseShaderPath, null, doOptimize));
         }
         foreach(var shaderPath in shaderPathes)
@@ -920,6 +964,7 @@ public class NNToonSetting : ScriptableObject
             if(!ShouldOptimization()) return;
             var shaders = GetShaderListFromGameObject(materials, clips);
             if(shaders.Count() == 0) return;
+            if (PreserveNNExtensionBuild(shaders)) return;
 
             lilEditorParameters.instance.modifiedShaders = string.Join(",", shaders.Select(s => s.name).Distinct().ToArray());
 
@@ -975,6 +1020,7 @@ public class NNToonSetting : ScriptableObject
             if(!ShouldOptimization()) return;
             logs.Clear();
             var shaders = GetShaderListFromProject();
+            if (PreserveNNExtensionBuild(shaders)) return;
             lilEditorParameters.instance.modifiedShaders = string.Join(",", shaders.Select(s => s.name).Distinct().ToArray());
             ApplyShaderSettingOptimized(loadBuildScene, shaders);
             Debug.Log(string.Join(Environment.NewLine, logs));
