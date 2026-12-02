@@ -529,6 +529,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.29.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "4427c5e0cdf8566de454981363343b53763159cbd56158d5e38ae5ee2875ebc5"
+        },
+        "0.2.0-alpha.30": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.30",
+          "unity": "2022.3",
+          "description": "Unity validation: three-array asset generation, exact encoded normal mip copy for RGBA32 / BC5 / DXT5, 24 imported normal asset and draw tests.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.30.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "53176dab9d395deff7db5cf22537b81548a423c24d4556bf686ae935407a2860"
         }
       }
     }

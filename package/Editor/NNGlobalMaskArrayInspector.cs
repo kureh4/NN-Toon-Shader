@@ -15,10 +15,11 @@ namespace NekoNeko.NNToon
         private string infoError;
         internal static bool HasUsableArray(Material m)
         {
-            return m && m.shader && (m.shader.name==NNGlobalMaskArrayBuilder.ArrayShader || m.shader.name==NNGlobalMaskArrayBuilder.CombinedShader) &&
+            return m && m.shader && NNGlobalMaskArrayBuilder.IsGeneratedShader(m.shader) &&
                 m.HasProperty(NNGlobalMaskArrayBuilder.ArrayProperty) &&
                 m.GetTexture(NNGlobalMaskArrayBuilder.ArrayProperty) is Texture2DArray a && a.depth==4 &&
-                (m.shader.name!=NNGlobalMaskArrayBuilder.CombinedShader || (m.GetTexture(NNGlobalMaskArrayBuilder.AlbedoArrayProperty) is Texture2DArray b && b.depth==4));
+                (m.shader.name==NNGlobalMaskArrayBuilder.ArrayShader || (m.GetTexture(NNGlobalMaskArrayBuilder.AlbedoArrayProperty) is Texture2DArray b && b.depth==4)) &&
+                (m.shader.name!=NNGlobalMaskArrayBuilder.NormalShader || (m.GetTexture(NNGlobalMaskArrayBuilder.NormalArrayProperty) is Texture2DArray n && n.depth==4));
         }
         internal static NNGlobalMaskArrayAsset FindInfo(Material m,out string error)
         {
@@ -60,7 +61,8 @@ namespace NekoNeko.NNToon
             using(new EditorGUI.DisabledScope(true))
             {
                 EditorGUILayout.ObjectField("配列",m.GetTexture(NNGlobalMaskArrayBuilder.ArrayProperty),typeof(Texture2DArray),false);
-                if(m.shader.name==NNGlobalMaskArrayBuilder.CombinedShader)EditorGUILayout.ObjectField("RGBAカラー配列",m.GetTexture(NNGlobalMaskArrayBuilder.AlbedoArrayProperty),typeof(Texture2DArray),false);
+                if(m.shader.name!=NNGlobalMaskArrayBuilder.ArrayShader)EditorGUILayout.ObjectField("RGBAカラー配列",m.GetTexture(NNGlobalMaskArrayBuilder.AlbedoArrayProperty),typeof(Texture2DArray),false);
+                if(m.shader.name==NNGlobalMaskArrayBuilder.NormalShader)EditorGUILayout.ObjectField("RGBAノーマル配列",m.GetTexture(NNGlobalMaskArrayBuilder.NormalArrayProperty),typeof(Texture2DArray),false);
                 EditorGUILayout.ObjectField("元マテリアル",cachedInfo?cachedInfo.source:null,typeof(Material),false);
                 EditorGUILayout.ObjectField("管理情報",cachedInfo,typeof(NNGlobalMaskArrayAsset),false);
             }
@@ -89,6 +91,11 @@ namespace NekoNeko.NNToon
                 DrawProperty(editor,m,"_NNPoiHueSpeed","回転速度（周/秒）");
             }
             NNGlobalMaskGUI.Draw(editor,true);
+            if(m.shader.name==NNGlobalMaskArrayBuilder.NormalShader)
+            {
+                DrawProperty(editor,m,"_NNPoiRGBANormalEnabled","RGBA 法線 有効");
+                foreach(char channel in "RGBA")DrawProperty(editor,m,"_NNPoiRGBA"+channel+"NormalStrength",channel+" 法線強度");
+            }
         }
     }
 }

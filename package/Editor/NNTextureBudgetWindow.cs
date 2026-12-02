@@ -91,6 +91,8 @@ namespace NekoNeko.NNToon
             {
                 var error=NNGlobalMaskArrayBuilder.Validate(mat);
                 b.AppendLine("  Global Mask生成条件: "+(error??"形式適合（保存済みアセット・静的用途の確認は別途必要）"));
+                b.AppendLine("  Global Mask + RGBAカラー: "+(NNGlobalMaskArrayBuilder.Validate(mat,true)??"形式適合"));
+                b.AppendLine("  3配列生成条件: "+(NNGlobalMaskArrayBuilder.Validate(mat,true,true)??"形式適合（現在のインポート形式）"));
             }
             b.AppendLine("  自動最適化: 未実行。マテリアル交換・テクスチャアニメーションの検査が必要。");
             return b.ToString();
@@ -105,6 +107,8 @@ namespace NekoNeko.NNToon
                 report="NN Texture Budget / "+Application.unityVersion+" / "+SystemInfo.graphicsDeviceType+"\n"+
                     "対象マテリアル: "+mats.Length+"\n\n"+string.Join("\n",mats.Select(Analyze));
             }
+            if(Selection.activeObject is Material selected && selected.shader && selected.shader.name==NNGlobalMaskArrayBuilder.OriginalShader)
+                if(GUILayout.Button("選択マテリアルの配列生成へ"))NNGlobalMaskArrayWindow.OpenFor(selected);
             using(new EditorGUI.DisabledScope(string.IsNullOrEmpty(report)))
                 if(GUILayout.Button("結果をコピー")) EditorGUIUtility.systemCopyBuffer=report;
             scroll=EditorGUILayout.BeginScrollView(scroll);
