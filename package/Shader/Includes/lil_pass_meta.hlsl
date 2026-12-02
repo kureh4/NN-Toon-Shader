@@ -98,7 +98,7 @@ float4 frag(v2f input) : SV_Target
             OVERRIDE_EMISSION_2ND
         #endif
     #endif
-    #if !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+    #if !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER) && !defined(NN_OPT_NO_RGBA_EMISSION)
         if (_NNPoiRGBAEnabled > 0.5 && _NNPoiRGBAEmissionEnabled > 0.5)
         {
             #if defined(LIL_LITE)
