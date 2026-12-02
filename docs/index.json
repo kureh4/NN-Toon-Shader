@@ -614,6 +614,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.34.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "a22d8a0c9f02c1809fe2759937cb46f1bc6935897f8fa78371726afabb9a4271"
+        },
+        "0.2.0-alpha.35": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.35",
+          "unity": "2022.3",
+          "description": "Visibility test material generator; camera/mirror visibility pilot, runtime unverified.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.35.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "68ec658546957f6cd7e0b8f6a27946f7abd955bf0691bc1dc6a14313733a4893"
         }
       }
     }
