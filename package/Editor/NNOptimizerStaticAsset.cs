@@ -126,12 +126,16 @@ namespace NekoNeko.NNToon
         }
     }
 
-    // Read-only first stage of automatic optimization; no build hook or material replacement.
+    // Explicit batch workflow. No automatic build hook; source assets are never edited.
     internal sealed class NNOptimizerAuditWindow : EditorWindow
     {
         private GameObject root;
         private string report = "";
         private Vector2 scroll;
+        private bool acknowledged;
+        private GameObject generatedFor;
+        private readonly List<NNOptimizerStaticAsset> batch = new List<NNOptimizerStaticAsset>();
+        private const string BatchRoot = "Assets/NN_OptimizerBatch";
         [MenuItem("ねこねこツール/NN - Toon Shader/アバター最適化候補検査")]
         private static void Open()
         {
@@ -141,10 +145,21 @@ namespace NekoNeko.NNToon
 
         private void OnGUI()
         {
+            EditorGUI.BeginChangeCheck();
             root = (GameObject)EditorGUILayout.ObjectField("アバター", root, typeof(GameObject), true);
+            if (EditorGUI.EndChangeCheck()) { acknowledged = false; generatedFor = null; batch.Clear(); report = ""; }
             EditorGUILayout.HelpBox("未使用機能の候補を自動判定します。元のマテリアル・シェーダー・Rendererを変更しません。ビルド生成アニメーションや実描画は別途検証が必要です。", MessageType.Info);
             using (new EditorGUI.DisabledScope(!root))
                 if (GUILayout.Button("候補を検査")) Scan();
+            EditorGUILayout.Space();
+            acknowledged = EditorGUILayout.ToggleLeft("静的用途を確認（動的・ビルド生成の変更は保証外）", acknowledged);
+            using (new EditorGUI.DisabledScope(!CanEditRoot() || !acknowledged))
+                if (GUILayout.Button("候補の最適化コピーを一括生成")) Generate();
+            using (new EditorGUI.DisabledScope(!CanEditRoot() || !acknowledged || generatedFor != root || batch.Count == 0))
+                if (GUILayout.Button("生成コピーをアバターに適用（Undo対応）")) Apply();
+            using (new EditorGUI.DisabledScope(!CanEditRoot()))
+                if (GUILayout.Button("一括生成コピーから元に戻す")) Restore();
+            EditorGUILayout.LabelField("今回の生成数: " + batch.Count);
             if (string.IsNullOrEmpty(report)) return;
             if (GUILayout.Button("結果をコピー")) EditorGUIUtility.systemCopyBuffer = report;
             scroll = EditorGUILayout.BeginScrollView(scroll);
@@ -184,7 +199,7 @@ namespace NekoNeko.NNToon
                     .Where(a => a.runtimeAnimatorController).SelectMany(a => a.runtimeAnimatorController.animationClips))
                     .Where(c => c).Distinct().ToArray();
                 int unused = 0, normal = 0, blocked = 0, other = 0;
-                log.AppendLine("NN Optimizer audit / alpha.37 / read-only");
+                log.AppendLine("NN Optimizer audit / alpha.38 / read-only");
                 log.AppendLine("Materials: " + mats.Length + " / AnimationClips: " + clips.Length);
                 foreach (var m in mats.OrderBy(m => m.name))
                 {
@@ -203,6 +218,213 @@ namespace NekoNeko.NNToon
             catch (Exception e) { log.AppendLine("検査中断: " + e.Message); }
             report = log.ToString();
             Debug.Log(report);
+        }
+
+        private bool CanEditRoot()
+        {
+            return root && !EditorApplication.isPlayingOrWillChangePlaymode &&
+                !EditorUtility.IsPersistent(root) && root.scene.IsValid() && root.scene.isLoaded &&
+                UnityEditor.SceneManagement.PrefabStageUtility.GetPrefabStage(root) == null;
+        }
+
+        private AnimationClip[] CurrentClips()
+        {
+            return NNOptimizerPlanner.ProjectClips().Concat(root.GetComponentsInChildren<Animator>(true)
+                .Where(a => a.runtimeAnimatorController).SelectMany(a => a.runtimeAnimatorController.animationClips))
+                .Where(c => c).Distinct().ToArray();
+        }
+
+        private Material[] CurrentMaterials()
+        {
+            return root.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials)
+                .Where(m => m).Distinct().ToArray();
+        }
+
+        private static bool PreservesKeyValues(Material source, Material copy)
+        {
+            if (!source || !copy || !source.HasProperty("_Color") || !copy.HasProperty("_Color") ||
+                source.GetColor("_Color") != copy.GetColor("_Color")) return false;
+            string[] props = { "_NNVisibilityEnabled", "_NNVisibilityNormal", "_NNVisibilityMirrorVR",
+                "_NNVisibilityMirrorDesktop", "_NNVisibilityCameraVR", "_NNVisibilityCameraDesktop", "_NNVisibilityScreenshot" };
+            return props.All(p => source.HasProperty(p) && copy.HasProperty(p) && source.GetFloat(p) == copy.GetFloat(p));
+        }
+
+        private void Generate()
+        {
+            if (!CanEditRoot() || !acknowledged) return;
+            batch.Clear();
+            generatedFor = root;
+            var log = new System.Text.StringBuilder("NN Optimizer batch / alpha.38 / generate only\n");
+            try
+            {
+                var clips = CurrentClips();
+                var candidates = new List<KeyValuePair<Material, bool>>();
+                foreach (var m in CurrentMaterials().OrderBy(m => m.name))
+                {
+                    if (!m.shader || m.shader.name != NNGlobalMaskArrayBuilder.OriginalShader) continue;
+                    if (!EditorUtility.IsPersistent(m) || EditorUtility.IsDirty(m))
+                    { log.AppendLine("KEEP (元マテリアル未保存): " + m.name); continue; }
+                    if (Evaluate(m, clips, true) == null) candidates.Add(new KeyValuePair<Material, bool>(m, true));
+                    else if (Evaluate(m, clips, false) == null) candidates.Add(new KeyValuePair<Material, bool>(m, false));
+                    else log.AppendLine("KEEP (検査不合格): " + m.name);
+                }
+                if (candidates.Count > 0)
+                {
+                    if (!AssetDatabase.IsValidFolder(BatchRoot) &&
+                        string.IsNullOrEmpty(AssetDatabase.CreateFolder("Assets", "NN_OptimizerBatch")))
+                        throw new InvalidOperationException("出力フォルダ作成失敗");
+                    string guid = AssetDatabase.CreateFolder(BatchRoot, "Batch_" + Guid.NewGuid().ToString("N"));
+                    if (string.IsNullOrEmpty(guid)) throw new InvalidOperationException("バッチフォルダ作成失敗");
+                    string folder = AssetDatabase.GUIDToAssetPath(guid);
+                    for (int i = 0; i < candidates.Count; i++)
+                    {
+                        var c = candidates[i];
+                        try
+                        {
+                            string safe = string.Concat(c.Key.name.Select(ch => char.IsLetterOrDigit(ch) || ch == '_' || ch == '-' ? ch : '_'));
+                            if (safe.Length > 60) safe = safe.Substring(0, 60);
+                            var info = NNOptimizerPlanner.SaveStaticCopy(c.Key, folder + "/" + i.ToString("D3") + "_" + safe + "_NNOpt.mat", c.Value);
+                            if (!info.IsCurrent() || !PreservesKeyValues(info.source, info.generated))
+                            {
+                                string matPath = AssetDatabase.GetAssetPath(info.generated);
+                                string infoPath = AssetDatabase.GetAssetPath(info);
+                                AssetDatabase.DeleteAsset(infoPath);
+                                AssetDatabase.DeleteAsset(matPath);
+                                throw new InvalidOperationException("生成後の保持検査に失敗");
+                            }
+                            batch.Add(info);
+                            log.AppendLine("GENERATED: " + c.Key.name + " -> " + info.generated.name + " / Color + Visibility PASS");
+                        }
+                        catch (Exception e) { log.AppendLine("KEEP: " + c.Key.name + " / " + e.Message); }
+                    }
+                    log.AppendLine("Folder: " + folder);
+                }
+                log.AppendLine("Generated: " + batch.Count + " / Candidates: " + candidates.Count);
+                log.AppendLine("Renderer未変更。元マテリアル未変更。");
+            }
+            catch (Exception e) { log.AppendLine("検査中断: " + e.Message); }
+            report = log.ToString(); Debug.Log(report);
+        }
+
+        private void Apply()
+        {
+            if (!CanEditRoot() || !acknowledged || generatedFor != root || batch.Count == 0) return;
+            var log = new System.Text.StringBuilder("NN Optimizer batch / alpha.38 / apply\n");
+            try
+            {
+                var clips = CurrentClips();
+                var map = new Dictionary<Material, Material>();
+                foreach (var info in batch)
+                {
+                    if (!info || !info.IsCurrent() || EditorUtility.IsDirty(info.generated) ||
+                        !PreservesKeyValues(info.source, info.generated) || Evaluate(info.source, clips, info.unusedProfile) != null)
+                    { log.AppendLine("KEEP: 生成後に状態変化・検査不合格"); continue; }
+                    // Detect manual changes in the generated copy, not just color/visibility.
+                    Material expected = null;
+                    try
+                    {
+                        expected = NNGlobalMaskArrayBuilder.CopyTyped(info.source, info.generated.shader);
+                        if (!SameMaterialValues(expected, info.generated))
+                        { log.AppendLine("KEEP (生成コピー変更): " + info.source.name); continue; }
+                        map[info.source] = info.generated;
+                    }
+                    finally { if (expected) Object.DestroyImmediate(expected); }
+                }
+                int slots = Replace(map, true);
+                log.AppendLine("Applied slots: " + slots + " / validated materials: " + map.Count);
+                log.AppendLine("元マテリアル未変更。Undoまたは復元ボタンで戻せます。");
+            }
+            catch (Exception e) { log.AppendLine("適用中断: " + e.Message); }
+            report = log.ToString(); Debug.Log(report);
+        }
+
+        private static bool SameMaterialValues(Material a, Material b)
+        {
+            if (!a || !b || a.shader != b.shader || a.renderQueue != b.renderQueue ||
+                a.enableInstancing != b.enableInstancing || a.doubleSidedGI != b.doubleSidedGI ||
+                a.globalIlluminationFlags != b.globalIlluminationFlags ||
+                !new HashSet<string>(a.shaderKeywords).SetEquals(b.shaderKeywords)) return false;
+            var shader = a.shader;
+            for (int i = 0; i < shader.GetPropertyCount(); i++)
+            {
+                string p = shader.GetPropertyName(i);
+                switch (shader.GetPropertyType(i))
+                {
+                    case ShaderPropertyType.Color: if (a.GetColor(p) != b.GetColor(p)) return false; break;
+                    case ShaderPropertyType.Vector: if (a.GetVector(p) != b.GetVector(p)) return false; break;
+                    case ShaderPropertyType.Texture:
+                        if (a.GetTexture(p) != b.GetTexture(p) || a.GetTextureScale(p) != b.GetTextureScale(p) ||
+                            a.GetTextureOffset(p) != b.GetTextureOffset(p)) return false;
+                        break;
+                    case ShaderPropertyType.Int: if (a.GetInteger(p) != b.GetInteger(p)) return false; break;
+                    case ShaderPropertyType.Float:
+                    case ShaderPropertyType.Range: if (a.GetFloat(p) != b.GetFloat(p)) return false; break;
+                    default: return false;
+                }
+            }
+            return true;
+        }
+
+        private void Restore()
+        {
+            if (!CanEditRoot()) return;
+            var log = new System.Text.StringBuilder("NN Optimizer batch / alpha.38 / restore\n");
+            try
+            {
+                var map = new Dictionary<Material, Material>();
+                if (AssetDatabase.IsValidFolder(BatchRoot))
+                {
+                    var infos = AssetDatabase.FindAssets("t:NNOptimizerStaticAsset", new[] { BatchRoot })
+                        .Select(g => AssetDatabase.LoadAssetAtPath<NNOptimizerStaticAsset>(AssetDatabase.GUIDToAssetPath(g)))
+                        .Where(a => a && a.source && a.generated).GroupBy(a => a.generated);
+                    foreach (var group in infos)
+                    {
+                        var sources = group.Select(a => a.source).Distinct().ToArray();
+                        if (sources.Length == 1) map[group.Key] = sources[0];
+                        else log.AppendLine("KEEP (復元先が重複): " + group.Key.name);
+                    }
+                }
+                log.AppendLine("Restored slots: " + Replace(map, false));
+                log.AppendLine("生成アセットは削除していません。");
+            }
+            catch (Exception e) { log.AppendLine("復元中断: " + e.Message); }
+            report = log.ToString(); Debug.Log(report);
+        }
+
+        private int Replace(Dictionary<Material, Material> map, bool apply)
+        {
+            if (!CanEditRoot()) return 0;
+            var changes = new List<KeyValuePair<Renderer, Material[]>>();
+            int slots = 0;
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (apply && renderer.HasPropertyBlock()) continue;
+                var materials = renderer.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < materials.Length; i++)
+                    if (materials[i] && map.TryGetValue(materials[i], out var next) && next && next != materials[i])
+                    { materials[i] = next; changed = true; slots++; }
+                if (changed) changes.Add(new KeyValuePair<Renderer, Material[]>(renderer, materials));
+            }
+            if (changes.Count == 0) return 0;
+            Undo.IncrementCurrentGroup();
+            int group = Undo.GetCurrentGroup();
+            string title = apply ? "NN Optimizer Apply" : "NN Optimizer Restore";
+            Undo.SetCurrentGroupName(title);
+            try
+            {
+                foreach (var change in changes)
+                {
+                    Undo.RecordObject(change.Key, title);
+                    change.Key.sharedMaterials = change.Value;
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(change.Key);
+                    EditorUtility.SetDirty(change.Key);
+                }
+                UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(root.scene);
+                Undo.CollapseUndoOperations(group);
+                return slots;
+            }
+            catch { Undo.RevertAllDownToGroup(group); throw; }
         }
     }
 
