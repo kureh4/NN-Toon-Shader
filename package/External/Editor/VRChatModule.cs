@@ -110,7 +110,7 @@ namespace NNToon.External
             return materials.Where(m => m != null).ToArray();
         }
 
-        private static AnimationClip[] GetAnimationClipsFromGameObject(GameObject gameObject)
+        internal static AnimationClip[] GetAnimationClipsFromGameObject(GameObject gameObject)
         {
             var clips = new List<AnimationClip>();
 
@@ -212,6 +212,45 @@ namespace NNToon.External
                 #endif
             }
         #endif
+    }
+
+    // Late, read-only pilot. Do not assume a callback GameObject is an isolated clone.
+    public sealed class NNBuildOptimizerAudit : IVRCSDKPreprocessAvatarCallback
+    {
+        public int callbackOrder { get { return int.MaxValue - 100; } }
+        public bool OnPreprocessAvatar(GameObject avatarGameObject)
+        {
+            try
+            {
+                if (!avatarGameObject) return true;
+                var renderers = avatarGameObject.GetComponentsInChildren<Renderer>(true);
+                var mats = renderers.SelectMany(r => r.sharedMaterials).Where(m => m).Distinct().ToArray();
+                var nn = mats.Where(m => m.shader && m.shader.name == "NN/NNToon Shader").ToArray();
+                if (nn.Length == 0) return true;
+                var clips = NekoNeko.NNToon.NNOptimizerPlanner.ProjectClips().Concat(VRChatModule.GetAnimationClipsFromGameObject(avatarGameObject))
+                    .Where(c => c).Distinct().ToArray();
+                var log = new System.Text.StringBuilder("[NNToon] Build optimizer audit / alpha.39 / read-only");
+                int eligible = 0, held = 0;
+                foreach (var m in nn)
+                {
+                    bool blocked = renderers.Any(r => r.HasPropertyBlock() && r.sharedMaterials.Contains(m));
+                    if (blocked) { held++; log.AppendLine("\nKEEP: " + m.name + " / MaterialPropertyBlock"); continue; }
+                    bool five = NekoNeko.NNToon.NNOptimizerPlanner.CanStrip(m, clips, true);
+                    bool normal = five || NekoNeko.NNToon.NNOptimizerPlanner.CanStrip(m, clips, false);
+                    if (normal)
+                    {
+                        eligible++;
+                        log.AppendLine("\nCANDIDATE: " + m.name + (five ? " / 5 features" : " / RGBA normal"));
+                    }
+                    else { held++; log.AppendLine("\nKEEP: " + m.name + " / state or animation risk"); }
+                }
+                log.AppendLine("\nCandidates: " + eligible + " / Held: " + held + " / Clips: " + clips.Length);
+                log.AppendLine("No shader, material or renderer writes. Automatic replacement disabled pending build isolation validation.");
+                Debug.Log(log.ToString());
+            }
+            catch (Exception e) { Debug.LogWarning("[NNToon] Build optimizer audit skipped: " + e.Message); }
+            return true;
+        }
     }
 }
 #endif
