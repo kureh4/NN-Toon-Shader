@@ -1,0 +1,17 @@
+{
+  "version": "0.2.0-alpha.34",
+  "status": "development only",
+  "standardVariants": 6,
+  "generatedVariants": 6,
+  "forwardPassDefinitions": 37,
+  "newTextureBindings": 0,
+  "newSamplerBindings": 0,
+  "propertyCopyUnityChecks": 25,
+  "unityExecuted": false,
+  "vrchatExecuted": false,
+  "shadowMetaPolicy": "unchanged; visibility is camera-dependent forward fragment clipping only",
+  "unsupported": "Lite, Multi, Fur, Gem, Refraction, FakeShadow and other special variants not audited; ordinary conversion not verified",
+  "officialGlobals": "https://creators.vrchat.com/worlds/udon/vrc-graphics/vrchat-shader-globals/",
+  "faceMirrorSeparateControl": false,
+  "vcc": "alpha.33 unchanged"
+}

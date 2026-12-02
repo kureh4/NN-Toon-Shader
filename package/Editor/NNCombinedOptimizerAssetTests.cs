@@ -9,6 +9,65 @@ namespace NekoNeko.NNToon
 {
     internal static class NNCombinedOptimizerAssetTests
     {
+        [MenuItem("ねこねこツール/NN - Toon Shader/表示制御・Optimizer設定保持検証")]
+        private static void RunVisibility()
+        {
+            string[] props={"_NNVisibilityEnabled","_NNVisibilityNormal","_NNVisibilityMirrorVR",
+                "_NNVisibilityMirrorDesktop","_NNVisibilityCameraVR","_NNVisibilityCameraDesktop","_NNVisibilityScreenshot"};
+            string[] standard={NNGlobalMaskArrayBuilder.OriginalShader,"Hidden/NNToonOutline","Hidden/NNToonCutout",
+                "Hidden/NNToonCutoutOutline","Hidden/NNToonTransparent","Hidden/NNToonTransparentOutline"};
+            string[] generated={NNGlobalMaskArrayBuilder.ArrayShader,NNGlobalMaskArrayBuilder.CombinedShader,
+                NNGlobalMaskArrayBuilder.NormalShader,NNOptimizerPlanner.StaticShader,NNGlobalMaskArrayBuilder.PackedStripShader,NNOptimizerPlanner.UnusedShader};
+            const int expected=25;
+            int passed=0,total=0;
+            Material source=null;
+            void Check(string label,bool ok)
+            {
+                total++;
+                if(ok){passed++;Debug.Log("NN Visibility PASS: "+label);}
+                else Debug.LogError("NN Visibility FAIL: "+label);
+            }
+            bool Matches(Material m,float[] values)=>m && props.Select((p,i)=>m.HasProperty(p)&&m.GetFloat(p)==values[i]).All(x=>x);
+            try
+            {
+                foreach(string name in standard.Concat(generated))
+                {
+                    var sh=Shader.Find(name);Material m=null;
+                    try
+                    {
+                        if(sh)m=new Material(sh);
+                        Check(name+" / defaults",sh && sh.isSupported && Matches(m,new float[]{0,1,1,1,1,1,1}));
+                    }
+                    finally{if(m)Object.DestroyImmediate(m);}
+                }
+                var original=Shader.Find(standard[0]);
+                if(!original)throw new InvalidOperationException("通常NNシェーダーなし");
+                source=new Material(original);
+                foreach(var values in new[]{new float[]{1,0,1,0,1,0,1},new float[]{0,1,0,1,0,1,0}})
+                {
+                    for(int i=0;i<props.Length;i++)source.SetFloat(props[i],values[i]);
+                    foreach(string name in generated)
+                    {
+                        Material copy=null;
+                        try
+                        {
+                            copy=NNGlobalMaskArrayBuilder.CopyTyped(source,Shader.Find(name));
+                            Check(name+" / typed copy, enabled="+values[0],Matches(copy,values));
+                        }
+                        catch(Exception e){Check(name+" / "+e.Message,false);}
+                        finally{if(copy)Object.DestroyImmediate(copy);}
+                    }
+                }
+                Check("source settings unchanged by copy",source.shader==original && Matches(source,new float[]{0,1,0,1,0,1,0}));
+            }
+            catch(Exception e){Debug.LogException(e);}
+            finally
+            {
+                if(source)Object.DestroyImmediate(source);
+                Debug.Log("NN Visibility self-test: "+passed+" / "+expected+" PASS (executed "+total+"). Property-copy test only; no rendered pixels or VRChat runtime tested.");
+            }
+        }
+
         [MenuItem("ねこねこツール/NN - Toon Shader/Optimizer 保存・復元参照検証")]
         private static void Run()
         {
