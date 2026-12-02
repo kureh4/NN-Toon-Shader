@@ -794,6 +794,6 @@ Shader "Hidden/NNToonGlobalMaskArrayPilot"
     }
     Fallback "Unlit/Texture"
 
-    // Deliberately not using the production inspector: experimental material must not be switched to a normal shader.
+    CustomEditor "NekoNeko.NNToon.NNGlobalMaskArrayInspector"
 }
 
