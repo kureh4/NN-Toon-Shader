@@ -209,7 +209,7 @@ namespace NekoNeko.NNToon
             avatar = (GameObject)EditorGUILayout.ObjectField("アバター", avatar, typeof(GameObject), true);
             material = (Material)EditorGUILayout.ObjectField("個別マテリアル", material, typeof(Material), false);
             if (EditorGUI.EndChangeCheck()) confirmed = false;
-            EditorGUILayout.HelpBox("lilToon通常Opaque/Cutoutの別コピーを生成する試験版です。描画一致は未認証。Poiyomi・特殊形式・未登録プロパティは保留します。元データとRendererは変更しません。", MessageType.Warning);
+            EditorGUILayout.HelpBox("lilToonのOpaque/Cutout/Outline/Transparent/TwoPassTransparentOutline/FakeShadowの別コピーを生成する試験版です。描画一致は未認証。Poiyomi・その他形式・未登録プロパティは保留します。元データとRendererは変更しません。", MessageType.Warning);
             confirmed = EditorGUILayout.ToggleLeft("試験コピーであり、描画比較が必要なことを確認", confirmed);
             using (new EditorGUI.DisabledScope((!avatar && !material) || !confirmed))
                 if (GUILayout.Button("変換コピーを一括生成")) Generate();
@@ -219,6 +219,19 @@ namespace NekoNeko.NNToon
             EditorGUILayout.TextArea(report, GUILayout.ExpandHeight(true));
             EditorGUILayout.EndScrollView();
         }
+
+        private sealed class MaterialProbe : IDisposable
+        {
+            internal readonly Material Value;
+            internal MaterialProbe(Shader shader) { Value = new Material(shader); }
+            public void Dispose() { if (Value) UnityEngine.Object.DestroyImmediate(Value); }
+        }
+
+        private static readonly HashSet<string> SupportedLil = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "lilToon", "Hidden/lilToonCutout", "Hidden/lilToonOutline", "Hidden/lilToonTransparent",
+            "Hidden/lilToonTwoPassTransparentOutline", "_lil/[Optional] lilToonFakeShadow"
+        };
 
         private static string Check(Material m, Shader dst, string[] matching)
         {
@@ -244,8 +257,13 @@ namespace NekoNeko.NNToon
             }
             foreach (var k in m.shaderKeywords)
                 if (!dst.keywordSpace.FindKeyword(k).isValid) return "未対応キーワード: " + k;
-            if (m.GetTag("RenderType", false) != (src.name == "lilToon" ? "Opaque" : "TransparentCutout"))
-                return "RenderType不一致";
+            using (var targetProbe = new MaterialProbe(dst))
+            {
+                if (m.GetTag("RenderType", false) != targetProbe.Value.GetTag("RenderType", false)) return "RenderType不一致";
+                if (m.passCount != targetProbe.Value.passCount) return "パス数不一致";
+                for (int i = 0; i < m.passCount; i++)
+                    if (m.GetPassName(i) != targetProbe.Value.GetPassName(i)) return "パス名・順序不一致: " + i;
+            }
             return null;
         }
 
@@ -256,8 +274,17 @@ namespace NekoNeko.NNToon
                 source.doubleSidedGI != copy.doubleSidedGI || source.globalIlluminationFlags != copy.globalIlluminationFlags ||
                 source.GetTag("RenderType", false) != copy.GetTag("RenderType", false) ||
                 !new HashSet<string>(source.shaderKeywords).SetEquals(copy.shaderKeywords)) return false;
-            foreach (string pass in new[] { "FORWARD", "FORWARD_ADD", "SHADOW_CASTER", "META" })
-                if (source.GetShaderPassEnabled(pass) != copy.GetShaderPassEnabled(pass)) return false;
+            if (source.passCount != copy.passCount) return false;
+            for (int i = 0; i < source.passCount; i++)
+            {
+                string pass = source.GetPassName(i);
+                if (pass != copy.GetPassName(i)) return false;
+                if (!string.IsNullOrEmpty(pass))
+                {
+                    copy.SetShaderPassEnabled(pass, source.GetShaderPassEnabled(pass));
+                    if (source.GetShaderPassEnabled(pass) != copy.GetShaderPassEnabled(pass)) return false;
+                }
+            }
             for (int i = 0; i < src.GetPropertyCount(); i++)
             {
                 string p = src.GetPropertyName(i);
@@ -280,8 +307,8 @@ namespace NekoNeko.NNToon
 
         private void Generate()
         {
-            var log = new StringBuilder("NN Material Converter / alpha.39 / preview only\n");
-            int generated = 0, held = 0;
+            var log = new StringBuilder("NN Material Converter / alpha.40 / preview only\n");
+            int generated = 0, held = 0, already = 0;
             try
             {
                 var schema = NNMaterialPreflight.Load();
@@ -297,8 +324,10 @@ namespace NekoNeko.NNToon
                     try
                     {
                         if (!m.shader) throw new InvalidOperationException("シェーダーなし");
-                        if (m.shader.name != "lilToon" && m.shader.name != "Hidden/lilToonCutout")
-                            throw new InvalidOperationException("対象外: " + m.shader.name);
+                        string sourceName = m.shader.name;
+                        if (sourceName.StartsWith("NN/", StringComparison.Ordinal) || sourceName.StartsWith("Hidden/NNToon", StringComparison.Ordinal))
+                        { already++; log.AppendLine("ALREADY NN: " + m.name + " / " + sourceName); continue; }
+                        if (!SupportedLil.Contains(sourceName)) throw new InvalidOperationException("対象外: " + sourceName);
                         var variant = schema.lilVariants.FirstOrDefault(v => v.sourceShader == m.shader.name);
                         if (variant == null) throw new InvalidOperationException("対応表なし");
                         var target = Shader.Find(variant.targetShader);
@@ -327,7 +356,7 @@ namespace NekoNeko.NNToon
                 }
             }
             catch (Exception e) { log.AppendLine("中断: " + e.Message); }
-            log.AppendLine("Generated: " + generated + " / Held: " + held);
+            log.AppendLine("Generated: " + generated + " / Held: " + held + " / Already NN: " + already);
             log.AppendLine("元マテリアル・Renderer・AnimationClip未変更。描画比較が必要。");
             report = log.ToString(); Debug.Log(report);
         }
