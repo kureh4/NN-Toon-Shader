@@ -1044,7 +1044,9 @@ uint _UdonForceSceneLighting;
 #if !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
     TEXTURE2D(_NNPoiRGBAMask);
     #if !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
-        #if defined(NN_RGBA_ALBEDO_ARRAY_PILOT)
+        #if defined(NN_OPT_NO_RGBA_ALBEDO)
+            // No RGBA albedo texture binding in the static profile.
+        #elif defined(NN_RGBA_ALBEDO_ARRAY_PILOT)
             TEXTURE2D_ARRAY(_NNPoiRGBAAlbedoArray);
         #else
             TEXTURE2D(_NNPoiRGBARAlbedoTex);
