@@ -1,0 +1,33 @@
+{
+  "base": "0.2.0-alpha.25",
+  "userUnityArrayDrawTest": {
+    "unity": "2022.3.22f1",
+    "passed": 44,
+    "total": 44,
+    "source": "User Console screenshot 2026-12-02"
+  },
+  "staticChecks": {
+    "shaderSourcesUnchanged": true,
+    "fourSlices": true,
+    "exactMipCopy": true,
+    "strictFormat": true,
+    "typedCopy": true,
+    "noSourceShaderAssignment": true,
+    "uniquePaths": true,
+    "onlyGeneratedSave": true,
+    "rollback": true,
+    "staleDetection": true,
+    "fourthSlotUI": true,
+    "selfTestCount": true,
+    "uniqueGuid": true
+  },
+  "expectedAssetSelfTest": 14,
+  "unityAssetTestExecuted": false,
+  "packagePublished": false,
+  "limitations": [
+    "Readable uncompressed RGBA32 only, matching sizes/mips/color space; missing layers white; original import settings unchanged",
+    "Original Opaque shader only; hidden pilot copy; no automatic renderer replacement",
+    "Source texture animations, custom tags, property blocks, runtime changes and VRChat build not verified",
+    "Dependency hash detects saved source changes, not arbitrary output modifications; unsaved source changes block save"
+  ]
+}
