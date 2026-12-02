@@ -21,7 +21,7 @@ for rel in git('ls-tree','-r','--name-only',base,'package').decode().splitlines(
         assert p.read_bytes()==before,rel
         old=before.decode('utf-8-sig');now=read(p)
         assert name(old)==name(now) and props(old)<=props(now),rel
-assert len(list((pkg/'Shader').rglob('*.shader')))==68
+assert len(list(pkg.rglob('*.shader')))==68
 for p in [* (pkg/'Editor').glob('NN*.meta'),pkg/'Shader/lts_array_pilot.shader.meta',pkg/'Shader/ltspass_opaque_array_pilot.shader.meta']:
     assert re.search(r'(?m)^guid: [a-f0-9]{32}$',read(p)),p
 m=json.loads(read(pkg/'package.json'))
