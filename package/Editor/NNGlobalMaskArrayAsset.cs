@@ -1,0 +1,251 @@
+#if UNITY_EDITOR
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Experimental.Rendering;
+using Object = UnityEngine.Object;
+
+namespace NekoNeko.NNToon
+{
+    // Editor-only provenance asset. The runtime material references the array directly.
+    public sealed class NNGlobalMaskArrayAsset : ScriptableObject
+    {
+        public Material source;
+        public Material generatedMaterial;
+        public Texture2DArray generatedArray;
+        public string sourceDependencyHash;
+        public string formatVersion = "1";
+        public bool IsCurrent()
+        {
+            string p=source ? AssetDatabase.GetAssetPath(source) : "";
+            return !string.IsNullOrEmpty(p) && generatedMaterial && generatedArray &&
+                generatedMaterial.HasProperty("_NNGlobalMaskArray") &&
+                generatedMaterial.GetTexture("_NNGlobalMaskArray")==generatedArray &&
+                sourceDependencyHash==AssetDatabase.GetAssetDependencyHash(p).ToString();
+        }
+    }
+
+    internal static class NNGlobalMaskArrayBuilder
+    {
+        internal const string OriginalShader="NN/NNToon Shader";
+        internal const string ArrayShader="Hidden/NNToonGlobalMaskArrayPilot";
+        internal const string ArrayProperty="_NNGlobalMaskArray";
+
+        internal static string Validate(Material source)
+        {
+            if(!source || !source.shader || source.shader.name!=OriginalShader)
+                return "通常OpaqueのNNマテリアルのみ対応します。";
+            if(!SystemInfo.supports2DArrayTextures || !SystemInfo.SupportsTextureFormat(TextureFormat.RGBA32))
+                return "Texture2DArray / RGBA32非対応です。";
+            var dst=Shader.Find(ArrayShader);
+            if(!dst || !dst.isSupported) return "配列試験用シェーダーが使用できません。";
+            if(source.GetTag("RenderType",false)!="Opaque")
+                return "RenderTypeがOpaque以外のマテリアルは対象外です。";
+            // Do not carry keywords from one shader's local keyword space into another.
+            foreach(string k in source.shaderKeywords)
+                if(!dst.keywordSpace.FindKeyword(k).isValid)
+                    return "未対応キーワード: "+k;
+            Texture2D first=null;
+            for(int i=0;i<4;i++)
+            {
+                string p="_NNGlobalMask"+i;
+                int id=source.shader.FindPropertyIndex(p);
+                if(id<0 || source.shader.GetPropertyType(id)!=ShaderPropertyType.Texture ||
+                   source.shader.GetPropertyTextureDimension(id)!=TextureDimension.Tex2D)
+                    return "マスクプロパティがありません: "+p;
+                var raw=source.GetTexture(p);
+                if(!raw) continue; // ShaderLab default is white in all four slots.
+                if(!(raw is Texture2D t)) return p+": Texture2D以外です。";
+                if(!t.isReadable || t.format!=TextureFormat.RGBA32 ||
+                   (t.graphicsFormat!=GraphicsFormat.R8G8B8A8_UNorm && t.graphicsFormat!=GraphicsFormat.R8G8B8A8_SRGB))
+                    return p+": 読み取り可能・非圧縮RGBA32のみ対応します。元のインポート設定は自動変更しません。";
+                if(t.width>SystemInfo.maxTextureSize || t.height>SystemInfo.maxTextureSize)
+                    return p+": 解像度が環境の上限を超えています。";
+                if(first && (t.width!=first.width || t.height!=first.height ||
+                    t.graphicsFormat!=first.graphicsFormat || t.mipmapCount!=first.mipmapCount))
+                    return p+": 解像度・色空間・MipMap数が一致しません。";
+                if(!first) first=t;
+            }
+            return null;
+        }
+
+        internal static Texture2DArray BuildArray(Material source)
+        {
+            string error=Validate(source);
+            if(error!=null) throw new InvalidOperationException(error);
+            var layers=Enumerable.Range(0,4).Select(i=>source.GetTexture("_NNGlobalMask"+i) as Texture2D).ToArray();
+            var first=layers.FirstOrDefault(t=>t);
+            int width=first?first.width:1, height=first?first.height:1, mipCount=first?first.mipmapCount:1;
+            bool linear=!first || !GraphicsFormatUtility.IsSRGBFormat(first.graphicsFormat);
+            var array=new Texture2DArray(width,height,4,TextureFormat.RGBA32,mipCount>1,linear);
+            try
+            {
+                if(array.mipmapCount!=mipCount || (first && array.graphicsFormat!=first.graphicsFormat))
+                    throw new InvalidOperationException("配列の色空間・MipMap構造を保持できません。");
+                // Both shaders sample Global Mask through sampler_MainTex.
+                // Preserve the raw channel bytes, including alpha and authored mip levels.
+                if(first)
+                {
+                    array.filterMode=first.filterMode;array.wrapModeU=first.wrapModeU;
+                    array.wrapModeV=first.wrapModeV;array.anisoLevel=first.anisoLevel;array.mipMapBias=first.mipMapBias;
+                }
+                for(int mip=0;mip<mipCount;mip++)
+                {
+                    Color32[] white=null;
+                    int length=Mathf.Max(1,width>>mip)*Mathf.Max(1,height>>mip);
+                    for(int i=0;i<4;i++)
+                    {
+                        if(layers[i])
+                        {
+                            var data=layers[i].GetPixelData<Color32>(mip);
+                            if(data.Length!=length) throw new InvalidOperationException("RGBA32データ長が一致しません。");
+                            array.SetPixelData(data,mip,i);
+                        }
+                        else
+                        {
+                            if(white==null){white=new Color32[length];for(int j=0;j<length;j++)white[j]=new Color32(255,255,255,255);}
+                            array.SetPixelData(white,mip,i);
+                        }
+                    }
+                }
+                array.Apply(false,false);
+                return array;
+            }
+            catch{Object.DestroyImmediate(array);throw;}
+        }
+
+        internal static Material BuildMaterial(Material source,Texture2DArray array)
+        {
+            string error=Validate(source);
+            if(error!=null) throw new InvalidOperationException(error);
+            if(!array || array.depth!=4) throw new InvalidOperationException("4レイヤーの配列が必要です。");
+            var m=new Material(Shader.Find(ArrayShader));
+            try
+            {
+                // Copy by typed property, never change the source shader or import settings.
+                for(int i=0;i<source.shader.GetPropertyCount();i++)
+                {
+                    string p=source.shader.GetPropertyName(i);
+                    int j=m.shader.FindPropertyIndex(p);
+                    var kind=source.shader.GetPropertyType(i);
+                    if(j<0 || m.shader.GetPropertyType(j)!=kind)
+                        throw new InvalidOperationException("プロパティ互換性なし: "+p);
+                    switch(kind)
+                    {
+                        case ShaderPropertyType.Color: m.SetColor(p,source.GetColor(p));break;
+                        case ShaderPropertyType.Vector: m.SetVector(p,source.GetVector(p));break;
+                        case ShaderPropertyType.Int: m.SetInt(p,source.GetInt(p));break;
+                        case ShaderPropertyType.Range:
+                        case ShaderPropertyType.Float: m.SetFloat(p,source.GetFloat(p));break;
+                        case ShaderPropertyType.Texture:
+                            if(m.shader.GetPropertyTextureDimension(j)!=source.shader.GetPropertyTextureDimension(i))
+                                throw new InvalidOperationException("テクスチャ型が一致しません: "+p);
+                            m.SetTexture(p,source.GetTexture(p));
+                            m.SetTextureScale(p,source.GetTextureScale(p));
+                            m.SetTextureOffset(p,source.GetTextureOffset(p));break;
+                        default:throw new InvalidOperationException("未知のプロパティ型: "+p);
+                    }
+                }
+                foreach(string k in source.shaderKeywords)
+                    m.EnableKeyword(m.shader.keywordSpace.FindKeyword(k));
+                m.renderQueue=source.renderQueue;m.enableInstancing=source.enableInstancing;
+                m.doubleSidedGI=source.doubleSidedGI;m.globalIlluminationFlags=source.globalIlluminationFlags;
+                foreach(string pass in new[]{"FORWARD","FORWARD_ADD","SHADOW_CASTER","META"})
+                    m.SetShaderPassEnabled(pass,source.GetShaderPassEnabled(pass));
+                m.SetTexture(ArrayProperty,array);
+                return m;
+            }
+            catch{Object.DestroyImmediate(m);throw;}
+        }
+
+        internal static NNGlobalMaskArrayAsset SaveCopy(Material source,string path)
+        {
+            string sourcePath=source ? AssetDatabase.GetAssetPath(source) : "";
+            if(string.IsNullOrEmpty(sourcePath) || !EditorUtility.IsPersistent(source))
+                throw new InvalidOperationException("保存済みの元マテリアルを選択してください。");
+            if(string.IsNullOrEmpty(path) || !path.StartsWith("Assets/",StringComparison.Ordinal) || !path.EndsWith(".mat",StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Assets内の.matを指定してください。");
+            path=AssetDatabase.GenerateUniqueAssetPath(path);
+            string stem=path.Substring(0,path.Length-4);
+            string arrayPath=AssetDatabase.GenerateUniqueAssetPath(stem+"_Array.asset");
+            string infoPath=AssetDatabase.GenerateUniqueAssetPath(stem+"_Source.asset");
+            var hash=AssetDatabase.GetAssetDependencyHash(sourcePath).ToString();
+            Texture2DArray array=null;Material mat=null;NNGlobalMaskArrayAsset info=null;
+            bool arraySaved=false,matSaved=false,infoSaved=false;
+            try
+            {
+                array=BuildArray(source);
+                mat=BuildMaterial(source,array);
+                info=ScriptableObject.CreateInstance<NNGlobalMaskArrayAsset>();
+                array.name=source.name+"_GlobalMaskArray";mat.name=Path.GetFileNameWithoutExtension(path);
+                info.source=source;info.generatedMaterial=mat;info.generatedArray=array;info.sourceDependencyHash=hash;
+                AssetDatabase.CreateAsset(array,arrayPath);arraySaved=true;
+                AssetDatabase.CreateAsset(mat,path);matSaved=true;
+                AssetDatabase.CreateAsset(info,infoPath);infoSaved=true;
+                AssetDatabase.SaveAssets();
+                return info;
+            }
+            catch
+            {
+                if(infoSaved)AssetDatabase.DeleteAsset(infoPath);
+                if(matSaved)AssetDatabase.DeleteAsset(path);
+                if(arraySaved)AssetDatabase.DeleteAsset(arrayPath);
+                throw;
+            }
+            finally
+            {
+                if(info && !EditorUtility.IsPersistent(info))Object.DestroyImmediate(info);
+                if(mat && !EditorUtility.IsPersistent(mat))Object.DestroyImmediate(mat);
+                if(array && !EditorUtility.IsPersistent(array))Object.DestroyImmediate(array);
+            }
+        }
+    }
+
+    internal sealed class NNGlobalMaskArrayWindow : EditorWindow
+    {
+        private Material source;
+        private NNGlobalMaskArrayAsset info;
+        private bool acknowledged;
+        [MenuItem("ねこねこツール/NN - Toon Shader/Global Mask 配列マテリアル生成")]
+        private static void Open()
+        {
+            var w=GetWindow<NNGlobalMaskArrayWindow>("NN Global Mask Array");
+            w.source=Selection.activeObject as Material;
+            w.info=Selection.activeObject as NNGlobalMaskArrayAsset;
+            w.acknowledged=false;
+        }
+        private void OnGUI()
+        {
+            EditorGUILayout.HelpBox("試験版：通常Opaqueから別マテリアル・配列・管理データを生成。元マテリアル・画像・アバターは変更しません。未設定マスクは白。元画像の差し替え後は再生成してください。",MessageType.Info);
+            EditorGUI.BeginChangeCheck();
+            source=(Material)EditorGUILayout.ObjectField("元マテリアル",source,typeof(Material),false);
+            if(EditorGUI.EndChangeCheck())acknowledged=false;
+            string error=NNGlobalMaskArrayBuilder.Validate(source);
+            if(error!=null)EditorGUILayout.HelpBox(error,MessageType.Warning);
+            EditorGUILayout.HelpBox("アニメーション、MaterialPropertyBlock、外部スクリプト、独自タグの完全互換とVRChatビルドは未検証。自動差し替えはしません。",MessageType.Warning);
+            acknowledged=EditorGUILayout.ToggleLeft("静的マテリアルの試験用コピーを生成する",acknowledged);
+            using(new EditorGUI.DisabledScope(error!=null || !acknowledged))
+            if(GUILayout.Button("別マテリアル・配列を生成"))
+            {
+                string p=EditorUtility.SaveFilePanelInProject("保存先",source.name+"_NNArray","mat","別のマテリアルを保存します。");
+                if(!string.IsNullOrEmpty(p))
+                {
+                    try{info=NNGlobalMaskArrayBuilder.SaveCopy(source,p);Selection.activeObject=info.generatedMaterial;EditorGUIUtility.PingObject(info.generatedMaterial);}
+                    catch(Exception e){Debug.LogException(e);EditorUtility.DisplayDialog("生成失敗",e.Message,"OK");}
+                }
+            }
+            info=(NNGlobalMaskArrayAsset)EditorGUILayout.ObjectField("生成管理データ",info,typeof(NNGlobalMaskArrayAsset),false);
+            if(info)
+            {
+                EditorGUILayout.ObjectField("生成マテリアル",info.generatedMaterial,typeof(Material),false);
+                EditorGUILayout.ObjectField("生成配列",info.generatedArray,typeof(Texture2DArray),false);
+                EditorGUILayout.HelpBox(info.IsCurrent()?"元アセットの依存ハッシュは一致。生成物の直接編集や実行時変更は別途確認してください。":"元アセット変更または生成物の参照不一致。新しいコピーを生成してください。",info.IsCurrent()?MessageType.Info:MessageType.Warning);
+                if(GUILayout.Button("元マテリアルから再生成を準備")){source=info.source;acknowledged=false;}
+            }
+        }
+    }
+}
+#endif
