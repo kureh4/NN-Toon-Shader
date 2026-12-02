@@ -930,6 +930,103 @@ namespace NNToon
                 Debug.Log("NN Optimizer self-test: "+passed+" / 15 PASS (executed "+total+"; GPU reflection and VRChat build pending)");
             }
         }
+        [MenuItem("ねこねこツール/NN - Toon Shader/Optimizer 統合検証")]
+        static void RunCombinedOptimizer()
+        {
+            int passed=0,total=0;
+            PreviewRenderUtility preview=null;Mesh mesh=null;Texture2D pattern=null,normal=null;
+            Material source=null,a=null,b=null;Texture2DArray masks=null,albedo=null;
+            AnimationClip clip=null;
+            const int expected=15;
+            void Check(string label,bool ok)
+            {
+                total++;if(ok){passed++;Debug.Log("NN Combined Opt PASS: "+label);}
+                else Debug.LogError("NN Combined Opt FAIL: "+label);
+            }
+            try
+            {
+                var original=Shader.Find("NN/NNToon Shader");
+                var reference=Shader.Find("Hidden/NNToonRGBAAlbedoArrayPilot");
+                var optimized=Shader.Find(global::NekoNeko.NNToon.NNGlobalMaskArrayBuilder.PackedStripShader);
+                var provider=Shader.Find("Hidden/NNToon_ltspass_opaque_opt_packed");
+                if(!original||!reference||!optimized||!provider||!original.isSupported||!reference.isSupported||!optimized.isSupported||!provider.isSupported)
+                    throw new InvalidOperationException("統合Optimizerシェーダー非対応");
+                if(!SystemInfo.supports2DArrayTextures)throw new InvalidOperationException("Texture2DArray非対応");
+                preview=new PreviewRenderUtility();mesh=Sphere();pattern=MakeTexture(0);
+                normal=new Texture2D(4,4,TextureFormat.RGBA32,false,true);
+                normal.SetPixels(Enumerable.Repeat(new Color(.8f,.65f,1,1),16).ToArray());normal.Apply();
+                source=new Material(original);SetupBase(source,pattern);
+                F(source,"_NNPoiRGBAEnabled",1);F(source,"_NNPoiRGBANormalEnabled",0);
+                F(source,"_NNPoiRGBATextureEnabled",1);F(source,"_NNPoiRGBAEmissionEnabled",0);F(source,"_NNPoiRGBAPBREnabled",0);
+                F(source,"_UseShadow",1);F(source,"_AsUnlit",0);F(source,"_UseReflection",1);F(source,"_Smoothness",.7f);
+                T(source,"_NNPoiRGBAMask",Texture2D.whiteTexture);
+                for(int i=0;i<4;i++)
+                {
+                    string p="_NNPoiRGBA"+"RGBA"[i];
+                    T(source,p+"AlbedoTex",normal);T(source,p+"NormalMap",normal);
+                    F(source,p+"TextureWeight",.6f);F(source,p+"NormalStrength",.8f);
+                    C(source,p+"Color",new Color(.35f+i*.12f,.6f,.8f,.5f));
+                    F(source,p+"Blend",0);
+                    source.SetTextureScale(p+"AlbedoTex",new Vector2(1+i*.2f,1+i*.1f));
+                    T(source,"_NNGlobalMask"+i,normal);
+                }
+                Check("eligible combined mode",global::NekoNeko.NNToon.NNGlobalMaskArrayBuilder.Validate(source,true,false,true)==null);
+                Check("normal packing and stripping mutually exclusive",global::NekoNeko.NNToon.NNGlobalMaskArrayBuilder.Validate(source,true,true,true)!=null);
+                Check("stripping requires albedo array",global::NekoNeko.NNToon.NNGlobalMaskArrayBuilder.Validate(source,false,false,true)!=null);
+                masks=global::NekoNeko.NNToon.NNGlobalMaskArrayBuilder.BuildArray(source);
+                albedo=global::NekoNeko.NNToon.NNGlobalMaskArrayBuilder.BuildAlbedoArray(source);
+                a=global::NekoNeko.NNToon.NNGlobalMaskArrayBuilder.BuildMaterial(source,masks,albedo);
+                b=global::NekoNeko.NNToon.NNGlobalMaskArrayBuilder.BuildMaterial(source,masks,albedo,null,true);
+                Check("two arrays bound; source and normal values retained",source.shader==original && b.shader==optimized &&
+                    b.GetTexture("_NNGlobalMaskArray")==masks && b.GetTexture("_NNPoiRGBAAlbedoArray")==albedo &&
+                    b.GetTexture("_NNPoiRGBARNormalMap")==normal && b.GetFloat("_NNPoiRGBARNormalStrength")==source.GetFloat("_NNPoiRGBARNormalStrength"));
+                var x=Render(preview,mesh,a,null);
+                float threshold=Mathf.Max(.001f,Difference(x,Render(preview,mesh,a,null))*4+.0005f);
+                void Compare(string label,Color32[] e,Color32[] v,bool different=false)
+                {
+                    float d=Difference(e,v);
+                    Check(label+" diff="+d,HasGeometry(e)&&HasGeometry(v)&&!Pink(e)&&!Pink(v)&&(different?d>threshold:d<=threshold));
+                }
+                Compare("packed color reference parity",x,Render(preview,mesh,b,null));
+                F(b,"_NNPoiRGBATextureEnabled",0);
+                Compare("packed color effect observed",x,Render(preview,mesh,b,null),true);
+                F(b,"_NNPoiRGBATextureEnabled",1);
+                foreach(var m in new[]{a,b})
+                {
+                    F(m,"_NNGlobalMaskEnabled",1);F(m,"_NNPoiChromatize",2);F(m,"_NNPoiHueEnabled",1);
+                    F(m,"_NNPoiHueMode",1);F(m,"_NNPoiHue",.35f);F(m,"_NNPoiHueSpeed",0);
+                    F(m,"_NNGlobalMaskChromaChannel",13);F(m,"_NNGlobalMaskHueChannel",16);
+                    F(m,"_NNGlobalMaskChromaBlend",0);F(m,"_NNGlobalMaskHueBlend",0);
+                }
+                Compare("fourth Global Mask layer parity",Render(preview,mesh,a,null),Render(preview,mesh,b,null));
+                foreach(var m in new[]{a,b}){F(m,"_UseBumpMap",1);T(m,"_BumpMap",normal);F(m,"_BumpScale",.65f);}
+                var before=Render(preview,mesh,a,null);
+                Compare("standard normal retained",before,Render(preview,mesh,b,null));
+                F(a,"_NNPoiRGBANormalEnabled",1);F(b,"_NNPoiRGBANormalEnabled",1);
+                Compare("reference normal effect observed",before,Render(preview,mesh,a,null),true);
+                Compare("stripped normal cannot be re-enabled",before,Render(preview,mesh,b,null));
+                F(source,"_NNPoiRGBANormalEnabled",1);
+                Check("active normal cannot be stripped",global::NekoNeko.NNToon.NNGlobalMaskArrayBuilder.Validate(source,true,false,true)!=null);
+                F(source,"_NNPoiRGBANormalEnabled",0);
+                clip=new AnimationClip{name="CombinedFixture"};
+                AnimationUtility.SetEditorCurve(clip,EditorCurveBinding.FloatCurve("Body",typeof(MeshRenderer),"material._NNPoiRGBANormalEnabled"),AnimationCurve.Constant(0,1,1));
+                Check("animated normal detected",global::NekoNeko.NNToon.NNOptimizerPlanner.ClipRisks(source,new[]{clip},true).Count>0);
+                AnimationUtility.SetEditorCurve(clip,EditorCurveBinding.FloatCurve("Body",typeof(MeshRenderer),"material._NNPoiRGBANormalEnabled"),null);
+                AnimationUtility.SetObjectReferenceCurve(clip,EditorCurveBinding.PPtrCurve("Body",typeof(MeshRenderer),"material._NNGlobalMask3"),new[]{new ObjectReferenceKeyframe{time=0,value=normal}});
+                Check("packed mask swap detected",global::NekoNeko.NNToon.NNOptimizerPlanner.ClipRisks(source,new[]{clip},true).Count>0);
+                AnimationUtility.SetObjectReferenceCurve(clip,EditorCurveBinding.PPtrCurve("Body",typeof(MeshRenderer),"material._NNGlobalMask3"),null);
+                AnimationUtility.SetEditorCurve(clip,EditorCurveBinding.FloatCurve("Body",typeof(MeshRenderer),"material._Color.r"),AnimationCurve.Constant(0,1,1));
+                Check("unrelated curve allowed",global::NekoNeko.NNToon.NNOptimizerPlanner.ClipRisks(source,new[]{clip},true).Count==0);
+                Check("shader diagnostics",Messages(original).Length+Messages(reference).Length+Messages(optimized).Length+Messages(provider).Length==0);
+            }
+            catch(Exception e){Debug.LogException(e);}
+            finally
+            {
+                if(preview!=null)preview.Cleanup();
+                foreach(var o in new UnityEngine.Object[]{source,a,b,mesh,pattern,normal,masks,albedo,clip})if(o)DestroyImmediate(o);
+                Debug.Log("NN Combined Optimizer self-test: "+passed+" / "+expected+" PASS (executed "+total+"; GPU reflection and VRChat build pending)");
+            }
+        }
         void Run()
         {
             report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),validatorVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.nekoneko.nntoon")?.version??"unknown",lilToonVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.lilxyzw.liltoon")?.version??"未導入",fullSweep=fullSweep,allVariants=allVariants};
@@ -949,9 +1046,9 @@ namespace NNToon
                     if(EditorUtility.DisplayCancelableProgressBar("NN 自動機能検証",s.name,Array.IndexOf(shaders,s)/(float)shaders.Length)){cancel=true;break;}
                     string err=Messages(s);
                     Add(report,s,"コンパイル診断",err.Length>0?"エラー":s.isSupported?"検査OK":"要確認",err.Length>0?err:s.isSupported?"現在取得できるコンパイル診断にエラーなし（全バリアント保証ではない）":"現在のGPU/環境では未対応");
-                    if(!s.isSupported||Internal(s)||(s.name=="Hidden/NNToonGlobalMaskArrayPilot"||s.name=="Hidden/NNToonRGBAAlbedoArrayPilot"||s.name=="Hidden/NNToonRGBANormalArrayPilot"||s.name=="Hidden/NNToonOptimizerNoRGBANormal")||(!allVariants&&s.name!="NN/NNToon Shader"&&s.name!="Hidden/NNToonTransparent"&&s.name!="Hidden/NNToonCutout"&&s.name!="Hidden/NNToonOutline"))
+                    if(!s.isSupported||Internal(s)||(s.name=="Hidden/NNToonGlobalMaskArrayPilot"||s.name=="Hidden/NNToonRGBAAlbedoArrayPilot"||s.name=="Hidden/NNToonRGBANormalArrayPilot"||s.name=="Hidden/NNToonOptimizerNoRGBANormal"||s.name=="Hidden/NNToonOptimizerPackedNoRGBANormal")||(!allVariants&&s.name!="NN/NNToon Shader"&&s.name!="Hidden/NNToonTransparent"&&s.name!="Hidden/NNToonCutout"&&s.name!="Hidden/NNToonOutline"))
                     {
-                        string reason=s.name=="Hidden/NNToonOptimizerNoRGBANormal"?"Optimizer専用：Optimizer 描画・安全性検証を実行":s.name=="Hidden/NNToonRGBANormalArrayPilot"?"配列専用：RGBA ノーマル配列描画検証を実行":s.name=="Hidden/NNToonRGBAAlbedoArrayPilot"?"配列専用：RGBA カラー配列描画検証を実行":s.name=="Hidden/NNToonGlobalMaskArrayPilot"?"配列専用：Global Mask 配列描画検証を実行":s.name.Contains("baker")?"Baker専用処理：通常プレビュー対象外。NN追加機能の焼き込みは未検証":s.name.Contains("ltspass")?"UsePass等の内部パス：公開シェーダー経由で描画検査":"旧互換・GPU非対応、または選択範囲外";
+                        string reason=s.name=="Hidden/NNToonOptimizerPackedNoRGBANormal"?"Optimizer専用：Optimizer 統合検証を実行":s.name=="Hidden/NNToonOptimizerNoRGBANormal"?"Optimizer専用：Optimizer 描画・安全性検証を実行":s.name=="Hidden/NNToonRGBANormalArrayPilot"?"配列専用：RGBA ノーマル配列描画検証を実行":s.name=="Hidden/NNToonRGBAAlbedoArrayPilot"?"配列専用：RGBA カラー配列描画検証を実行":s.name=="Hidden/NNToonGlobalMaskArrayPilot"?"配列専用：Global Mask 配列描画検証を実行":s.name.Contains("baker")?"Baker専用処理：通常プレビュー対象外。NN追加機能の焼き込みは未検証":s.name.Contains("ltspass")?"UsePass等の内部パス：公開シェーダー経由で描画検査":"旧互換・GPU非対応、または選択範囲外";
                         Add(report,s,"描画検証","対象外",reason);continue;
                     }
                     Material baseline=new Material(s){hideFlags=HideFlags.HideAndDontSave};
