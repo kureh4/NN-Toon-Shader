@@ -47,6 +47,9 @@ struct v2f
 // Shader
 #include "lil_common_vert.hlsl"
 #include "lil_common_frag.hlsl"
+#if defined(NN_DETAIL_PILOT)
+    #include "NNDetail.hlsl"
+#endif
 #if defined(LIL_LITE)
     #include "NNPoiChromatize.hlsl"
 #endif
@@ -68,6 +71,14 @@ float4 frag(v2f input) : SV_Target
 
     BEFORE_MAIN
     OVERRIDE_MAIN
+    #if defined(NN_DETAIL_PILOT)
+        float2 nnDetailMask = 0.0;
+        if (_NNDetailEnabled > 0.5)
+        {
+            nnDetailMask = LIL_SAMPLE_2D(_NNDetailMask, sampler_MainTex, fd.uv0 * _NNDetailMask_ST.xy + _NNDetailMask_ST.zw).rg;
+            NNDetailApplyColor(fd.col.rgb, fd.uv0, nnDetailMask.r);
+        }
+    #endif
     #if defined(LIL_LITE)
         // Match Lite forward albedo; reuse the mask for emission below.
         fd.col.rgb = NNPoiChromatizeMain(fd.col.rgb, _NNPoiChromatize);
