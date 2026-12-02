@@ -21,7 +21,9 @@ namespace NekoNeko.NNToon
         public bool IsCurrent()
         {
             string p=source ? AssetDatabase.GetAssetPath(source) : "";
-            return !string.IsNullOrEmpty(p) && generatedMaterial && generatedArray &&
+            return !string.IsNullOrEmpty(p) && source.shader && source.shader.name==NNGlobalMaskArrayBuilder.OriginalShader && !EditorUtility.IsDirty(source) &&
+                Enumerable.Range(0,4).All(i=>{var t=source.GetTexture("_NNGlobalMask"+i);return !t || !EditorUtility.IsDirty(t);}) &&
+                generatedMaterial && generatedArray &&
                 generatedMaterial.HasProperty("_NNGlobalMaskArray") &&
                 generatedMaterial.GetTexture("_NNGlobalMaskArray")==generatedArray &&
                 sourceDependencyHash==AssetDatabase.GetAssetDependencyHash(p).ToString();
@@ -137,7 +139,7 @@ namespace NekoNeko.NNToon
                     {
                         case ShaderPropertyType.Color: m.SetColor(p,source.GetColor(p));break;
                         case ShaderPropertyType.Vector: m.SetVector(p,source.GetVector(p));break;
-                        case ShaderPropertyType.Int: m.SetInt(p,source.GetInt(p));break;
+                        case ShaderPropertyType.Int: m.SetInteger(p,source.GetInteger(p));break;
                         case ShaderPropertyType.Range:
                         case ShaderPropertyType.Float: m.SetFloat(p,source.GetFloat(p));break;
                         case ShaderPropertyType.Texture:
@@ -150,7 +152,7 @@ namespace NekoNeko.NNToon
                     }
                 }
                 foreach(string k in source.shaderKeywords)
-                    m.EnableKeyword(m.shader.keywordSpace.FindKeyword(k));
+                    m.EnableKeyword(k);
                 m.renderQueue=source.renderQueue;m.enableInstancing=source.enableInstancing;
                 m.doubleSidedGI=source.doubleSidedGI;m.globalIlluminationFlags=source.globalIlluminationFlags;
                 foreach(string pass in new[]{"FORWARD","FORWARD_ADD","SHADOW_CASTER","META"})
@@ -166,6 +168,15 @@ namespace NekoNeko.NNToon
             string sourcePath=source ? AssetDatabase.GetAssetPath(source) : "";
             if(string.IsNullOrEmpty(sourcePath) || !EditorUtility.IsPersistent(source))
                 throw new InvalidOperationException("保存済みの元マテリアルを選択してください。");
+            string error=Validate(source);
+            if(error!=null) throw new InvalidOperationException(error);
+            if(EditorUtility.IsDirty(source)) throw new InvalidOperationException("元マテリアルを保存してから生成してください。");
+            for(int i=0;i<4;i++)
+            {
+                var t=source.GetTexture("_NNGlobalMask"+i);
+                if(t && (!EditorUtility.IsPersistent(t) || EditorUtility.IsDirty(t)))
+                    throw new InvalidOperationException("Mask "+(i+1)+": 保存済みテクスチャを指定してください。");
+            }
             if(string.IsNullOrEmpty(path) || !path.StartsWith("Assets/",StringComparison.Ordinal) || !path.EndsWith(".mat",StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Assets内の.matを指定してください。");
             path=AssetDatabase.GenerateUniqueAssetPath(path);
@@ -185,7 +196,9 @@ namespace NekoNeko.NNToon
                 AssetDatabase.CreateAsset(array,arrayPath);arraySaved=true;
                 AssetDatabase.CreateAsset(mat,path);matSaved=true;
                 AssetDatabase.CreateAsset(info,infoPath);infoSaved=true;
-                AssetDatabase.SaveAssets();
+                AssetDatabase.SaveAssetIfDirty(array);
+                AssetDatabase.SaveAssetIfDirty(mat);
+                AssetDatabase.SaveAssetIfDirty(info);
                 return info;
             }
             catch
