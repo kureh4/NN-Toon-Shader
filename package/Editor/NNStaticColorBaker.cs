@@ -116,13 +116,16 @@ namespace NekoNeko.NNToon
                 m.SetFloat("_NNBakeApplyExtensions",1);
                 m.SetFloat("_NNPoiRGBAEnabled",1);
                 m.SetTexture("_NNPoiRGBAMask",Make(new Color(1,0,0,0)));
-                m.SetColor("_NNPoiRGBARColor",new Color(.8f,.1f,.5f,1));
+                // ShaderLab Color uniforms are converted from sRGB to linear in this project.
+                var tint = new Color(.8f,.1f,.5f,1);
+                var linearTint = tint.linear;
+                m.SetColor("_NNPoiRGBARColor",tint);
                 m.SetFloat("_NNPoiRGBARBlend",0);
-                Check("R tint / alpha unchanged",Sample(input),new Color(.8f,.1f,.5f,.8f));
+                Check("R tint / alpha unchanged",Sample(input),new Color(linearTint.r,linearTint.g,linearTint.b,.8f));
                 m.SetFloat("_NNPoiRGBATextureEnabled",1);
                 m.SetFloat("_NNPoiRGBARTextureWeight",1);
                 m.SetTexture("_NNPoiRGBARAlbedoTex",Make(new Color(.5f,.5f,.5f,1)));
-                Check("R texture multiplication",Sample(input),new Color(.4f,.05f,.25f,.8f));
+                Check("R texture multiplication",Sample(input),new Color(linearTint.r*.5f,linearTint.g*.5f,linearTint.b*.5f,.8f));
                 m.SetFloat("_NNBakeApplyExtensions",0);
                 Check("legacy opt-out",Sample(input),new Color(.2f,.3f,.4f,.8f));
                 m.EnableKeyword("_TEXTURE_PACKING");
