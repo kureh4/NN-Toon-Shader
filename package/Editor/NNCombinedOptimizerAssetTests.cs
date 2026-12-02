@@ -42,7 +42,9 @@ namespace NekoNeko.NNToon
                 clip=new AnimationClip{name="NN Opt Safety Fixture"};
                 AnimationUtility.SetEditorCurve(clip,EditorCurveBinding.FloatCurve("Body",typeof(MeshRenderer),"material._NNPoiRGBANormalEnabled"),AnimationCurve.Constant(0,1,1));
                 AssetDatabase.CreateAsset(clip,folder+"/Block.anim");AssetDatabase.SaveAssetIfDirty(clip);
-                Check("saved fixture detected by real project scan",NNOptimizerPlanner.ClipRisks(source,NNOptimizerPlanner.ProjectClips(),true).Any(x=>x.Contains("NN Opt Safety Fixture")));
+                var fixture=AssetDatabase.LoadAssetAtPath<AnimationClip>(folder+"/Block.anim");
+                var projectClips=NNOptimizerPlanner.ProjectClips();
+                Check("saved fixture detected by real project scan",fixture && projectClips.Contains(fixture) && NNOptimizerPlanner.ClipRisks(source,new[]{fixture},true).Count>0);
                 bool refused=false;
                 try{NNGlobalMaskArrayBuilder.SaveCopy(source,folder+"/Blocked.mat",true,false,true);}
                 catch(InvalidOperationException e){refused=e.Message.Contains("AnimationClip");}
