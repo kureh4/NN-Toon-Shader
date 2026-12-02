@@ -148,7 +148,7 @@ namespace NekoNeko.NNToon
             EditorGUI.BeginChangeCheck();
             root = (GameObject)EditorGUILayout.ObjectField("アバター", root, typeof(GameObject), true);
             if (EditorGUI.EndChangeCheck()) { acknowledged = false; generatedFor = null; batch.Clear(); report = ""; }
-            EditorGUILayout.HelpBox("未使用機能の候補を自動判定します。元のマテリアル・シェーダー・Rendererを変更しません。ビルド生成アニメーションや実描画は別途検証が必要です。", MessageType.Info);
+            EditorGUILayout.HelpBox("候補検査と一括生成は元データを変更しません。適用ボタンのみ選択アバターのRenderer参照を変更します。ビルド生成アニメーションや実描画は別途検証が必要です。", MessageType.Info);
             using (new EditorGUI.DisabledScope(!root))
                 if (GUILayout.Button("候補を検査")) Scan();
             EditorGUILayout.Space();
@@ -344,6 +344,8 @@ namespace NekoNeko.NNToon
                 a.enableInstancing != b.enableInstancing || a.doubleSidedGI != b.doubleSidedGI ||
                 a.globalIlluminationFlags != b.globalIlluminationFlags ||
                 !new HashSet<string>(a.shaderKeywords).SetEquals(b.shaderKeywords)) return false;
+            foreach (string pass in new[] { "FORWARD", "FORWARD_ADD", "SHADOW_CASTER", "META" })
+                if (a.GetShaderPassEnabled(pass) != b.GetShaderPassEnabled(pass)) return false;
             var shader = a.shader;
             for (int i = 0; i < shader.GetPropertyCount(); i++)
             {
