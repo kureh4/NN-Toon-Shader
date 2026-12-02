@@ -1,0 +1,30 @@
+{
+  "base": "0.2.0-alpha.26",
+  "priorAssetUserTest": {
+    "passed": 14,
+    "total": 14,
+    "source": "Unity Console screenshot 2026-12-02"
+  },
+  "staticChecks": {
+    "onlyCustomEditorShaderChange": true,
+    "existingGUID": true,
+    "normalMainColorPlacement": true,
+    "packedSharedGUI": true,
+    "fourthChannelUI": true,
+    "lockedTextureRefs": true,
+    "staleGuard": true,
+    "arrayDepthGuard": true,
+    "noDirectShaderSwap": true,
+    "genericInspectorGuard": true,
+    "testCount": true
+  },
+  "expectedAssetTests": 20,
+  "unityTested": false,
+  "packagePublished": false,
+  "scope": "Ordinary NN inspector edits source; packed copy has guarded shared Global Mask controls and source navigation. No normal rendering-mode switch, preset or baking on packed copy. Fixed misplaced Global Mask GUI in Gem branch.",
+  "limitations": [
+    "Full ordinary inspector on packed copy intentionally not enabled because mode changes and conversion can replace shader",
+    "Direct packed-copy settings are not propagated to source; regeneration uses source values",
+    "No GPU resource reflection or VRChat validation"
+  ]
+}
