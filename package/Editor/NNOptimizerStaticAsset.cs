@@ -13,12 +13,13 @@ namespace NekoNeko.NNToon
     {
         public Material source,generated;
         public string sourceHash,buildTarget;
+        public bool unusedProfile;
         public bool IsCurrent()
         {
-            if(!source || !generated || !generated.shader || generated.shader.name!=NNOptimizerPlanner.StaticShader ||
+            if(!source || !generated || !generated.shader || generated.shader.name!=NNOptimizerPlanner.TargetShader(unusedProfile) ||
                 EditorUtility.IsDirty(source) || buildTarget!=EditorUserBuildSettings.activeBuildTarget.ToString())return false;
             string p=AssetDatabase.GetAssetPath(source);
-            return !string.IsNullOrEmpty(p) && NNOptimizerPlanner.StaticStateError(source)==null &&
+            return !string.IsNullOrEmpty(p) && NNOptimizerPlanner.StaticStateError(source,unusedProfile)==null &&
                 AssetDatabase.GetAssetDependencyHash(p).ToString()==sourceHash;
         }
     }
@@ -26,14 +27,19 @@ namespace NekoNeko.NNToon
     internal static class NNOptimizerPlanner
     {
         internal const string StaticShader="Hidden/NNToonOptimizerNoRGBANormal";
-        internal static string StaticStateError(Material m)
+        internal const string UnusedShader="Hidden/NNToonOptimizerUnusedProfile";
+        internal static string TargetShader(bool profile)=>profile?UnusedShader:StaticShader;
+        internal static readonly string[] ProfileSwitches={"_NNPoiRGBATextureEnabled","_NNPoiRGBAEmissionEnabled","_NNPoiRGBAPBREnabled","_NNGlobalMaskEnabled"};
+        internal static string StaticStateError(Material m,bool profile=false)
         {
             if(!m || !m.shader || m.shader.name!=NNGlobalMaskArrayBuilder.OriginalShader)return "通常Opaqueのみ対応";
             if(m.GetTag("RenderType",false)!="Opaque")return "Opaque以外は対象外";
-            var s=Shader.Find(StaticShader);
+            var s=Shader.Find(TargetShader(profile));
             if(!s || !s.isSupported)return "最適化シェーダー非対応";
             if(!m.HasProperty("_NNPoiRGBANormalEnabled") || m.GetFloat("_NNPoiRGBANormalEnabled")!=0f)
                 return "RGBA法線が明示的にOFFではありません";
+            if(profile)foreach(string p in ProfileSwitches)
+                if(!m.HasProperty(p)||m.GetFloat(p)!=0f)return p+" が明示的にOFFではありません";
             if(m.shaderKeywords.Any(k=>!s.keywordSpace.FindKeyword(k).isValid))return "互換性のないキーワード";
             return null;
         }
@@ -47,10 +53,10 @@ namespace NekoNeko.NNToon
                 NNNormalArrayBuilder.Properties.Any(n=>p.IndexOf(n,StringComparison.Ordinal)>=0) ||
                 "RGBA".Any(c=>p.IndexOf("_NNPoiRGBA"+c+"NormalStrength",StringComparison.Ordinal)>=0);
         }
-        internal static List<string> ClipRisks(Material source,IEnumerable<AnimationClip> clips,bool packing=false)
+        internal static List<string> ClipRisks(Material source,IEnumerable<AnimationClip> clips,bool packing=false,bool profile=false)
         {
             var risks=new List<string>();
-            bool Relevant(EditorCurveBinding b)=>RelevantBinding(b) || (packing && NNGlobalMaskArrayBuilder.MaskProperties.Concat(NNGlobalMaskArrayBuilder.AlbedoProperties).Any(n=>(b.propertyName??"").IndexOf(n,StringComparison.Ordinal)>=0));
+            bool Relevant(EditorCurveBinding b)=>RelevantBinding(b) || (profile && ProfileBinding(b)) || (packing && NNGlobalMaskArrayBuilder.MaskProperties.Concat(NNGlobalMaskArrayBuilder.AlbedoProperties).Any(n=>(b.propertyName??"").IndexOf(n,StringComparison.Ordinal)>=0));
             foreach(var clip in clips)
             {
                 if(!clip)continue;
@@ -65,22 +71,28 @@ namespace NekoNeko.NNToon
             }
             return risks.Distinct().ToList();
         }
+        internal static bool ProfileBinding(EditorCurveBinding b)
+        {
+            string p=b.propertyName??"";
+            if(ProfileSwitches.Any(n=>p.IndexOf(n,StringComparison.Ordinal)>=0) || p.IndexOf("_NNGlobalMask",StringComparison.Ordinal)>=0)return true;
+            return "RGBA".Any(c=>new[]{"AlbedoTex","TextureWeight","EmissionColor","EmissionStrength","Metallic","Smoothness"}.Any(s=>p.IndexOf("_NNPoiRGBA"+c+s,StringComparison.Ordinal)>=0));
+        }
         // Scope: serialized AnimationClip assets discoverable by AssetDatabase, not runtime or build-generated curves.
         internal static AnimationClip[] ProjectClips()
         {
             return AssetDatabase.FindAssets("t:AnimationClip").Select(AssetDatabase.GUIDToAssetPath).Distinct()
                 .SelectMany(p=>AssetDatabase.LoadAllAssetsAtPath(p).OfType<AnimationClip>()).Distinct().ToArray();
         }
-        internal static bool CanStrip(Material source,IEnumerable<AnimationClip> clips)
+        internal static bool CanStrip(Material source,IEnumerable<AnimationClip> clips,bool profile=false)
         {
-            return StaticStateError(source)==null && ClipRisks(source,clips).Count==0;
+            return StaticStateError(source,profile)==null && ClipRisks(source,clips,false,profile).Count==0;
         }
 
-        internal static NNOptimizerStaticAsset SaveStaticCopy(Material source,string path)
+        internal static NNOptimizerStaticAsset SaveStaticCopy(Material source,string path,bool profile=false)
         {
-            string error=StaticStateError(source);
+            string error=StaticStateError(source,profile);
             if(error!=null)throw new InvalidOperationException(error);
-            if(ClipRisks(source,ProjectClips()).Count!=0)throw new InvalidOperationException("関連アニメーションを検出しました。除外できません。");
+            if(ClipRisks(source,ProjectClips(),false,profile).Count!=0)throw new InvalidOperationException("関連アニメーションを検出しました。除外できません。");
             string sourcePath=AssetDatabase.GetAssetPath(source);
             if(string.IsNullOrEmpty(sourcePath) || !EditorUtility.IsPersistent(source) || EditorUtility.IsDirty(source))
                 throw new InvalidOperationException("元マテリアルを保存してください。");
@@ -91,9 +103,9 @@ namespace NekoNeko.NNToon
             Material copy=null;NNOptimizerStaticAsset info=null;bool matSaved=false,infoSaved=false;
             try
             {
-                copy=NNGlobalMaskArrayBuilder.CopyTyped(source,Shader.Find(StaticShader));
+                copy=NNGlobalMaskArrayBuilder.CopyTyped(source,Shader.Find(TargetShader(profile)));
                 info=ScriptableObject.CreateInstance<NNOptimizerStaticAsset>();
-                info.source=source;info.generated=copy;info.sourceHash=AssetDatabase.GetAssetDependencyHash(sourcePath).ToString();
+                info.source=source;info.generated=copy;info.unusedProfile=profile;info.sourceHash=AssetDatabase.GetAssetDependencyHash(sourcePath).ToString();
                 info.buildTarget=EditorUserBuildSettings.activeBuildTarget.ToString();
                 AssetDatabase.CreateAsset(copy,path);matSaved=true;
                 AssetDatabase.CreateAsset(info,infoPath);infoSaved=true;
@@ -118,13 +130,13 @@ namespace NekoNeko.NNToon
     {
         private Material source,scannedSource;
         private List<string> risks,packingRisks;
-        private bool acknowledged;
+        private bool acknowledged,unusedProfile;
         private Vector2 scroll;
         [MenuItem("ねこねこツール/NN - Toon Shader/Shader Optimizer (試験版)")]
         internal static void Open()
         {
             var w=GetWindow<NNOptimizerWindow>("NN Shader Optimizer");
-            w.source=Selection.activeObject as Material;w.risks=null;w.packingRisks=null;w.acknowledged=false;
+            w.source=Selection.activeObject as Material;w.risks=null;w.packingRisks=null;w.acknowledged=false;w.unusedProfile=false;
         }
         private void OnGUI()
         {
@@ -152,12 +164,15 @@ namespace NekoNeko.NNToon
                 catch(Exception e){packingRisks=null;Debug.LogException(e);}
             }
             EditorGUILayout.Space();
-            EditorGUILayout.LabelField("コンパイル時除外：RGBA法線のみ",EditorStyles.boldLabel);
-            string error=NNOptimizerPlanner.StaticStateError(source);
+            EditorGUILayout.LabelField("コンパイル時除外",EditorStyles.boldLabel);
+            EditorGUI.BeginChangeCheck();
+            unusedProfile=EditorGUILayout.ToggleLeft("5機能OFF専用プロファイル（法線・カラー画像・発光・PBR・Global Mask）",unusedProfile);
+            if(EditorGUI.EndChangeCheck()){risks=null;acknowledged=false;}
+            string error=NNOptimizerPlanner.StaticStateError(source,unusedProfile);
             if(error!=null)EditorGUILayout.HelpBox(error,MessageType.Warning);
             if(GUILayout.Button("プロジェクトのAnimationClipを事前検査"))
             {
-                try{var clips=NNOptimizerPlanner.ProjectClips();risks=NNOptimizerPlanner.ClipRisks(source,clips);packingRisks=NNOptimizerPlanner.ClipRisks(source,clips,true);scannedSource=source;acknowledged=false;}
+                try{var clips=NNOptimizerPlanner.ProjectClips();risks=NNOptimizerPlanner.ClipRisks(source,clips,false,unusedProfile);packingRisks=NNOptimizerPlanner.ClipRisks(source,clips,true);scannedSource=source;acknowledged=false;}
                 catch(Exception e){risks=null;packingRisks=null;Debug.LogException(e);}
             }
             if(risks!=null)
@@ -170,11 +185,11 @@ namespace NekoNeko.NNToon
             EditorGUILayout.HelpBox("検査は保存済みAnimationClipが対象。動的生成、外部スクリプト、MaterialPropertyBlock、ビルド時の追加処理は検出保証外。除外後はRGBA法線をONにしても反映されません。",MessageType.Warning);
             acknowledged=EditorGUILayout.ToggleLeft("静的用途を確認し、別コピーのみ生成する",acknowledged);
             using(new EditorGUI.DisabledScope(error!=null||risks==null||risks.Count!=0||scannedSource!=source||!acknowledged))
-            if(GUILayout.Button("RGBA法線除外コピーを生成"))
+            if(GUILayout.Button(unusedProfile?"5機能除外コピーを生成":"RGBA法線除外コピーを生成"))
             {
                 string p=EditorUtility.SaveFilePanelInProject("最適化コピー",source.name+"_NNOpt","mat","別コピーとして保存");
                 if(!string.IsNullOrEmpty(p))
-                    try{var info=NNOptimizerPlanner.SaveStaticCopy(source,p);Selection.activeObject=info.generated;EditorGUIUtility.PingObject(info.generated);}
+                    try{var info=NNOptimizerPlanner.SaveStaticCopy(source,p,unusedProfile);Selection.activeObject=info.generated;EditorGUIUtility.PingObject(info.generated);}
                     catch(Exception e){Debug.LogException(e);EditorUtility.DisplayDialog("生成不可",e.Message,"OK");}
             }
         }
@@ -184,13 +199,14 @@ namespace NekoNeko.NNToon
     {
         public override void OnGUI(MaterialEditor editor,MaterialProperty[] properties)
         {
-            EditorGUILayout.HelpBox("RGBA法線をコンパイル時に除外した静的試験コピー。編集は元マテリアルで行い再生成してください。自動適用・VRChat動作は未検証です。",MessageType.Info);
+            EditorGUILayout.HelpBox("未使用機能をコンパイル時に除外した静的試験コピー。編集は元マテリアルで行い再生成してください。自動適用・VRChat動作は未検証です。",MessageType.Info);
             if(editor.targets.Length!=1 || !(editor.target is Material m))return;
             var matches=AssetDatabase.FindAssets("t:NNOptimizerStaticAsset",new[]{"Assets"})
                 .Select(g=>AssetDatabase.LoadAssetAtPath<NNOptimizerStaticAsset>(AssetDatabase.GUIDToAssetPath(g)))
                 .Where(a=>a && a.generated==m).Take(2).ToArray();
             if(matches.Length!=1){EditorGUILayout.HelpBox("管理情報なし・重複",MessageType.Warning);return;}
             var info=matches[0];
+            EditorGUILayout.LabelField(info.unusedProfile?"除外：RGBA法線・カラー画像・発光・PBR・Global Mask":"除外：RGBA法線");
             EditorGUILayout.LabelField(info.IsCurrent()?"元データ一致（アニメーションは別途再検査）":"元データ変更・再生成が必要");
             if(info.source && GUILayout.Button("元マテリアルを選択（復元用）"))
             {Selection.activeObject=info.source;EditorGUIUtility.PingObject(info.source);}
