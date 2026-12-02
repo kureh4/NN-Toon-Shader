@@ -1109,6 +1109,81 @@ namespace NNToon
                 Debug.Log("NN Unused Profile self-test: "+passed+" / "+expected+" PASS (executed "+total+"; GPU reflection, Meta rendering and VRChat pending)");
             }
         }
+        [MenuItem("ねこねこツール/NN - Toon Shader/Detail Map 描画検証")]
+        static void RunDetailPilot()
+        {
+            int passed=0,total=0;
+            const int expected=15;
+            PreviewRenderUtility preview=null;Mesh mesh=null;Material a=null,b=null;
+            Texture2D pattern=null,detail=null,normal=null,red=null,green=null,both=null,zero=null;
+            void Check(string label,bool ok)
+            {
+                total++;if(ok){passed++;Debug.Log("NN Detail PASS: "+label);}
+                else Debug.LogError("NN Detail FAIL: "+label);
+            }
+            Texture2D Solid(Color c)
+            {
+                var t=new Texture2D(1,1,TextureFormat.RGBA32,false,true);
+                t.SetPixel(0,0,c);t.Apply(false,false);return t;
+            }
+            try
+            {
+                var original=Shader.Find("Hidden/NNToonOptimizerUnusedProfile");
+                var pilot=Shader.Find("Hidden/NNToonDetailPilot");
+                var provider=Shader.Find("Hidden/NNToon_ltspass_opaque_detail");
+                if(!original||!pilot||!provider||!original.isSupported||!pilot.isSupported||!provider.isSupported)
+                    throw new InvalidOperationException("Detail Map試験シェーダー非対応");
+                preview=new PreviewRenderUtility();mesh=Sphere();pattern=MakeTexture(0);detail=MakeTexture(1);
+                normal=Solid(new Color(.8f,.65f,1,1));red=Solid(Color.red);green=Solid(Color.green);
+                both=Solid(new Color(1,1,0,1));zero=Solid(Color.black);
+                a=new Material(original);SetupBase(a,pattern);
+                F(a,"_AsUnlit",0);F(a,"_UseShadow",1);F(a,"_UseReflection",1);F(a,"_Smoothness",.7f);
+                F(a,"_UseBumpMap",1);T(a,"_BumpMap",normal);F(a,"_BumpScale",.25f);
+                b=global::NekoNeko.NNToon.NNGlobalMaskArrayBuilder.CopyTyped(a,pilot);
+                T(b,"_NNDetailTex",detail);T(b,"_NNDetailNormalMap",normal);T(b,"_NNDetailMask",both);
+                C(b,"_NNDetailTint",new Color(.7f,.8f,.9f,1));
+                F(b,"_NNDetailIntensity",.75f);F(b,"_NNDetailNormalScale",.8f);
+                F(b,"_NNDetailBrightness",1);
+                var baseline=Render(preview,mesh,a,null);
+                float threshold=Mathf.Max(.001f,Difference(baseline,Render(preview,mesh,a,null))*4+.0005f);
+                void Compare(string label,Color32[] x,Color32[] y,bool changed=false)
+                {
+                    float d=Difference(x,y);
+                    Check(label+" diff="+d,HasGeometry(x)&&HasGeometry(y)&&!Pink(x)&&!Pink(y)&&(changed?d>threshold:d<=threshold));
+                }
+                Color32[] Draw()=>Render(preview,mesh,b,null);
+                Check("default off",b.GetFloat("_NNDetailEnabled")==0);
+                Compare("disabled parity",baseline,Draw());
+                F(b,"_NNDetailEnabled",1);T(b,"_NNDetailMask",zero);
+                Compare("zero mask parity",baseline,Draw());
+                T(b,"_NNDetailMask",red);var color=Draw();
+                Compare("R color effect",baseline,color,true);
+                F(b,"_NNDetailNormalScale",0);Compare("R independent of normal strength",color,Draw());
+                F(b,"_NNDetailIntensity",0);Compare("zero color strength parity",baseline,Draw());
+                F(b,"_NNDetailIntensity",.75f);F(b,"_NNDetailNormalScale",.8f);
+                T(b,"_NNDetailMask",green);var norm=Draw();
+                Compare("G normal effect",baseline,norm,true);
+                F(b,"_NNDetailIntensity",0);Compare("G independent of color strength",norm,Draw());
+                F(b,"_NNDetailNormalScale",0);Compare("zero normal strength parity",baseline,Draw());
+                F(b,"_NNDetailIntensity",.75f);F(b,"_NNDetailNormalScale",.8f);
+                T(b,"_NNDetailMask",both);var combined=Draw();
+                Compare("both channels differ from color only",color,combined,true);
+                Compare("both channels differ from normal only",norm,combined,true);
+                F(b,"_NNDetailBrightness",.3f);Compare("brightness effect",combined,Draw(),true);
+                F(b,"_NNDetailBrightness",1);
+                b.SetTextureScale("_NNDetailTex",new Vector2(3,2));b.SetTextureOffset("_NNDetailTex",new Vector2(.13f,.21f));
+                Compare("independent color ST effect",combined,Draw(),true);
+                F(b,"_NNDetailEnabled",0);Compare("disabled after edits",baseline,Draw());
+                Check("shader diagnostics",Messages(original).Length+Messages(pilot).Length+Messages(provider).Length==0);
+            }
+            catch(Exception e){Debug.LogException(e);}
+            finally
+            {
+                if(preview!=null)preview.Cleanup();
+                foreach(var o in new UnityEngine.Object[]{a,b,mesh,pattern,detail,normal,red,green,both,zero})if(o)DestroyImmediate(o);
+                Debug.Log("NN Detail Map self-test: "+passed+" / "+expected+" PASS (executed "+total+"; Poiyomi pixel parity, Meta rendering and VRChat pending)");
+            }
+        }
         void Run()
         {
             report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),validatorVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.nekoneko.nntoon")?.version??"unknown",lilToonVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.lilxyzw.liltoon")?.version??"未導入",fullSweep=fullSweep,allVariants=allVariants};
@@ -1128,9 +1203,9 @@ namespace NNToon
                     if(EditorUtility.DisplayCancelableProgressBar("NN 自動機能検証",s.name,Array.IndexOf(shaders,s)/(float)shaders.Length)){cancel=true;break;}
                     string err=Messages(s);
                     Add(report,s,"コンパイル診断",err.Length>0?"エラー":s.isSupported?"検査OK":"要確認",err.Length>0?err:s.isSupported?"現在取得できるコンパイル診断にエラーなし（全バリアント保証ではない）":"現在のGPU/環境では未対応");
-                    if(!s.isSupported||Internal(s)||(s.name=="Hidden/NNToonGlobalMaskArrayPilot"||s.name=="Hidden/NNToonRGBAAlbedoArrayPilot"||s.name=="Hidden/NNToonRGBANormalArrayPilot"||s.name=="Hidden/NNToonOptimizerNoRGBANormal"||s.name=="Hidden/NNToonOptimizerPackedNoRGBANormal"||s.name=="Hidden/NNToonOptimizerUnusedProfile")||(!allVariants&&s.name!="NN/NNToon Shader"&&s.name!="Hidden/NNToonTransparent"&&s.name!="Hidden/NNToonCutout"&&s.name!="Hidden/NNToonOutline"))
+                    if(!s.isSupported||Internal(s)||(s.name=="Hidden/NNToonGlobalMaskArrayPilot"||s.name=="Hidden/NNToonRGBAAlbedoArrayPilot"||s.name=="Hidden/NNToonRGBANormalArrayPilot"||s.name=="Hidden/NNToonOptimizerNoRGBANormal"||s.name=="Hidden/NNToonOptimizerPackedNoRGBANormal"||s.name=="Hidden/NNToonOptimizerUnusedProfile"||s.name=="Hidden/NNToonDetailPilot")||(!allVariants&&s.name!="NN/NNToon Shader"&&s.name!="Hidden/NNToonTransparent"&&s.name!="Hidden/NNToonCutout"&&s.name!="Hidden/NNToonOutline"))
                     {
-                        string reason=s.name=="Hidden/NNToonOptimizerUnusedProfile"?"Optimizer専用：Optimizer 5機能除外検証を実行":s.name=="Hidden/NNToonOptimizerPackedNoRGBANormal"?"Optimizer専用：Optimizer 統合検証を実行":s.name=="Hidden/NNToonOptimizerNoRGBANormal"?"Optimizer専用：Optimizer 描画・安全性検証を実行":s.name=="Hidden/NNToonRGBANormalArrayPilot"?"配列専用：RGBA ノーマル配列描画検証を実行":s.name=="Hidden/NNToonRGBAAlbedoArrayPilot"?"配列専用：RGBA カラー配列描画検証を実行":s.name=="Hidden/NNToonGlobalMaskArrayPilot"?"配列専用：Global Mask 配列描画検証を実行":s.name.Contains("baker")?"Baker専用処理：通常プレビュー対象外。NN追加機能の焼き込みは未検証":s.name.Contains("ltspass")?"UsePass等の内部パス：公開シェーダー経由で描画検査":"旧互換・GPU非対応、または選択範囲外";
+                        string reason=s.name=="Hidden/NNToonDetailPilot"?"Detail Map専用：Detail Map 描画検証を実行":s.name=="Hidden/NNToonOptimizerUnusedProfile"?"Optimizer専用：Optimizer 5機能除外検証を実行":s.name=="Hidden/NNToonOptimizerPackedNoRGBANormal"?"Optimizer専用：Optimizer 統合検証を実行":s.name=="Hidden/NNToonOptimizerNoRGBANormal"?"Optimizer専用：Optimizer 描画・安全性検証を実行":s.name=="Hidden/NNToonRGBANormalArrayPilot"?"配列専用：RGBA ノーマル配列描画検証を実行":s.name=="Hidden/NNToonRGBAAlbedoArrayPilot"?"配列専用：RGBA カラー配列描画検証を実行":s.name=="Hidden/NNToonGlobalMaskArrayPilot"?"配列専用：Global Mask 配列描画検証を実行":s.name.Contains("baker")?"Baker専用処理：通常プレビュー対象外。NN追加機能の焼き込みは未検証":s.name.Contains("ltspass")?"UsePass等の内部パス：公開シェーダー経由で描画検査":"旧互換・GPU非対応、または選択範囲外";
                         Add(report,s,"描画検証","対象外",reason);continue;
                     }
                     Material baseline=new Material(s){hideFlags=HideFlags.HideAndDontSave};
