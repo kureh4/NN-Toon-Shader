@@ -812,6 +812,41 @@ namespace NNToon
                 Debug.Log("NN RGBA Normal Array self-test: "+passed+" / 29 PASS (executed "+total+"; imported normal formats and VRChat build pending)");
             }
         }
+        // Use the real imported normal encoding in both paths; temporary materials only.
+        internal static void CompareImportedNormalArray(Material source,Material generated,out bool parity,out bool effect,out string detail)
+        {
+            parity=false;effect=false;detail="";
+            PreviewRenderUtility preview=null;Mesh mesh=null;Texture2D pattern=null;Material a=null,b=null;
+            try
+            {
+                preview=new PreviewRenderUtility();mesh=Sphere();pattern=MakeTexture(0);
+                a=new Material(source);b=new Material(generated);
+                foreach(var m in new[]{a,b})
+                {
+                    SetupBase(m,pattern);
+                    T(m,"_NNPoiRGBAMask",Texture2D.whiteTexture);
+                    F(m,"_NNGlobalMaskEnabled",0);F(m,"_NNPoiChromatize",0);F(m,"_NNPoiHueEnabled",0);
+                    F(m,"_NNPoiRGBAEnabled",1);F(m,"_NNPoiRGBANormalEnabled",1);
+                    F(m,"_NNPoiRGBATextureEnabled",0);F(m,"_NNPoiRGBAEmissionEnabled",0);F(m,"_NNPoiRGBAPBREnabled",0);
+                    F(m,"_AsUnlit",0);F(m,"_UseShadow",1);F(m,"_UseReflection",1);F(m,"_Smoothness",.7f);F(m,"_ShadowNormalStrength",1);
+                    foreach(char c in "RGBA")C(m,"_NNPoiRGBA"+c+"Color",new Color(1,1,1,0));
+                }
+                var x=Render(preview,mesh,a,null);
+                float threshold=Mathf.Max(.001f,Difference(x,Render(preview,mesh,a,null))*4+.0005f);
+                var y=Render(preview,mesh,b,null);
+                F(b,"_NNPoiRGBANormalEnabled",0);
+                var z=Render(preview,mesh,b,null);
+                float delta=Difference(x,y),changed=Difference(y,z);
+                parity=HasGeometry(x)&&HasGeometry(y)&&!Pink(x)&&!Pink(y)&&delta<=threshold;
+                effect=HasGeometry(y)&&HasGeometry(z)&&!Pink(y)&&!Pink(z)&&changed>threshold;
+                detail="diff="+delta+" normalEffect="+changed+" threshold="+threshold;
+            }
+            finally
+            {
+                if(preview!=null)preview.Cleanup();
+                foreach(var o in new UnityEngine.Object[]{mesh,pattern,a,b})if(o)DestroyImmediate(o);
+            }
+        }
         void Run()
         {
             report=new Report{unity=Application.unityVersion,graphics=SystemInfo.graphicsDeviceType.ToString(),timestamp=DateTime.Now.ToString("o"),validatorVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.nekoneko.nntoon")?.version??"unknown",lilToonVersion=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="jp.lilxyzw.liltoon")?.version??"未導入",fullSweep=fullSweep,allVariants=allVariants};
