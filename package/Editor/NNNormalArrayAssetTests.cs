@@ -18,7 +18,7 @@ namespace NekoNeko.NNToon
             Texture2D png=null;
             Texture2DArray array=null;
             int passed=0,total=0;
-            const int expected=18;
+            const int expected=24;
             void Check(string label,bool ok)
             {
                 total++;
@@ -103,6 +103,9 @@ namespace NekoNeko.NNToon
                         Enumerable.Range(0,4).All(i=>Equal(info.generatedNormalArray,i,layers[i])));
                     Check(f+" all three arrays and strengths",NNGlobalMaskArrayInspector.CanEdit(info.generatedMaterial,info) &&
                         Enumerable.Range(0,4).All(i=>info.generatedMaterial.GetFloat("_NNPoiRGBA"+"RGBA"[i]+"NormalStrength")==source.GetFloat("_NNPoiRGBA"+"RGBA"[i]+"NormalStrength")));
+                    global::NNToon.NNShaderValidationWindow.CompareImportedNormalArray(source,info.generatedMaterial,out bool parity,out bool effect,out string detail);
+                    Check(f+" imported normal draw parity "+detail,parity);
+                    Check(f+" imported normal effect observed "+detail,effect);
                 }
                 var last=source.GetTexture(NNNormalArrayBuilder.Properties[3]);
                 source.SetTexture(NNNormalArrayBuilder.Properties[3],null);
@@ -122,7 +125,7 @@ namespace NekoNeko.NNToon
                 if(source && !EditorUtility.IsPersistent(source))Object.DestroyImmediate(source);
                 if(!string.IsNullOrEmpty(folder) && AssetDatabase.IsValidFolder(folder) && !AssetDatabase.DeleteAsset(folder))
                     Debug.LogError("NN Normal Asset: 検証フォルダ削除失敗 "+folder);
-                Debug.Log("NN Normal Array asset self-test: "+passed+" / "+expected+" PASS (executed "+total+"; imported draw parity and VRChat build pending)");
+                Debug.Log("NN Normal Array asset self-test: "+passed+" / "+expected+" PASS (executed "+total+"; VRChat build pending)");
             }
         }
     }
