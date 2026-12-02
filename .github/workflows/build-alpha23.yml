@@ -1,0 +1,25 @@
+name: Build alpha.23 Unity validation hotfix
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/build-alpha23.yml
+      - tools/release_alpha23.py
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 tools/release_alpha23.py
+      - name: Publish verified VCC package
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f package/package.json package/Editor/NNUpdateNotice.cs docs/index.json docs/changelog.html docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.23.zip extension-0223-report.json
+          git commit -m "Publish alpha.23 texture budget hotfix"
+          git push origin HEAD:refs/heads/main
