@@ -29,3 +29,6 @@ Status: design only; no GPU feature has been enabled. Source comparison: Poiyomi
 - Same demanded slot sampled once per color-pipeline invocation. This is source-level structure, not a GPU benchmark or sharing across all features/passes.
 - Static checks: allProperties=PASS, defaultOff=PASS, oneSamplePerSlot=PASS, selectorGuard=PASS, disabledGuard=PASS, preserveOldPipeline=PASS, guiGuard=PASS, bakerGuard=PASS, rulesReviewOnly=PASS
 - Unity compile/render, special variants, compatibility and GPU tests remain pending. No VCC publication.
+
+## Alpha.23 texture-budget hotfix
+User Unity 2022.3.22f1 log reports opaque provider 65 texture parameters / 64 supported on D3D11, followed by incompatible keyword space. Remove the fourth Global Mask GPU binding and sample, retain all ShaderLab properties and IDs. 13–16 temporarily fall back to no masking; Inspector exposes 1–12 and warns about saved slot 4 values. Remove signed integer division. Unity retest required; actual reflected texture count and keyword error resolution not yet proven. Full four-slot support needs a budget-aware design (e.g. array packing with explicit compatibility checks). C# transient errors were followed by a successful build in the supplied log.
