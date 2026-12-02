@@ -631,6 +631,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.35.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "68ec658546957f6cd7e0b8f6a27946f7abd955bf0691bc1dc6a14313733a4893"
+        },
+        "0.2.0-alpha.36": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.36",
+          "unity": "2022.3",
+          "description": "Preserve NN extension shaders during avatar build; explicit Optimizer profiles retained; runtime retest required.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.36.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "cf71eff3574ebb9bee2f0bcbb103eb448349c02dd5a6b3735cca1db450496330"
         }
       }
     }
