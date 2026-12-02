@@ -47,17 +47,18 @@ namespace NekoNeko.NNToon
                 NNNormalArrayBuilder.Properties.Any(n=>p.IndexOf(n,StringComparison.Ordinal)>=0) ||
                 "RGBA".Any(c=>p.IndexOf("_NNPoiRGBA"+c+"NormalStrength",StringComparison.Ordinal)>=0);
         }
-        internal static List<string> ClipRisks(Material source,IEnumerable<AnimationClip> clips)
+        internal static List<string> ClipRisks(Material source,IEnumerable<AnimationClip> clips,bool packing=false)
         {
             var risks=new List<string>();
+            bool Relevant(EditorCurveBinding b)=>RelevantBinding(b) || (packing && NNGlobalMaskArrayBuilder.MaskProperties.Concat(NNGlobalMaskArrayBuilder.AlbedoProperties).Any(n=>(b.propertyName??"").IndexOf(n,StringComparison.Ordinal)>=0));
             foreach(var clip in clips)
             {
                 if(!clip)continue;
                 foreach(var b in AnimationUtility.GetCurveBindings(clip))
-                    if(RelevantBinding(b))risks.Add(clip.name+" / "+b.path+" / "+b.propertyName);
+                    if(Relevant(b))risks.Add(clip.name+" / "+b.path+" / "+b.propertyName);
                 foreach(var b in AnimationUtility.GetObjectReferenceCurveBindings(clip))
                 {
-                    if(RelevantBinding(b))risks.Add(clip.name+" / "+b.path+" / "+b.propertyName);
+                    if(Relevant(b))risks.Add(clip.name+" / "+b.path+" / "+b.propertyName);
                     foreach(var k in AnimationUtility.GetObjectReferenceCurve(clip,b))
                         if(k.value==source)risks.Add(clip.name+" / 元マテリアルへの差し替え");
                 }
@@ -115,42 +116,54 @@ namespace NekoNeko.NNToon
     internal sealed class NNOptimizerWindow : EditorWindow
     {
         private Material source,scannedSource;
-        private List<string> risks;
+        private List<string> risks,packingRisks;
         private bool acknowledged;
         private Vector2 scroll;
         [MenuItem("ねこねこツール/NN - Toon Shader/Shader Optimizer (試験版)")]
         internal static void Open()
         {
             var w=GetWindow<NNOptimizerWindow>("NN Shader Optimizer");
-            w.source=Selection.activeObject as Material;w.risks=null;w.acknowledged=false;
+            w.source=Selection.activeObject as Material;w.risks=null;w.packingRisks=null;w.acknowledged=false;
         }
         private void OnGUI()
         {
             EditorGUILayout.HelpBox("通常Opaqueの最適化コピーを生成します。元マテリアル・Renderer・アニメーションは変更しません。",MessageType.Info);
             EditorGUI.BeginChangeCheck();
             source=(Material)EditorGUILayout.ObjectField("元マテリアル",source,typeof(Material),false);
-            if(EditorGUI.EndChangeCheck()){risks=null;acknowledged=false;}
+            if(EditorGUI.EndChangeCheck()){risks=null;packingRisks=null;acknowledged=false;}
             if(!source)return;
             for(int mode=0;mode<3;mode++)
             {
                 string reason=NNGlobalMaskArrayBuilder.Validate(source,mode>0,mode>1);
                 EditorGUILayout.LabelField(new[]{"Global Mask","Global Mask + RGBAカラー","3配列"}[mode],reason??"形式適合");
             }
-            if(GUILayout.Button("配列方式を選択・生成"))NNGlobalMaskArrayWindow.OpenFor(source);
+            EditorGUILayout.HelpBox("配列化では画像差し替えや関連プロパティ曲線も保守的に検査します。検出時はこの画面からの生成を保留します。",MessageType.Info);
+            if(packingRisks!=null)EditorGUILayout.LabelField("配列化関連候補 "+packingRisks.Count+" 件");
+            using(new EditorGUI.DisabledScope(packingRisks==null||packingRisks.Count!=0||scannedSource!=source))
+            if(GUILayout.Button("配列方式を選択・生成"))
+            {
+                try
+                {
+                    packingRisks=NNOptimizerPlanner.ClipRisks(source,NNOptimizerPlanner.ProjectClips(),true);
+                    if(packingRisks.Count==0)NNGlobalMaskArrayWindow.OpenFor(source);
+                    else EditorUtility.DisplayDialog("配列化保留","関連アニメーションを検出しました。","OK");
+                }
+                catch(Exception e){packingRisks=null;Debug.LogException(e);}
+            }
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("コンパイル時除外：RGBA法線のみ",EditorStyles.boldLabel);
             string error=NNOptimizerPlanner.StaticStateError(source);
             if(error!=null)EditorGUILayout.HelpBox(error,MessageType.Warning);
             if(GUILayout.Button("プロジェクトのAnimationClipを事前検査"))
             {
-                try{risks=NNOptimizerPlanner.ClipRisks(source,NNOptimizerPlanner.ProjectClips());scannedSource=source;acknowledged=false;}
-                catch(Exception e){risks=null;Debug.LogException(e);}
+                try{var clips=NNOptimizerPlanner.ProjectClips();risks=NNOptimizerPlanner.ClipRisks(source,clips);packingRisks=NNOptimizerPlanner.ClipRisks(source,clips,true);scannedSource=source;acknowledged=false;}
+                catch(Exception e){risks=null;packingRisks=null;Debug.LogException(e);}
             }
             if(risks!=null)
             {
                 EditorGUILayout.LabelField("関連候補 "+risks.Count+" 件");
                 scroll=EditorGUILayout.BeginScrollView(scroll,GUILayout.MaxHeight(120));
-                foreach(string line in risks)EditorGUILayout.LabelField(line,EditorStyles.wordWrappedLabel);
+                foreach(string line in risks.Concat(packingRisks??new List<string>()).Distinct())EditorGUILayout.LabelField(line,EditorStyles.wordWrappedLabel);
                 EditorGUILayout.EndScrollView();
             }
             EditorGUILayout.HelpBox("検査は保存済みAnimationClipが対象。動的生成、外部スクリプト、MaterialPropertyBlock、ビルド時の追加処理は検出保証外。除外後はRGBA法線をONにしても反映されません。",MessageType.Warning);
