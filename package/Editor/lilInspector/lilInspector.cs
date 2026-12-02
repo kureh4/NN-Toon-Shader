@@ -48,6 +48,12 @@ namespace NNToon
 
         public void DrawAllGUI(MaterialEditor materialEditor, MaterialProperty[] props, Material material)
         {
+            // Generated array copies must not enter the generic editor, including Multi-Editor.
+            if(materialEditor.targets.Any(t=>t is Material m && m.shader && m.shader.name==global::NekoNeko.NNToon.NNGlobalMaskArrayBuilder.ArrayShader))
+            {
+                EditorGUILayout.HelpBox("配列生成マテリアルは専用Inspectorで個別に編集してください。",MessageType.Info);
+                return;
+            }
             // workaround for Unity bug (https://issuetracker.unity3d.com/issues/uv1-data-is-lost-during-assetbundle-build-when-optimize-mesh-data-is-on)
             #if UNITY_2021_1_OR_NEWER
             if(PlayerSettings.stripUnusedMeshComponents && lilEditorGUI.AutoFixHelpBox(GetLoc("sWarnOptimiseMeshData")))
