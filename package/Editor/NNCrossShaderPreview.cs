@@ -92,7 +92,7 @@ namespace NekoNeko.NNToon
                 throw new InvalidOperationException("基本プロパティ型不一致");
         }
 
-        private static Material ConvertBase(Material source, Shader target, List<string> notes = null)
+        private static Material ConvertBase(Material source, Shader target, List<string> notes = null, bool shadowProbe = false)
         {
             RequireOpaque(source);
             var copy = new Material(target);
@@ -113,6 +113,11 @@ namespace NekoNeko.NNToon
                 CopyFeatureData(source, copy, notes);
                 CopyAdditiveEmissionCandidate(source, copy, notes);
                 CopyMatcapBlendCandidate(source, copy, notes);
+                if (shadowProbe && copy.shader.name == Poi && source.shader.name != Poi && Number(source,"_UseShadow")==1)
+                {
+                    SetProbeFeature(copy,"Shadow",null);
+                    notes?.Add("SHADOW TEST PRESET: explicit multilayer mode for diagnostic only");
+                }
                 CopyShadowData(source, copy, notes);
                 RequireOpaque(copy);
                 return copy;
@@ -733,7 +738,7 @@ namespace NekoNeko.NNToon
                             {
                                 a=new Material(Resolve(Shaders[i]));
                                 SetProbeFeature(a,feature,normal);
-                                var notes=new List<string>();b=ConvertBase(a,Resolve(Shaders[j]),notes);
+                                var notes=new List<string>();b=ConvertBase(a,Resolve(Shaders[j]),notes,feature=="Shadow");
                                 log.AppendLine(id+" / "+string.Join(" | ",notes));
                                 // Keep identical paired lighting. Source response recorded separately.
                                 var rot=Quaternion.Euler(35,-35,0);
