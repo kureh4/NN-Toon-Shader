@@ -339,6 +339,24 @@ namespace NekoNeko.NNToon
             }
             finally { DestroyImmediate(tex); }
             log.AppendLine("PASS: " + passed + " / HOLD: " + held + " / Total: 6");
+            // A negative range test should reject unsupported negative normal strength on Poiyomi.
+            Material negative = null, negativeCopy = null;
+            try
+            {
+                negative = new Material(Resolve(NN));
+                SetNumber(negative, "_BumpScale", -1f, false);
+                try
+                {
+                    negativeCopy = ConvertBase(negative, Resolve(Poi));
+                    log.AppendLine("NEGATIVE CASE HOLD: negative normal strength accepted; check Poiyomi version/range");
+                }
+                catch (InvalidOperationException e)
+                {
+                    log.AppendLine((e.Message == "範囲外: _BumpScale" ? "NEGATIVE CASE PASS: " : "NEGATIVE CASE HOLD: ") + e.Message);
+                }
+            }
+            catch (Exception e) { log.AppendLine("NEGATIVE CASE HOLD: " + e.Message); }
+            finally { if (negativeCopy) DestroyImmediate(negativeCopy); if (negative) DestroyImmediate(negative); }
             log.AppendLine("Normal activation switch data: PASS " + switchPassed + " / HOLD " + switchHeld + " (only on successful data routes)");
             log.AppendLine("値の保持テストのみ。描画、機能全体、アニメーションの等価性は未検証。");
             Finish(log);
