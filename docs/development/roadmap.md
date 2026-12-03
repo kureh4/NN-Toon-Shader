@@ -1,6 +1,6 @@
 # NN - Toon Shader parallel development roadmap
 
-Status at alpha.49 (implementation; Unity validation pending unless stated).
+Status at alpha.50 (implementation; Unity validation pending unless stated).
 
 | Workstream | Current evidence | Next steps |
 |---|---|---|
@@ -120,5 +120,14 @@ No new shader feature port or automatic optimizer mutation in this release; all 
 - Unity 2022.2 asynchronous shader compilation documentation identifies solid cyan dummy shader during compilation. Alpha.48 exact cyan is consistent with this, not definitive causal proof. Disable ShaderUtil.allowAsyncCompilation around Camera.Render and restore in finally; reject cyan in comparison. Optimizer capture inherits the same guard.
 - Dedicated same-shader ON/OFF diagnosis on transient lit baseline: normal, additive emission, shadow/preset; log pass names, keywords, switches and image differences. Poi shadow test uses multilayer vs flat preset, not a boolean toggle. Raw EXR and tone mapped PNG. No shader asset changes.
 - Preserve _UseShadow and _ShadowStrength between lil and NN; retain cross-family semantic holds.
-- [ ] Unity compile, rerun HDR diagnostics and 9 feature toggles, confirm cyan cause
+- [x] User alpha.49: 9/9 toggle responses, cyan=0; HDR controls exact; 24/24 captures, 4 usable (shadow lil/NN bidirectional exact, lil/NN -> Poi mean .02012). Flat tests held. Sync correction effective; definitive root-cause instrumentation not performed.
 - [ ] Prior optimizer, restore, special variants, animation and feature integration remain open
+
+## Alpha.50 (Unity validation pending)
+
+- Baseline shadow enabled for normal/emission/MatCap probes, transient reverse multilayer test preset retained. Audited Poiyomi mode 1 and matching local keyword -> lil/NN _UseShadow=1 candidate; no general lighting equivalence claim.
+- Explicit expected-flat Base only can be measured if both captures flat and valid, cyan/pink/nonfinite/repeat/visibility guards retained. Lit comparisons still require nonflat. Optimizer probe still conservative, logs validity.
+- 30 cross-route comparisons: Base, Normal, Emission, Shadow, MatCap. Signed per-pixel ON minus OFF feature contribution difference removes baseline color offset for Normal, Emission, MatCap; independent nonzero response check. Not full parity. MatCap activation on target only in diagnostic, single operator candidate; UV/mask/lighting differences remain.
+- Copy lil-family min/max/monochrome/unlit data. Cross-family min/max values diagnostic only; Poi cap enable, luminance and light equations differ. No arbitrary numerical compensation.
+- [ ] 30 captures, feature delta diagnostics, reverse shadow and MatCap validation
+- [ ] Optimizer render comparison, restore, five variants, animation, shader feature integration and automatic build optimization remain open
