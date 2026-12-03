@@ -1,6 +1,6 @@
 # NN - Toon Shader parallel development roadmap
 
-Status at alpha.51 (implementation; Unity validation pending unless stated).
+Status at alpha.52 (implementation; Unity validation pending unless stated).
 
 | Workstream | Current evidence | Next steps |
 |---|---|---|
@@ -138,5 +138,13 @@ No new shader feature port or automatic optimizer mutation in this release; all 
 - Add EmissionHDR strength 2.5 case to six routes (36 comparisons); preserve alpha. Mask/channel mapping and second emission remain open; no arbitrary brightness correction.
 - Transient native gain vs RGB-folded reference, then two optimizer profiles with gain readback, animation eligibility and calibrated render comparison. No GPU timing, build mutation or automatic application.
 - Lighting/normal/MatCap remaining cross-family differences recorded, not corrected by a single scene's fitted coefficient. No full semantic equivalence claim.
-- [ ] Unity compile and native gain reference/optimizer diagnostics; 36 cross-route measurements
+- [x] User alpha.51: 36/36 usable, HDR signed deltas 6/6 zero; native gain 2.5 reference and NoRGBANormal/UnusedProfile captures zero to reported precision. No GPU timing.
 - [ ] Mask/multiple emission, MatCap projection, full shadow and lighting mapping, other variants, restore, clips, UI and automatic optimization
+
+## Alpha.52 (Unity validation pending)
+
+- Independent second emission gain 0..20 default 1, same guarded opaque BRP paths and optimized profile declarations as first. Both sliders exposed. Native test now first 2.5, second 3 vs RGB-folded reference and both optimizer profiles.
+- Native first gain mapping: NN to lil folds RGB for restricted additive, NN to Poi combines gain and blend in strength, Poi to NN uses native gain with blend. Unsupported non-neutral source gain holds. Second additive layer mapping uses audited Poi layer 1 / lil second names, white-mask restricted cross-family subset; actual draw semantics require verification. First and second lil-family mask/ST data copied in supported cases; no claim of arbitrary masked cross-family conversion. No third/fourth layer, advanced modifiers or animation conversion.
+- Six dual-emission route tests with independent signed feature deltas; existing 36-case suite retained. No automatic application or GPU timing.
+- Lighting, normal and MatCap error corrections and automated build mutation remain open. No new claim of coverage beyond this subset.
+- [ ] Unity compile, dual native and optimizer reference tests, six dual-emission routes
