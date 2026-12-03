@@ -903,6 +903,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.51.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "7111f7f7e0841a0d05b5d4c77b92a36dac01b8d4f21c20ddd4471714cbcd5e28"
+        },
+        "0.2.0-alpha.52": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.52",
+          "unity": "2022.3",
+          "description": "Independent dual HDR emission gains, restricted two-layer cross-shader conversion and optimizer fixtures.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.52.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "8fb57f5f27a48d579d86926425fb4855c5f9febe6a273af1ced750f011f0ace2"
         }
       }
     }
