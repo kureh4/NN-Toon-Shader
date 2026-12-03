@@ -1,6 +1,6 @@
 # NN - Toon Shader parallel development roadmap
 
-Status at alpha.47 (implementation; Unity validation pending unless stated).
+Status at alpha.48 (implementation; Unity validation pending unless stated).
 
 | Workstream | Current evidence | Next steps |
 |---|---|---|
@@ -98,8 +98,18 @@ Earlier alpha.41/42 restoration, special variants, clip tests and automatic opti
 - Poiyomi multilayer source fixture sets mode 1 and its exact local keyword on a transient material, tests only Poi -> lil/NN data. No automatic target preset conversion or shadow equation certification.
 - MatCap single operator weights (replace/add/screen/multiply) candidate, only one supported operator; destination activation remains unchanged. Poiyomi operates on baseColor before lighting, NN uses fd.col and distinct view UV/masks; no equivalence certification. Multi-op and special settings remain open.
 - Optimizer: selected saved material eligibility and isolated transient optimized copy render probe, no avatar/build replacement; existing build audit untouched. Actual GPU timing and safe build mutation pending.
-- [ ] Unity compilation, capture stability and metrics for 12 comparisons
-- [ ] Multilayer data and MatCap candidate fixture verification
+- [x] alpha.47 user log: 12/12 captures; uploaded PNGs confirm white saturation for lil/NN and near cyan for Poi. All parity conclusions invalid; capture pipeline requires correction.
+- [x] Multilayer source data 2/2 user-verified
+- [ ] MatCap candidate fixture verification
 - [ ] Optimizer comparison, existing restore/clip/variant/build checks
 
 No new shader feature port or automatic optimizer mutation in this release; all earlier workstreams remain open.
+
+## Alpha.48 (Unity validation pending)
+
+- Retire alpha.47 LDR/Blit comparisons as evidence of parity. Reopened uploaded PNGs: central disk averages lil/NN 255,255,255 and Poi 0.35,255,255, identical across both lighting directions. Exact cause not established.
+- Explicit isolated preview scene Camera.scene, Camera.Render into ARGBFloat, RGBAFloat readback without PreviewRenderUtility or Graphics.Blit. Editor-only known-value shader .125/.375/2 verifies readback and repeat; Standard material light response verifies light changes. Fail closed before conversion measurements if controls fail.
+- Base, imported normal, additive emission, multilayer shadow separately, six routes each. Source light-response diagnostic, nonfinite/flat/pinned channels/black/pink/foreground/repeat checks. Float EXR source and target, tone-mapped PNG and metrics. No automatic parity certification.
+- Reverse multilayer target preset only in transient shadow probe, not general converter. Optimizer render probe uses same calibrated HDR capture. No automatic build replacement or shader feature port in this release.
+- [ ] Control pass, 24 isolated captures, inspect EXR and PNG, resolve actual cause of alpha.47 anomaly
+- [ ] Prior outstanding optimizer, restore, variant, clip, MatCap and full feature integration checks
