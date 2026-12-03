@@ -767,6 +767,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.43.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "bb971d8e8ff425d062f2a20a97f2e1eaddacfed1559f3f8fa670ce40dfc5421a"
+        },
+        "0.2.0-alpha.44": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.44",
+          "unity": "2022.3",
+          "description": "Six-route opaque partial comparison of base values, render state and primary normal data; activation guards.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.44.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "47fd4a14ace0557f80c6b18b131ce4b394966d94cd2a7af92fd68b962cec166e"
         }
       }
     }
