@@ -51,6 +51,7 @@ namespace NekoNeko.NNToon
             if (GUILayout.Button("実ノーマル・加算発光の専用テスト")) SemanticFixture();
             if (GUILayout.Button("HDR描画環境検査・機能別比較")) RenderLatestFixture();
             if (GUILayout.Button("NN発光強度・最適化専用テスト")) NativeGainAndOptimizerTest();
+            if (GUILayout.Button("第1・第2発光 双方向専用テスト")) DualEmissionFixture();
             if (GUILayout.Button("同期コンパイル・機能ON/OFF診断")) FeatureToggleDiagnostics();
             if (GUILayout.Button("多層影の専用データテスト")) ShadowFixture();
             using (new EditorGUI.DisabledScope(!material || !confirmed))
@@ -278,6 +279,7 @@ namespace NekoNeko.NNToon
             {
                 foreach (string p in new[] { "_UseEmission", "_EmissionBlendMode", "_UseMatCap", "_MatCapBlendMode" })
                     SetNumber(copy, p, Number(source, p), true);
+                CopyTextureData(source,copy,"_EmissionBlendMask","_EmissionBlendMask");
                 foreach (string p in new[] { "_EmissionBlend", "_MatCapBlend" })
                     SetNumber(copy, p, Number(source, p), false);
                 notes?.Add("EMISSION/MATCAP SWITCH/BLEND DATA PASS: lilToon-family only");
@@ -902,7 +904,12 @@ namespace NekoNeko.NNToon
             if(feature=="Emission"||feature=="EmissionHDR")
             {
                 SetNumber(m,poi?"_EnableEmission":"_UseEmission",0,true);
-                if(poi)m.DisableKeyword("_EMISSION");
+                if(poi){SetNumber(m,"_EmissionStrength",0,false);if(Number(m,"_EnableEmission1")==0)m.DisableKeyword("_EMISSION");}
+            }
+            if(feature=="Emission2nd")
+            {
+                SetNumber(m,poi?"_EnableEmission1":"_UseEmission2nd",0,true);
+                if(poi)SetNumber(m,"_EmissionStrength1",0,false);
             }
             if(feature=="MatCap")
             {
@@ -936,6 +943,57 @@ namespace NekoNeko.NNToon
         }
 
 
+
+        private void DualEmissionFixture()
+        {
+            var log=new StringBuilder("NN Cross Converter / alpha.52 / dual additive emission fixture\n");
+            string folder=null;
+            try
+            {
+                if(GraphicsSettings.currentRenderPipeline!=null||SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null)throw new InvalidOperationException("Built-in GPU required");
+                folder=NewFolder("DualEmissionFixture");
+                if(!CaptureControl(log))throw new InvalidOperationException("Control failed");
+                int completed=0,valid=0;
+                for(int i=0;i<Shaders.Length;i++)for(int j=0;j<Shaders.Length;j++)
+                {
+                    if(i==j)continue;
+                    Material a=null,b=null;Texture2D x=null,y=null,z=null;
+                    try
+                    {
+                        a=new Material(Resolve(Shaders[i]));
+                        SetProbeFeature(a,"Shadow",null);SetProbeFeature(a,"Emission",null);
+                        bool poi=Shaders[i]==Poi;
+                        if(poi)
+                        {
+                            a.SetColor("_EmissionColor1",new Color(.4f,.2f,.1f,.8f));
+                            SetNumber(a,"_EmissionStrength1",1.8f,false);SetNumber(a,"_EnableEmission1",1,true);
+                        }
+                        else
+                        {
+                            a.SetColor("_Emission2ndColor",Shaders[i]==NN?new Color(.4f,.2f,.1f,.8f):new Color(.72f,.36f,.18f,.8f));
+                            SetNumber(a,"_UseEmission2nd",1,true);SetNumber(a,"_Emission2ndBlendMode",1,true);
+                            SetNumber(a,"_Emission2ndBlend",Shaders[i]==NN?.6f:1f,false);
+                            if(Shaders[i]==NN){SetNumber(a,"_NNEmissionGain",2.5f,false);SetNumber(a,"_NNEmission2ndGain",3f,false);}
+                        }
+                        var notes=new List<string>();b=ConvertBase(a,Resolve(Shaders[j]),notes,true);
+                        log.AppendLine(Shaders[i]+" -> "+Shaders[j]+" / "+string.Join(" | ",notes));
+                        var rot=Quaternion.Euler(35,-35,0);
+                        x=CaptureMaterial(a,rot);y=CaptureMaterial(a,rot);z=CaptureMaterial(b,rot);
+                        if(CompareCapture(x,y,z,folder+"/"+i+"_to_"+j+".png",log))valid++;
+                        FeatureDelta(a,b,x,z,"Emission",rot,log);
+                        FeatureDelta(a,b,x,z,"Emission2nd",rot,log);
+                        completed++;
+                    }
+                    catch(Exception e){log.AppendLine("HOLD "+i+" -> "+j+" / "+e.Message);}
+                    finally{if(x)DestroyImmediate(x);if(y)DestroyImmediate(y);if(z)DestroyImmediate(z);if(a)DestroyImmediate(a);if(b)DestroyImmediate(b);}
+                }
+                log.AppendLine("Completed: "+completed+"/6 / usable: "+valid+"; white-mask additive subset only.");
+            }
+            catch(Exception e){log.AppendLine("BLOCK: "+e.Message);}
+            finally{if(folder!=null){System.IO.File.WriteAllText(folder+"/Report.txt",log.ToString());AssetDatabase.Refresh();}}
+            Finish(log);
+        }
+
         private void NativeGainAndOptimizerTest()
         {
             var log=new StringBuilder("NN Toon / alpha.52 / native HDR gain and optimizer fixture\n");
@@ -951,13 +1009,21 @@ namespace NekoNeko.NNToon
                 SetProbeFeature(source,"Shadow",null);
                 SetProbeFeature(source,"Emission",null);
                 SetNumber(source,"_NNEmissionGain",2.5f,false);
+                SetNumber(source,"_UseEmission2nd",1,true);
+                SetNumber(source,"_Emission2ndBlendMode",1,true);
+                SetNumber(source,"_Emission2ndBlend",.6f,false);
+                source.SetColor("_Emission2ndColor",new Color(.4f,.2f,.1f,.8f));
+                SetNumber(source,"_NNEmission2ndGain",3f,false);
                 folded=new Material(source);
                 SetNumber(folded,"_NNEmissionGain",1,false);
                 var color=source.GetColor("_EmissionColor");
                 folded.SetColor("_EmissionColor",new Color(color.r*2.5f,color.g*2.5f,color.b*2.5f,color.a));
+                SetNumber(folded,"_NNEmission2ndGain",1,false);
+                var color2=source.GetColor("_Emission2ndColor");
+                folded.SetColor("_Emission2ndColor",new Color(color2.r*3,color2.g*3,color2.b*3,color2.a));
                 var rot=Quaternion.Euler(35,-35,0);
                 a=CaptureMaterial(source,rot);repeat=CaptureMaterial(source,rot);b=CaptureMaterial(folded,rot);
-                log.AppendLine("NATIVE GAIN vs RGB-folded reference (gain 2.5)");
+                log.AppendLine("DUAL NATIVE GAIN vs RGB-folded reference (2.5 and 3)");
                 bool good=CompareCapture(a,repeat,b,folder+"/NativeGain.png",log);
                 log.AppendLine("Native gain capture valid="+good);
                 DestroyImmediate(b);b=null;
@@ -970,7 +1036,7 @@ namespace NekoNeko.NNToon
                         if(!NNOptimizerPlanner.CanStrip(source,clips,profile))
                         {log.AppendLine("OPTIMIZER HOLD: "+tag+" / state or project animation risk");continue;}
                         copy=NNGlobalMaskArrayBuilder.CopyTyped(source,Resolve(NNOptimizerPlanner.TargetShader(profile)));
-                        if(!copy.HasProperty("_NNEmissionGain")||Number(copy,"_NNEmissionGain")!=2.5f||
+                        if(!copy.HasProperty("_NNEmissionGain")||Number(copy,"_NNEmissionGain")!=2.5f||!copy.HasProperty("_NNEmission2ndGain")||Number(copy,"_NNEmission2ndGain")!=3f||
                            copy.renderQueue!=source.renderQueue||!new HashSet<string>(copy.shaderKeywords).SetEquals(source.shaderKeywords))
                             throw new InvalidOperationException("Gain/queue/keyword readback mismatch");
                         b=CaptureMaterial(copy,rot);
