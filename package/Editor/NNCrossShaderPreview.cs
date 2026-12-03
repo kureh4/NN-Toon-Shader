@@ -49,6 +49,7 @@ namespace NekoNeko.NNToon
             if (GUILayout.Button("Poiyomi検証用マテリアルを生成")) Fixture();
             if (GUILayout.Button("6経路の拡張データセルフテスト")) SelfTest();
             if (GUILayout.Button("実ノーマル・加算発光の専用テスト")) SemanticFixture();
+            if (GUILayout.Button("最新の専用テスト素材を自動描画比較")) RenderLatestFixture();
             using (new EditorGUI.DisabledScope(!confirmed || !material))
                 if (GUILayout.Button("選択マテリアルの描画比較Prefabを生成")) ComparisonPrefab();
             if (string.IsNullOrEmpty(report)) return;
@@ -271,7 +272,7 @@ namespace NekoNeko.NNToon
 
         private void ComparisonPrefab()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.46 / comparison prefab\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.47 / comparison prefab\n");
             Material copy = null; GameObject root = null; string folder = null;
             try
             {
@@ -416,7 +417,7 @@ namespace NekoNeko.NNToon
         }
         private void SemanticFixture()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.46 / semantic fixture\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.47 / semantic fixture\n");
             string folder = null;
             Texture2D scratch = null;
             try
@@ -492,6 +493,154 @@ namespace NekoNeko.NNToon
             Finish(log);
         }
 
+
+        private const int CaptureSize = 256;
+        private static Texture2D CaptureMaterial(Material m, Quaternion rotation)
+        {
+            var preview = new PreviewRenderUtility();
+            RenderTexture rt = null;
+            var previous = RenderTexture.active;
+            Texture2D result = null;
+            bool began = false;
+            try
+            {
+                preview.camera.transform.position = new Vector3(0, 0, -3);
+                preview.camera.transform.rotation = Quaternion.identity;
+                preview.camera.orthographic = true;
+                preview.camera.orthographicSize = .7f;
+                preview.camera.clearFlags = CameraClearFlags.SolidColor;
+                preview.camera.backgroundColor = new Color(.04f,.04f,.04f,1);
+                preview.camera.allowHDR = false;
+                preview.camera.allowMSAA = false;
+                preview.camera.nearClipPlane = .1f;
+                preview.camera.farClipPlane = 10f;
+                preview.lights[0].type = LightType.Directional;
+                preview.lights[0].intensity = 1f;
+                preview.lights[0].color = Color.white;
+                preview.lights[0].transform.rotation = rotation;
+                preview.lights[1].intensity = .15f;
+                preview.lights[1].color = Color.white;
+                preview.lights[1].transform.rotation = Quaternion.Euler(15, 150, 0);
+                preview.ambientColor = new Color(.2f,.2f,.2f,1);
+                var sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                preview.AddSingleGO(sphere);
+                sphere.transform.position = Vector3.zero;
+                sphere.GetComponent<Renderer>().sharedMaterial = m;
+                preview.BeginPreview(new Rect(0,0,CaptureSize,CaptureSize), GUIStyle.none);
+                began = true;
+                preview.Render(true);
+                var rendered = preview.EndPreview();
+                began = false;
+                if (!rendered) throw new InvalidOperationException("Preview texture missing");
+                rt = RenderTexture.GetTemporary(CaptureSize,CaptureSize,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+                Graphics.Blit(rendered, rt);
+                RenderTexture.active = rt;
+                result = new Texture2D(CaptureSize,CaptureSize,TextureFormat.RGBA32,false,true);
+                result.ReadPixels(new Rect(0,0,CaptureSize,CaptureSize),0,0);
+                result.Apply();
+                return result;
+            }
+            catch { if (result) DestroyImmediate(result); throw; }
+            finally
+            {
+                RenderTexture.active = previous;
+                if (rt) RenderTexture.ReleaseTemporary(rt);
+                if (began) { try { preview.EndPreview(); } catch { } }
+                preview.Cleanup();
+            }
+        }
+        private static int Delta(Color32 a, Color32 b)
+        {
+            return Mathf.Max(Mathf.Abs(a.r-b.r), Mathf.Max(Mathf.Abs(a.g-b.g), Mathf.Abs(a.b-b.b)));
+        }
+        private static void CompareCapture(Texture2D a, Texture2D repeat, Texture2D b, string path, StringBuilder log)
+        {
+            var aa = a.GetPixels32(); var rr = repeat.GetPixels32(); var bb = b.GetPixels32();
+            int count=0, changed=0, repeatChanged=0, pink=0, visibleA=0, visibleB=0, max=0;
+            double sum=0, square=0;
+            var sheet = new Texture2D(CaptureSize*3,CaptureSize,TextureFormat.RGBA32,false,true);
+            try
+            {
+                var diff = new Color32[aa.Length];
+                for(int i=0;i<aa.Length;i++)
+                {
+                    int x=i%CaptureSize,y=i/CaptureSize;
+                    // Fixed inner disk, away from anti-aliased sphere boundary.
+                    float dx=(x+.5f-CaptureSize*.5f)/CaptureSize,dy=(y+.5f-CaptureSize*.5f)/CaptureSize;
+                    int d=Delta(aa[i],bb[i]);
+                    diff[i]=new Color32((byte)Mathf.Min(255,d*4),0,0,255);
+                    if(dx*dx+dy*dy>.30f*.30f) continue;
+                    count++;
+                    sum+=d; square+=d*d; max=Mathf.Max(max,d);
+                    if(d>2) changed++;
+                    if(Delta(aa[i],rr[i])>2) repeatChanged++;
+                    if(Delta(aa[i],aa[0])>8) visibleA++;
+                    if(Delta(bb[i],bb[0])>8) visibleB++;
+                    if((aa[i].r>220 && aa[i].b>220 && aa[i].g<35)||(bb[i].r>220 && bb[i].b>220 && bb[i].g<35)) pink++;
+                }
+                sheet.SetPixels32(0,0,CaptureSize,CaptureSize,aa);
+                sheet.SetPixels32(CaptureSize,0,CaptureSize,CaptureSize,bb);
+                sheet.SetPixels32(CaptureSize*2,0,CaptureSize,CaptureSize,diff);
+                sheet.Apply();
+                System.IO.File.WriteAllBytes(path,sheet.EncodeToPNG());
+                bool usable=visibleA>count/2 && visibleB>count/2 && pink<count/10 && repeatChanged<count/100;
+                log.AppendLine((usable?"MEASURED":"CAPTURE HOLD")+
+                    ": mean max-channel error="+(sum/count/255).ToString("F4",System.Globalization.CultureInfo.InvariantCulture)+
+                    " / RMS="+(Math.Sqrt(square/count)/255).ToString("F4",System.Globalization.CultureInfo.InvariantCulture)+
+                    " / >2LSB="+((double)changed/count*100).ToString("F2",System.Globalization.CultureInfo.InvariantCulture)+"%"+
+                    " / max="+max+" / repeat changed="+repeatChanged+"/"+count+
+                    " / foreground="+visibleA+","+visibleB+" / suspected error pink="+pink);
+            }
+            finally { DestroyImmediate(sheet); }
+        }
+        private void RenderLatestFixture()
+        {
+            var log = new StringBuilder("NN Cross Converter / alpha.47 / automatic render measurement\n");
+            try
+            {
+                if (GraphicsSettings.currentRenderPipeline != null) throw new InvalidOperationException("Built-in pipeline only");
+                if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) throw new InvalidOperationException("GPU unavailable");
+                var dirs = AssetDatabase.GetSubFolders(Root).Where(x=>x.Contains("/SemanticFixture_"))
+                    .OrderByDescending(x=>System.IO.Directory.GetLastWriteTimeUtc(x)).ToArray();
+                if (dirs.Length == 0) throw new InvalidOperationException("実ノーマル・加算発光の専用テストを先に実行してください");
+                string input=dirs[0], output=NewFolder("RenderComparison");
+                log.AppendLine("Fixture: "+input+" / output: "+output);
+                log.AppendLine("256px LDR linear readback; central disk; source repeat control; two light directions. Not VRChat or HDR equivalence.");
+                int pairs=0, captures=0;
+                for(int i=0;i<Shaders.Length;i++)
+                    for(int j=0;j<Shaders.Length;j++)
+                    {
+                        if(i==j) continue;
+                        string id=i+"_to_"+j;
+                        var a=AssetDatabase.LoadAssetAtPath<Material>(input+"/"+id+"_Source.mat");
+                        var b=AssetDatabase.LoadAssetAtPath<Material>(input+"/"+id+"_PARTIAL.mat");
+                        if(!a||!b) { log.AppendLine("HOLD: missing "+id); continue; }
+                        if(a.shader.name!=Shaders[i]||b.shader.name!=Shaders[j]) { log.AppendLine("HOLD: unexpected shader "+id); continue; }
+                        pairs++;
+                        for(int k=0;k<2;k++)
+                        {
+                            Texture2D x=null,y=null,z=null;
+                            try
+                            {
+                                var rot=Quaternion.Euler(k==0?35:65,k==0?-35:70,0);
+                                x=CaptureMaterial(a,rot); y=CaptureMaterial(a,rot); z=CaptureMaterial(b,rot);
+                                log.AppendLine(Shaders[i]+" -> "+Shaders[j]+" / light "+k);
+                                CompareCapture(x,y,z,output+"/"+id+"_Light"+k+".png",log);
+                                captures++;
+                            }
+                            catch(Exception e){log.AppendLine("CAPTURE HOLD: "+id+" / "+e.Message);}
+                            finally {if(x)DestroyImmediate(x);if(y)DestroyImmediate(y);if(z)DestroyImmediate(z);}
+                        }
+                    }
+                System.IO.File.WriteAllText(output+"/Report.txt",log.ToString());
+                AssetDatabase.Refresh();
+                log.AppendLine("Pairs: "+pairs+"/6 / completed image comparisons: "+captures+"/12");
+                log.AppendLine("PNG order: source, target, red difference (4x). No scene/avatar/material edits; no automatic equivalence certification.");
+            }
+            catch(Exception e){log.AppendLine("BLOCK: "+e.Message);}
+            Finish(log);
+        }
+
         private static string NewFolder(string label)
         {
             if (!AssetDatabase.IsValidFolder(Root)) AssetDatabase.CreateFolder("Assets", "NN_CrossShaderPreview");
@@ -508,7 +657,7 @@ namespace NekoNeko.NNToon
 
         private void Generate()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.46 / PARTIAL ONLY\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.47 / PARTIAL ONLY\n");
             int generated = 0, held = 0, same = 0;
             try
             {
@@ -552,7 +701,7 @@ namespace NekoNeko.NNToon
 
         private void Fixture()
         {
-            var log = new StringBuilder("NN Poiyomi fixture / alpha.46\n");
+            var log = new StringBuilder("NN Poiyomi fixture / alpha.47\n");
             Material m = null; Texture2D tex = null; string folder = null;
             try
             {
@@ -587,7 +736,7 @@ namespace NekoNeko.NNToon
 
         private void SelfTest()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.46 / self-test\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.47 / self-test\n");
             int passed = 0, held = 0, switchHeld = 0, switchPassed = 0;
             var tex = new Texture2D(2, 2);
             try
