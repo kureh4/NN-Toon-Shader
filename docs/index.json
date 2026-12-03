@@ -801,6 +801,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.45.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "8513cb112f3720fb7427ec3f144f0e57421c16cb5fecda2a60610fb1b4817faf"
+        },
+        "0.2.0-alpha.46": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.46",
+          "unity": "2022.3",
+          "description": "Imported normal fixtures, restricted additive emission candidates and multilayer shadow data previews.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.46.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "3b76fc7c1afb7bb13fecb156e7d4a1327f1ed6617caa4ca6291fa4b37151ff58"
         }
       }
     }
