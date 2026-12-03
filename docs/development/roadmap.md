@@ -1,6 +1,6 @@
 # NN - Toon Shader parallel development roadmap
 
-Status at alpha.45 (implementation; Unity validation pending unless stated).
+Status at alpha.46 (implementation; Unity validation pending unless stated).
 
 | Workstream | Current evidence | Next steps |
 |---|---|---|
@@ -74,7 +74,19 @@ Full Poiyomi conversion, full bidirectional conversion, automatic optimizer, and
 - Exact audited Poiyomi 10.0.31 shader blob 3f8144204f1620d75d8f913858f318d43b1cae86: unlocked applyMainNormal samples the primary bump map directly; no primary enable property. Candidate mapping restricted to version label, UV0, zero pan, stochastic off, explicitly imported normal texture; source lilToon switch must be enabled for conversion to Poi. Version label is not cryptographic source verification. Normal decoding and rendered equivalence still pending.
 - Poiyomi emission uses independent strength, mask, theme, base color mixing. NN lil_common_frag.hlsl uses alpha-scaled blend and separate blend mode. Do not treat strength as blend. Poi MatCap intensity multiplies RGB, whereas NN uses blend times alpha and mask; do not treat intensity as blend. Only data copies certified by readback.
 - Comparison prefab: two spheres with original/partial material, created in temporary preview scene; no automatic avatar replacement or image-difference measurement.
-- [ ] Expanded six-route self-test, comparison prefab and imported-normal activation candidates
+- [x] Expanded six-route data self-test: user report 6/6, normal activation 2 PASS / 4 HOLD, emission/MatCap data 6/6
+- [ ] Comparison prefab and imported-normal activation candidates
 - [ ] Feature equations and actual rendering comparison, full semantic conversion
 
 Earlier open items remain separate. No automatic build optimizer implementation or shader feature integration in this release.
+
+## Alpha.46 (pending Unity validation)
+
+- Dedicated imported NormalMap PNG fixture, six pairs of persistent materials, enabled additive emission samples (Poi strength 2.5, lil blend 0.65). Counts distinguish candidates from data copies. No avatar mutation.
+- Audited additive term: Poi RGB * map RGB * color alpha * map alpha * strength (nonnegative), NN mode 1 additive lerp equals RGB * map RGB * alpha * blend when additional effects disabled. Poi strength >1 encoded into HDR RGB; reverse uses blend as strength. Restricted condition and source keyword checks; actual lighting stage, texture sampling, precision and output remain unverified. General emission conversion still open.
+- MatCap: Poi samples color then scales RGB by intensity and combines independent replace/add/multiply/mixed/screen/unlit-add factors; NN computes a different view UV and a single blend mode with alpha/mask. No safe general conversion yet, do not map intensity to blend.
+- Shadow: typed three-layer color/texture/ST/border/blur data only, gate on audited Poi multilayer mode 1; do not alter target lighting preset. Lighting cap enable, minimum and grayscale formulas remain review; no lighting conversion claim.
+- [ ] Dedicated fixture test, candidate counts and render comparison
+- [ ] MatCap and lighting semantic mappings and broader conversion
+
+Earlier alpha.41/42 restoration, special variants, clip tests and automatic optimizer remain open. No new shader feature integration or optimizer mutation in alpha.46.
