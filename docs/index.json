@@ -818,6 +818,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.46.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "3b76fc7c1afb7bb13fecb156e7d4a1327f1ed6617caa4ca6291fa4b37151ff58"
+        },
+        "0.2.0-alpha.47": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.47",
+          "unity": "2022.3",
+          "description": "Automatic render comparison, multilayer shadow and MatCap candidates, optimizer render probe.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.47.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "d44414de8dc150ba48a6bf5e7e712b419cc4cc50b739f2765d8582b115a90c89"
         }
       }
     }
