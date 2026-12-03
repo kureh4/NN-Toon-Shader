@@ -2,6 +2,7 @@ Shader "Hidden/NNToon_ltspass_opaque"
 {
     Properties
     {
+        _NNEmissionGain ("NN Emission HDR Gain", Range(0,20)) = 1
         [Enum(Off,0,On,1)] _NNVisibilityEnabled ("Camera/Mirror Visibility", Float) = 0
         [Enum(Hide,0,Show,1)] _NNVisibilityNormal ("Normal View", Float) = 1
         [Enum(Hide,0,Show,1)] _NNVisibilityMirrorVR ("VR Mirror", Float) = 1
