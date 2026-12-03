@@ -120,6 +120,7 @@ namespace NekoNeko.NNToon
                     notes?.Add("SHADOW TEST PRESET: explicit multilayer mode for diagnostic only");
                 }
                 CopyShadowData(source, copy, notes);
+                CopyLightingDataCandidate(source,copy,notes);
                 RequireOpaque(copy);
                 return copy;
             }
@@ -282,7 +283,7 @@ namespace NekoNeko.NNToon
 
         private void ComparisonPrefab()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.49 / comparison prefab\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.50 / comparison prefab\n");
             Material copy = null; GameObject root = null; string folder = null;
             try
             {
@@ -431,11 +432,16 @@ namespace NekoNeko.NNToon
                 SetNumber(copy,"_ShadowStrength",Number(source,"_ShadowStrength"),false);
                 notes?.Add("SHADOW SWITCH DATA PASS: "+enabled+" / strength");
             }
+            else if(sp&&!dp&&source.IsKeywordEnabled("_LIGHTINGMODE_MULTILAYER_MATH"))
+            {
+                SetNumber(copy,"_UseShadow",1,true);
+                notes?.Add("SHADOW ENABLE CANDIDATE: audited multilayer source -> lil family; equation parity pending");
+            }
             notes?.Add("SHADOW DATA PASS: three layer colors/textures/ST/borders/blur; cross-family enable and lighting equations not certified");
         }
         private void SemanticFixture()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.49 / semantic fixture\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.50 / semantic fixture\n");
             string folder = null;
             Texture2D scratch = null;
             try
@@ -607,7 +613,7 @@ namespace NekoNeko.NNToon
                 Mathf.LinearToGammaSpace(Mathf.Max(0,c.g)/(1+Mathf.Max(0,c.g))),
                 Mathf.LinearToGammaSpace(Mathf.Max(0,c.b)/(1+Mathf.Max(0,c.b))),1);
         }
-        private static bool CompareCapture(Texture2D a,Texture2D repeat,Texture2D b,string path,StringBuilder log)
+        private static bool CompareCapture(Texture2D a,Texture2D repeat,Texture2D b,string path,StringBuilder log,bool expectFlat=false)
         {
             var aa=a.GetPixels();var rr=repeat.GetPixels();var bb=b.GetPixels();
             int cyan=0;
@@ -655,9 +661,9 @@ namespace NekoNeko.NNToon
                 bool suspiciousSaturationA=(minA.r>.995f&&maxA.r<1.005f)||(minA.g>.995f&&maxA.g<1.005f)||(minA.b>.995f&&maxA.b<1.005f);
                 bool suspiciousSaturationB=(minB.r>.995f&&maxB.r<1.005f)||(minB.g>.995f&&maxB.g<1.005f)||(minB.b>.995f&&maxB.b<1.005f);
                 bool usable=invalid==0&&visibleA>count/2&&visibleB>count/2&&pink<count/10&&cyan<count/100&&unstable<count/100&&
-                    !flatA&&!flatB&&!suspiciousSaturationA&&!suspiciousSaturationB&&blackA<count*9/10&&blackB<count*9/10;
+                    ((!flatA&&!flatB)||(expectFlat&&flatA&&flatB))&&!suspiciousSaturationA&&!suspiciousSaturationB&&blackA<count*9/10&&blackB<count*9/10;
                 int denom=Math.Max(1,valid);
-                log.AppendLine((usable?"HDR MEASURED":"CAPTURE HOLD")+": mean="+F(sum/denom)+" / RMS="+F(Math.Sqrt(square/denom))+
+                log.AppendLine((usable?(flatA&&flatB?"HDR FLAT MEASURED":"HDR MEASURED"):"CAPTURE HOLD")+": mean="+F(sum/denom)+" / RMS="+F(Math.Sqrt(square/denom))+
                     " / max="+F(max)+" / changed >.008="+F(100.0*changed/denom)+"% / repeat changed="+unstable+
                     " / invalid="+invalid+" / visible="+visibleA+","+visibleB+" / flat="+flatA+","+flatB+
                     " / pinned channel="+suspiciousSaturationA+","+suspiciousSaturationB+" / all channels >=1="+clippedA+","+clippedB+
@@ -729,9 +735,93 @@ namespace NekoNeko.NNToon
                 m.SetColor("_ShadowColor",new Color(.3f,.5f,.8f,1));SetNumber(m,"_ShadowBorder",.42f,false);
             }
         }
+
+        private static void CopyLightingDataCandidate(Material source,Material copy,List<string> notes)
+        {
+            bool sp=source.shader.name==Poi,dp=copy.shader.name==Poi;
+            if(!sp&&!dp)
+            {
+                foreach(string p in new[]{"_LightMinLimit","_LightMaxLimit","_MonochromeLighting","_AsUnlit"})
+                    SetNumber(copy,p,Number(source,p),false);
+                notes?.Add("LIGHTING DATA PASS: lil-family min/max/monochrome/unlit");
+                return;
+            }
+            if(!IsAuditedPoi(sp?source:copy)) {notes?.Add("LIGHTING HOLD: Poi version");return;}
+            // These sliders have different luminance/lighting-stage implementations.
+            // Log values, not a semantic conversion. Never force a brightness cap.
+            notes?.Add("LIGHTING SEMANTICS HOLD: source min/max="+
+                Number(source,sp?"_LightingMinLightBrightness":"_LightMinLimit")+"/"+
+                Number(source,sp?"_LightingCap":"_LightMaxLimit")+
+                " target min/max="+Number(copy,dp?"_LightingMinLightBrightness":"_LightMinLimit")+"/"+
+                Number(copy,dp?"_LightingCap":"_LightMaxLimit")+
+                "; cap enable, monochrome and light equations differ");
+        }
+        private static void MatcapProbe(Material m)
+        {
+            bool poi=m.shader.name==Poi;
+            m.SetColor(poi?"_MatcapColor":"_MatCapColor",new Color(.3f,.6f,.2f,.75f));
+            if(poi)
+            {
+                if(!IsAuditedPoi(m))throw new InvalidOperationException("Poi version");
+                foreach(string p in new[]{"_MatcapReplace","_MatcapMultiply","_MatcapMixed","_MatcapScreen","_MatcapAddToLight","_MatcapEmissionStrength"})SetNumber(m,p,0,false);
+                SetNumber(m,"_MatcapAdd",.5f,false);
+                SetNumber(m,"_MatcapIntensity",1,false);
+                SetNumber(m,"_MatcapEnable",1,true);m.EnableKeyword("POI_MATCAP0");
+            }
+            else
+            {
+                SetNumber(m,"_UseMatCap",1,true);
+                SetNumber(m,"_MatCapBlendMode",1,true);
+                SetNumber(m,"_MatCapBlend",.5f,false);
+            }
+        }
+        private static void DisableProbeFeature(Material m,string feature)
+        {
+            bool poi=m.shader.name==Poi;
+            if(feature=="Normal")
+            {
+                if(poi)m.SetTexture("_BumpMap",null);
+                else SetNumber(m,"_UseBumpMap",0,true);
+            }
+            if(feature=="Emission")
+            {
+                SetNumber(m,poi?"_EnableEmission":"_UseEmission",0,true);
+                if(poi)m.DisableKeyword("_EMISSION");
+            }
+            if(feature=="MatCap")
+            {
+                SetNumber(m,poi?"_MatcapEnable":"_UseMatCap",0,true);
+                if(poi)m.DisableKeyword("POI_MATCAP0");
+            }
+        }
+        private static void FeatureDelta(Material a,Material b,Texture2D onA,Texture2D onB,string feature,Quaternion rot,StringBuilder log)
+        {
+            Material offA=null,offB=null;Texture2D x=null,y=null;
+            try
+            {
+                offA=new Material(a);offB=new Material(b);
+                DisableProbeFeature(offA,feature);DisableProbeFeature(offB,feature);
+                x=CaptureMaterial(offA,rot);y=CaptureMaterial(offB,rot);
+                var aa=onA.GetPixels();var bb=onB.GetPixels();var xx=x.GetPixels();var yy=y.GetPixels();
+                double sum=0,respA=0,respB=0;int count=0,invalid=0;
+                for(int i=0;i<aa.Length;i++)if(Inner(i))
+                {
+                    if(!Finite(aa[i])||!Finite(bb[i])||!Finite(xx[i])||!Finite(yy[i])||
+                       IsCyan(aa[i])||IsCyan(bb[i])||IsCyan(xx[i])||IsCyan(yy[i])){invalid++;continue;}
+                    var da=aa[i]-xx[i];var db=bb[i]-yy[i];
+                    sum+=Delta(da,db);respA+=Delta(aa[i],xx[i]);respB+=Delta(bb[i],yy[i]);count++;
+                }
+                int n=Math.Max(1,count);
+                bool good=invalid==0&&respA/n>.002&&respB/n>.002;
+                log.AppendLine((good?"FEATURE DELTA MEASURED":"FEATURE DELTA HOLD")+
+                    ": "+feature+" / source="+F(respA/n)+" / target="+F(respB/n)+" / signed RGB delta error="+F(sum/n)+" / invalid="+invalid);
+            }
+            finally{if(x)DestroyImmediate(x);if(y)DestroyImmediate(y);if(offA)DestroyImmediate(offA);if(offB)DestroyImmediate(offB);}
+        }
+
         private void RenderLatestFixture()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.49 / HDR isolated measurement\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.50 / HDR isolated measurement\n");
             string output=null;
             try
             {
@@ -744,7 +834,7 @@ namespace NekoNeko.NNToon
                 Texture2D normal=dirs.Length==0?null:AssetDatabase.LoadAssetAtPath<Texture2D>(dirs[0]+"/NormalTest.png");
                 if(!normal)log.AppendLine("Normal fixture missing; normal case held. Run semantic fixture if needed.");
                 int count=0,usable=0;
-                foreach(string feature in new[]{"Base","Normal","Emission","Shadow"})
+                foreach(string feature in new[]{"Base","Normal","Emission","Shadow","MatCap"})
                     for(int i=0;i<Shaders.Length;i++)
                         for(int j=0;j<Shaders.Length;j++)
                         {
@@ -755,8 +845,18 @@ namespace NekoNeko.NNToon
                             try
                             {
                                 a=new Material(Resolve(Shaders[i]));
+                                bool lit=feature!="Base";
+                                if(lit)SetProbeFeature(a,"Shadow",normal);
                                 SetProbeFeature(a,feature,normal);
-                                var notes=new List<string>();b=ConvertBase(a,Resolve(Shaders[j]),notes,feature=="Shadow");
+                                if(feature=="MatCap")MatcapProbe(a);
+                                var notes=new List<string>();b=ConvertBase(a,Resolve(Shaders[j]),notes,lit);
+                                if(feature=="MatCap"&&notes.Any(n=>n.StartsWith("MATCAP BLEND DATA CANDIDATE")))
+                                {
+                                    bool dp=b.shader.name==Poi;
+                                    SetNumber(b,dp?"_MatcapEnable":"_UseMatCap",1,true);
+                                    if(dp)b.EnableKeyword("POI_MATCAP0");
+                                    notes.Add("MATCAP TEST ACTIVATION: transient diagnostic only");
+                                }
                                 log.AppendLine(id+" / "+string.Join(" | ",notes));
                                 // Keep identical paired lighting. Source response recorded separately.
                                 var rot=Quaternion.Euler(35,-35,0);
@@ -765,13 +865,14 @@ namespace NekoNeko.NNToon
                                 var xx=x.GetPixels();var ww=w.GetPixels();double d=0;int n=0;
                                 for(int k=0;k<xx.Length;k++)if(Inner(k)&&Finite(xx[k])&&Finite(ww[k])){d+=Delta(xx[k],ww[k]);n++;}
                                 log.AppendLine("Source light response: "+F(d/Math.Max(1,n)));
-                                bool good=CompareCapture(x,y,z,output+"/"+id+".png",log);
+                                bool good=CompareCapture(x,y,z,output+"/"+id+".png",log,feature=="Base");
+                                if(feature=="Normal"||feature=="Emission"||feature=="MatCap")FeatureDelta(a,b,x,z,feature,rot,log);
                                 count++;if(good)usable++;
                             }
                             catch(Exception e){log.AppendLine("HOLD: "+id+" / "+e.Message);}
                             finally{if(x)DestroyImmediate(x);if(y)DestroyImmediate(y);if(z)DestroyImmediate(z);if(w)DestroyImmediate(w);if(a)DestroyImmediate(a);if(b)DestroyImmediate(b);}
                         }
-                log.AppendLine("Completed: "+count+"/24 / usable diagnostics: "+usable+" / no parity certification.");
+                log.AppendLine("Completed: "+count+"/30 / usable diagnostics: "+usable+" / no parity certification.");
             }
             catch(Exception e){log.AppendLine("BLOCK: "+e.Message);}
             finally
@@ -793,7 +894,7 @@ namespace NekoNeko.NNToon
         }
         private void FeatureToggleDiagnostics()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.49 / synchronous feature diagnostics\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.50 / synchronous feature diagnostics\n");
             string folder=null;
             try
             {
@@ -899,7 +1000,7 @@ namespace NekoNeko.NNToon
 
         private void ShadowFixture()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.49 / multilayer shadow fixture\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.50 / multilayer shadow fixture\n");
             int passed=0;
             foreach(string dst in new[]{Lil,NN})
             {
@@ -930,7 +1031,7 @@ namespace NekoNeko.NNToon
 
         private void OptimizerRenderProbe()
         {
-            var log=new StringBuilder("NN Optimizer / alpha.49 / isolated comparison\n");
+            var log=new StringBuilder("NN Optimizer / alpha.50 / isolated comparison\n");
             Material copy=null;Texture2D a=null,b=null,repeat=null;
             try
             {
@@ -946,7 +1047,8 @@ namespace NekoNeko.NNToon
                 if(!CaptureControl(log))throw new InvalidOperationException("Capture control failed");
                 var rot=Quaternion.Euler(35,-35,0);
                 a=CaptureMaterial(material,rot);repeat=CaptureMaterial(material,rot);b=CaptureMaterial(copy,rot);
-                CompareCapture(a,repeat,b,folder+"/Comparison.png",log);
+                bool valid=CompareCapture(a,repeat,b,folder+"/Comparison.png",log);
+                log.AppendLine("Optimizer capture valid: "+valid+"; flat material held unless independently established expected.");
                 log.AppendLine("Profile: "+(profile?"unused features":"RGBA normal")+" / "+folder+" / no original asset or renderer writes.");
                 log.AppendLine("Image comparison only; not GPU timing or isolated VRChat build proof.");
                 AssetDatabase.Refresh();
@@ -972,7 +1074,7 @@ namespace NekoNeko.NNToon
 
         private void Generate()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.49 / PARTIAL ONLY\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.50 / PARTIAL ONLY\n");
             int generated = 0, held = 0, same = 0;
             try
             {
@@ -1016,7 +1118,7 @@ namespace NekoNeko.NNToon
 
         private void Fixture()
         {
-            var log = new StringBuilder("NN Poiyomi fixture / alpha.49\n");
+            var log = new StringBuilder("NN Poiyomi fixture / alpha.50\n");
             Material m = null; Texture2D tex = null; string folder = null;
             try
             {
@@ -1051,7 +1153,7 @@ namespace NekoNeko.NNToon
 
         private void SelfTest()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.49 / self-test\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.50 / self-test\n");
             int passed = 0, held = 0, switchHeld = 0, switchPassed = 0;
             var tex = new Texture2D(2, 2);
             try
