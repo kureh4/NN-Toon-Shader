@@ -2005,11 +2005,17 @@
 //------------------------------------------------------------------------------------------------------------------------------
 // Emission 2nd
 #if defined(LIL_FEATURE_EMISSION_2ND) && !defined(LIL_LITE)
+    #if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
+        float _NNEmission2ndGain;
+    #endif
     void lilEmission2nd(inout lilFragData fd LIL_SAMP_IN_FUNC(samp))
     {
         if(_UseEmission2nd)
         {
             float4 emission2ndColor = _Emission2ndColor;
+            #if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
+                emission2ndColor.rgb *= max(0.0, _NNEmission2ndGain);
+            #endif
             // UV
             float2 emission2ndUV = fd.uv0;
             if(_Emission2ndMap_UVMode == 1) emission2ndUV = fd.uv1;
