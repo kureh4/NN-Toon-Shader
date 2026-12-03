@@ -1,6 +1,6 @@
 # NN - Toon Shader parallel development roadmap
 
-Status at alpha.48 (implementation; Unity validation pending unless stated).
+Status at alpha.49 (implementation; Unity validation pending unless stated).
 
 | Workstream | Current evidence | Next steps |
 |---|---|---|
@@ -111,5 +111,14 @@ No new shader feature port or automatic optimizer mutation in this release; all 
 - Explicit isolated preview scene Camera.scene, Camera.Render into ARGBFloat, RGBAFloat readback without PreviewRenderUtility or Graphics.Blit. Editor-only known-value shader .125/.375/2 verifies readback and repeat; Standard material light response verifies light changes. Fail closed before conversion measurements if controls fail.
 - Base, imported normal, additive emission, multilayer shadow separately, six routes each. Source light-response diagnostic, nonfinite/flat/pinned channels/black/pink/foreground/repeat checks. Float EXR source and target, tone-mapped PNG and metrics. No automatic parity certification.
 - Reverse multilayer target preset only in transient shadow probe, not general converter. Optimizer render probe uses same calibrated HDR capture. No automatic build replacement or shader feature port in this release.
-- [ ] Control pass, 24 isolated captures, inspect EXR and PNG, resolve actual cause of alpha.47 anomaly
+- [x] User alpha.48 control exact, Standard light response .11179; 24 captures, only 1 usable (NN -> Poi shadow mean .02012); 23 held; lilToon cyan, other flat renders
+- [ ] Revalidate shader compilation and feature response
 - [ ] Prior outstanding optimizer, restore, variant, clip, MatCap and full feature integration checks
+
+## Alpha.49 (Unity validation pending)
+
+- Unity 2022.2 asynchronous shader compilation documentation identifies solid cyan dummy shader during compilation. Alpha.48 exact cyan is consistent with this, not definitive causal proof. Disable ShaderUtil.allowAsyncCompilation around Camera.Render and restore in finally; reject cyan in comparison. Optimizer capture inherits the same guard.
+- Dedicated same-shader ON/OFF diagnosis on transient lit baseline: normal, additive emission, shadow/preset; log pass names, keywords, switches and image differences. Poi shadow test uses multilayer vs flat preset, not a boolean toggle. Raw EXR and tone mapped PNG. No shader asset changes.
+- Preserve _UseShadow and _ShadowStrength between lil and NN; retain cross-family semantic holds.
+- [ ] Unity compile, rerun HDR diagnostics and 9 feature toggles, confirm cyan cause
+- [ ] Prior optimizer, restore, special variants, animation and feature integration remain open
