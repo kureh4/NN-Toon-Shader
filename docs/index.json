@@ -784,6 +784,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.44.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "47fd4a14ace0557f80c6b18b131ce4b394966d94cd2a7af92fd68b962cec166e"
+        },
+        "0.2.0-alpha.45": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.45",
+          "unity": "2022.3",
+          "description": "Cross-shader emission and MatCap data previews, guarded normal candidates, visual comparison prefab.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.45.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "8513cb112f3720fb7427ec3f144f0e57421c16cb5fecda2a60610fb1b4817faf"
         }
       }
     }
