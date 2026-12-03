@@ -869,6 +869,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.49.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "74a55d251d8050efe71210b87cdcf11f5d19b94a3974a2673bfbca81f5c8788d"
+        },
+        "0.2.0-alpha.50": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.50",
+          "unity": "2022.3",
+          "description": "Lit cross-shader comparison, signed feature deltas and reverse multilayer shadow candidate.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.50.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "f92106ad744e5ae9290ebb9e64bf17a28a51ade69a34d48440a631d5a60c80d7"
         }
       }
     }
