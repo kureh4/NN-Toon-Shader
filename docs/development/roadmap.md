@@ -1,6 +1,6 @@
 # NN - Toon Shader parallel development roadmap
 
-Status at alpha.44 (implementation; Unity validation pending unless stated).
+Status at alpha.45 (implementation; Unity validation pending unless stated).
 
 | Workstream | Current evidence | Next steps |
 |---|---|---|
@@ -65,5 +65,16 @@ Full Poiyomi conversion, full bidirectional conversion, automatic optimizer, and
 - Ordinary Opaque only. 15 explicitly registered render-state values plus render queue, primary normal texture/ST/strength. Range, enum and typed readback checks. No claims of identical effective passes or keyword state.
 - Normal enable value copied only between lilToon and NN. Poiyomi-related activation remains HOLD; no assumption that a texture implies effective activation. Negative strength rejected when destination range disallows it.
 - Existing NN converter unchanged. Full conversion, automatic application, shader integration, optimizer and earlier unresolved validations remain open.
-- [ ] Six-route expanded data tests and negative case
+- [x] Six-route expanded data tests and negative case: user report 6/6, negative strength rejected; normal switch data 2 PASS / 4 HOLD
 - [ ] Effective normal activation and render comparisons
+
+## Alpha.45 (pending Unity validation)
+
+- Cross converter copies primary emission and MatCap color/texture/ST; lilToon-family switch/blend values only. Poiyomi strength/UV/masks/blend semantics and keywords remain HOLD.
+- Exact audited Poiyomi 10.0.31 shader blob 3f8144204f1620d75d8f913858f318d43b1cae86: unlocked applyMainNormal samples the primary bump map directly; no primary enable property. Candidate mapping restricted to version label, UV0, zero pan, stochastic off, explicitly imported normal texture; source lilToon switch must be enabled for conversion to Poi. Version label is not cryptographic source verification. Normal decoding and rendered equivalence still pending.
+- Poiyomi emission uses independent strength, mask, theme, base color mixing. NN lil_common_frag.hlsl uses alpha-scaled blend and separate blend mode. Do not treat strength as blend. Poi MatCap intensity multiplies RGB, whereas NN uses blend times alpha and mask; do not treat intensity as blend. Only data copies certified by readback.
+- Comparison prefab: two spheres with original/partial material, created in temporary preview scene; no automatic avatar replacement or image-difference measurement.
+- [ ] Expanded six-route self-test, comparison prefab and imported-normal activation candidates
+- [ ] Feature equations and actual rendering comparison, full semantic conversion
+
+Earlier open items remain separate. No automatic build optimizer implementation or shader feature integration in this release.
