@@ -97,8 +97,7 @@ namespace NekoNeko.NNToon
         private static Material ConvertBase(Material source, Shader target, List<string> notes = null, bool shadowProbe = false)
         {
             RequireOpaque(source);
-            if(source.HasProperty("_NNEmissionGain") && Number(source,"_NNEmissionGain")!=1)
-                throw new InvalidOperationException("NN HDR発光強度が1以外: 他シェーダーへの変換は未認証");
+            if(notes==null)notes=new List<string>();
             var copy = new Material(target);
             try
             {
@@ -116,6 +115,8 @@ namespace NekoNeko.NNToon
                 CopyNormal(source, copy, notes);
                 CopyFeatureData(source, copy, notes);
                 CopyAdditiveEmissionCandidate(source, copy, notes);
+                CopySecondEmissionCandidate(source,copy,notes);
+                ValidateNativeGainConversion(source,copy,notes);
                 CopyMatcapBlendCandidate(source, copy, notes);
                 if (shadowProbe && copy.shader.name == Poi && source.shader.name != Poi && Number(source,"_UseShadow")==1)
                 {
@@ -275,7 +276,7 @@ namespace NekoNeko.NNToon
             notes?.Add("EMISSION/MATCAP DATA PASS: color + texture/ST only");
             if (!sp && !dp)
             {
-                foreach (string p in new[] { "_UseEmission", "_UseMatCap", "_MatCapBlendMode" })
+                foreach (string p in new[] { "_UseEmission", "_EmissionBlendMode", "_UseMatCap", "_MatCapBlendMode" })
                     SetNumber(copy, p, Number(source, p), true);
                 foreach (string p in new[] { "_EmissionBlend", "_MatCapBlend" })
                     SetNumber(copy, p, Number(source, p), false);
@@ -286,7 +287,7 @@ namespace NekoNeko.NNToon
 
         private void ComparisonPrefab()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.51 / comparison prefab\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.52 / comparison prefab\n");
             Material copy = null; GameObject root = null; string folder = null;
             try
             {
@@ -362,13 +363,13 @@ namespace NekoNeko.NNToon
                     "_EmissionBaseColorAsMap", "_EmissionReplace0", "_EmissionFluorescence",
                     "_EmissionCenterOutEnabled", "_ScrollingEmission", "_EmissionBlinkingEnabled",
                     "_EmissionHueShiftEnabled", "_EmissionAL0Enabled", "_EnableGITDEmission",
-                    "_EmissionMaskInvert", "_EmissionMask0GlobalMask", "_EnableEmission1",
+                    "_EmissionMaskInvert", "_EmissionMask0GlobalMask",
                     "_EnableEmission2", "_EnableEmission3") || m.IsKeywordEnabled("POI_DISSOLVE") ||
                     !WhiteOrDefault(m, "_EmissionMask")) return false;
                 return m.HasProperty("_EmissionMapPan") && m.GetVector("_EmissionMapPan") == Vector4.zero;
             }
             return Zero(m, "_EmissionMap_UVMode", "_EmissionMainStrength", "_EmissionFluorescence",
-                "_EmissionUseGrad", "_EmissionParallaxDepth", "_UseEmission2nd", "_AudioLink2Emission") &&
+                "_EmissionUseGrad", "_EmissionParallaxDepth", "_AudioLink2Emission") &&
                 Number(m, "_EmissionBlendMode") == 1 &&
                 WhiteOrDefault(m, "_EmissionBlendMask") &&
                 m.GetVector("_EmissionMap_ScrollRotate") == Vector4.zero &&
@@ -378,7 +379,20 @@ namespace NekoNeko.NNToon
         private static void CopyAdditiveEmissionCandidate(Material source, Material copy, List<string> notes)
         {
             bool sp = source.shader.name == Poi, dp = copy.shader.name == Poi;
-            if (sp == dp) return;
+            if (sp == dp)
+            {
+                if(source.HasProperty("_NNEmissionGain"))
+                {
+                    float gain=Number(source,"_NNEmissionGain");
+                    if(gain!=1)
+                    {
+                        if(!PlainEmission(source,false))throw new InvalidOperationException("NN first gain: nonplain emission");
+                        FoldGain(source,copy,"_EmissionColor",gain);
+                        notes?.Add("NATIVE FIRST GAIN FOLDED");
+                    }
+                }
+                return;
+            }
             // Only evaluate enabled plain additive emission; no mutation on unsupported subset.
             float enabled = Number(source, sp ? "_EnableEmission" : "_UseEmission");
             if (enabled != 1 || (sp && !source.IsKeywordEnabled("_EMISSION")) || !PlainEmission(source, sp) || !PlainEmission(copy, dp))
@@ -388,13 +402,16 @@ namespace NekoNeko.NNToon
             }
             var color = source.GetColor("_EmissionColor");
             float strength = Number(source, sp ? "_EmissionStrength" : "_EmissionBlend");
-            if (strength < 0 || strength > (sp ? 20 : 1) || color.r < 0 || color.g < 0 || color.b < 0 ||
+            if (!Finite(color) || !Finite(color.a) || strength < 0 || strength > (sp ? 20 : 1) || color.r < 0 || color.g < 0 || color.b < 0 ||
                 color.a < 0 || color.a > 1 || float.IsNaN(strength) || float.IsInfinity(strength))
             { notes?.Add("ADDITIVE EMISSION HOLD: unsupported strength/color"); return; }
             // RGB * alpha * map RGB/alpha * scalar, for the restricted additive term.
             if (dp)
             {
-                SetNumber(copy, "_EmissionStrength", strength, false);
+                float gain=source.HasProperty("_NNEmissionGain")?Number(source,"_NNEmissionGain"):1;
+                if(!Finite(gain)||gain<0||gain>20)throw new InvalidOperationException("Native gain range");
+                SetNumber(copy, "_EmissionStrength", strength*gain, false);
+                if(source.HasProperty("_NNEmissionGain"))notes?.Add("NATIVE FIRST GAIN FOLDED");
                 SetNumber(copy, "_EnableEmission", 1, true);
                 copy.EnableKeyword("_EMISSION");
                 if (!copy.IsKeywordEnabled("_EMISSION")) throw new InvalidOperationException("Emission keyword readback");
@@ -404,6 +421,7 @@ namespace NekoNeko.NNToon
                 // Keep alpha and encode gain >1 into HDR RGB, never clamp it to blend range.
                 float blend = Mathf.Min(1, strength);
                 float gain = Mathf.Max(1, strength);
+                if(copy.HasProperty("_NNEmissionGain")) { SetNumber(copy,"_NNEmissionGain",gain,false); gain=1; }
                 color.r *= gain; color.g *= gain; color.b *= gain;
                 copy.SetColor("_EmissionColor", color);
                 if (copy.GetColor("_EmissionColor") != color) throw new InvalidOperationException("HDR readback");
@@ -413,6 +431,100 @@ namespace NekoNeko.NNToon
             }
             notes?.Add("ADDITIVE EMISSION CANDIDATE: restricted additive term; pass/lighting/sampler/pixel parity pending");
         }
+
+        private static void FoldGain(Material source,Material copy,string prop,float gain)
+        {
+            var color=source.GetColor(prop);
+            if(!Finite(color)||!Finite(color.a)||!Finite(gain)||gain<0||gain>20)
+                throw new InvalidOperationException("Native gain/color invalid");
+            color=new Color(color.r*gain,color.g*gain,color.b*gain,color.a);
+            if(!Finite(color))throw new InvalidOperationException("HDR overflow");
+            copy.SetColor(prop,color);
+            if(copy.GetColor(prop)!=color)throw new InvalidOperationException("HDR readback");
+        }
+        private static bool PlainSecond(Material m)
+        {
+            return Zero(m,"_Emission2ndMap_UVMode","_Emission2ndMainStrength","_Emission2ndFluorescence",
+                "_Emission2ndUseGrad","_Emission2ndParallaxDepth","_AudioLink2Emission2nd") &&
+                Number(m,"_Emission2ndBlendMode")==1 &&
+                m.GetVector("_Emission2ndMap_ScrollRotate")==Vector4.zero &&
+                m.GetVector("_Emission2ndBlendMask_ScrollRotate")==Vector4.zero &&
+                m.GetVector("_Emission2ndBlink").x==0 && m.GetVector("_Emission2ndBlink").y==0;
+        }
+        private static void CopySecondEmissionCandidate(Material source,Material copy,List<string> notes)
+        {
+            bool sp=source.shader.name==Poi,dp=copy.shader.name==Poi;
+            if(!sp&&!dp)
+            {
+                if(Number(source,"_UseEmission2nd")!=1)return;
+                if(!PlainSecond(source)){notes?.Add("SECOND EMISSION HOLD: nonplain lil-family");return;}
+                CopyColorData(source,copy,"_Emission2ndColor","_Emission2ndColor");
+                CopyTextureData(source,copy,"_Emission2ndMap","_Emission2ndMap");
+                CopyTextureData(source,copy,"_Emission2ndBlendMask","_Emission2ndBlendMask");
+                SetNumber(copy,"_Emission2ndBlend",Number(source,"_Emission2ndBlend"),false);
+                SetNumber(copy,"_Emission2ndBlendMode",1,true);
+                SetNumber(copy,"_UseEmission2nd",1,true);
+                if(source.HasProperty("_NNEmission2ndGain"))
+                {
+                    FoldGain(source,copy,"_Emission2ndColor",Number(source,"_NNEmission2ndGain"));
+                    notes?.Add("NATIVE SECOND GAIN FOLDED");
+                }
+                notes?.Add("SECOND EMISSION DATA CANDIDATE: lil-family additive, map and mask/ST");
+                return;
+            }
+            var poi=sp?source:copy;
+            if(!IsAuditedPoi(poi)){notes?.Add("SECOND EMISSION HOLD: Poi version");return;}
+            if(Number(source,sp?"_EnableEmission1":"_UseEmission2nd")!=1)return;
+            if(sp)
+            {
+                if(!source.IsKeywordEnabled("_EMISSION")||
+                   !Zero(source,"_EmissionMap1UV","_EmissionColor1ThemeIndex","_EmissionBaseColorAsMap1",
+                   "_EmissionReplace1","_EmissionFluorescence1","_EmissionCenterOutEnabled1","_ScrollingEmission1",
+                   "_EmissionBlinkingEnabled1","_EmissionHueShiftEnabled1","_EmissionAL1Enabled","_EnableGITDEmission1",
+                   "_EmissionMaskInvert1","_EmissionMask1GlobalMask","_EnableEmission2","_EnableEmission3")||
+                   !WhiteOrDefault(source,"_EmissionMask1")||source.GetVector("_EmissionMap1Pan")!=Vector4.zero||
+                   source.IsKeywordEnabled("POI_DISSOLVE")||!PlainSecond(copy))
+                {notes?.Add("SECOND EMISSION HOLD: Poi modifiers");return;}
+                float strength=Number(source,"_EmissionStrength1");
+                var color=source.GetColor("_EmissionColor1");
+                if(!Finite(color)||!Finite(color.a)||!Finite(strength)||strength<0||strength>20||
+                   color.r<0||color.g<0||color.b<0||color.a<0||color.a>1)
+                {notes?.Add("SECOND EMISSION HOLD: strength/color");return;}
+                float gain=Mathf.Max(1,strength);
+                if(copy.HasProperty("_NNEmission2ndGain")) {SetNumber(copy,"_NNEmission2ndGain",gain,false);gain=1;}
+                copy.SetColor("_Emission2ndColor",new Color(color.r*gain,color.g*gain,color.b*gain,color.a));
+                CopyTextureData(source,copy,"_EmissionMap1","_Emission2ndMap");
+                SetNumber(copy,"_Emission2ndBlend",Mathf.Min(1,strength),false);
+                SetNumber(copy,"_Emission2ndBlendMode",1,true);
+                SetNumber(copy,"_UseEmission2nd",1,true);
+            }
+            else
+            {
+                if(!PlainSecond(source)||!WhiteOrDefault(source,"_Emission2ndBlendMask"))
+                {notes?.Add("SECOND EMISSION HOLD: lil modifiers/mask");return;}
+                var color=source.GetColor("_Emission2ndColor");
+                float gain=source.HasProperty("_NNEmission2ndGain")?Number(source,"_NNEmission2ndGain"):1;
+                float strength=Number(source,"_Emission2ndBlend")*gain;
+                if(!Finite(color)||!Finite(color.a)||!Finite(strength)||strength<0||strength>20||
+                   color.r<0||color.g<0||color.b<0||color.a<0||color.a>1)
+                {notes?.Add("SECOND EMISSION HOLD: strength/color");return;}
+                CopyColorData(source,copy,"_Emission2ndColor","_EmissionColor1");
+                CopyTextureData(source,copy,"_Emission2ndMap","_EmissionMap1");
+                SetNumber(copy,"_EmissionStrength1",strength,false);
+                SetNumber(copy,"_EnableEmission1",1,true);
+                copy.EnableKeyword("_EMISSION");
+                if(!copy.IsKeywordEnabled("_EMISSION"))throw new InvalidOperationException("Second emission keyword");
+                if(source.HasProperty("_NNEmission2ndGain"))notes?.Add("NATIVE SECOND GAIN FOLDED");
+            }
+            notes?.Add("SECOND EMISSION CANDIDATE: restricted additive, white mask; actual parity pending");
+        }
+        private static void ValidateNativeGainConversion(Material source,Material copy,List<string> notes)
+        {
+            foreach(var pair in new[]{new[]{"_NNEmissionGain","NATIVE FIRST GAIN FOLDED"},new[]{"_NNEmission2ndGain","NATIVE SECOND GAIN FOLDED"}})
+                if(source.HasProperty(pair[0])&&Number(source,pair[0])!=1&&(notes==null||!notes.Contains(pair[1])))
+                    throw new InvalidOperationException("Unsupported native gain conversion: "+pair[0]);
+        }
+
         private static void CopyShadowData(Material source, Material copy, List<string> notes)
         {
             bool sp = source.shader.name == Poi, dp = copy.shader.name == Poi;
@@ -444,7 +556,7 @@ namespace NekoNeko.NNToon
         }
         private void SemanticFixture()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.51 / semantic fixture\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.52 / semantic fixture\n");
             string folder = null;
             Texture2D scratch = null;
             try
@@ -826,7 +938,7 @@ namespace NekoNeko.NNToon
 
         private void NativeGainAndOptimizerTest()
         {
-            var log=new StringBuilder("NN Toon / alpha.51 / native HDR gain and optimizer fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.52 / native HDR gain and optimizer fixture\n");
             string folder=null;
             Material source=null,folded=null,copy=null;
             Texture2D a=null,b=null,repeat=null;
@@ -883,7 +995,7 @@ namespace NekoNeko.NNToon
 
         private void RenderLatestFixture()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.51 / HDR isolated measurement\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.52 / HDR isolated measurement\n");
             string output=null;
             try
             {
@@ -956,7 +1068,7 @@ namespace NekoNeko.NNToon
         }
         private void FeatureToggleDiagnostics()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.51 / synchronous feature diagnostics\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.52 / synchronous feature diagnostics\n");
             string folder=null;
             try
             {
@@ -1062,7 +1174,7 @@ namespace NekoNeko.NNToon
 
         private void ShadowFixture()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.51 / multilayer shadow fixture\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.52 / multilayer shadow fixture\n");
             int passed=0;
             foreach(string dst in new[]{Lil,NN})
             {
@@ -1093,7 +1205,7 @@ namespace NekoNeko.NNToon
 
         private void OptimizerRenderProbe()
         {
-            var log=new StringBuilder("NN Optimizer / alpha.51 / isolated comparison\n");
+            var log=new StringBuilder("NN Optimizer / alpha.52 / isolated comparison\n");
             Material copy=null;Texture2D a=null,b=null,repeat=null;
             try
             {
@@ -1136,7 +1248,7 @@ namespace NekoNeko.NNToon
 
         private void Generate()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.51 / PARTIAL ONLY\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.52 / PARTIAL ONLY\n");
             int generated = 0, held = 0, same = 0;
             try
             {
@@ -1180,7 +1292,7 @@ namespace NekoNeko.NNToon
 
         private void Fixture()
         {
-            var log = new StringBuilder("NN Poiyomi fixture / alpha.51\n");
+            var log = new StringBuilder("NN Poiyomi fixture / alpha.52\n");
             Material m = null; Texture2D tex = null; string folder = null;
             try
             {
@@ -1215,7 +1327,7 @@ namespace NekoNeko.NNToon
 
         private void SelfTest()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.51 / self-test\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.52 / self-test\n");
             int passed = 0, held = 0, switchHeld = 0, switchPassed = 0;
             var tex = new Texture2D(2, 2);
             try
