@@ -19,6 +19,13 @@ namespace NNToon
         private void DrawNNVisibilityGUI()
         {
             var targets = m_MaterialEditor.targets;
+            if(targets.Length>0 && targets.All(t => t is Material mt && mt.HasProperty("_NNEmissionGain")))
+            {
+                EditorGUILayout.BeginVertical(boxOuter);
+                EditorGUILayout.LabelField("発光拡張（Opaque・BRP）", customToggleFont);
+                m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,"_NNEmissionGain"),"第1発光 HDR強度");
+                EditorGUILayout.EndVertical();
+            }
             string[] names = { "_NNVisibilityEnabled", "_NNVisibilityNormal", "_NNVisibilityMirrorVR",
                 "_NNVisibilityMirrorDesktop", "_NNVisibilityCameraVR", "_NNVisibilityCameraDesktop", "_NNVisibilityScreenshot" };
             if(targets.Length == 0 || !targets.All(t => t is Material mt && names.All(p => mt.HasProperty(p)))) return;
