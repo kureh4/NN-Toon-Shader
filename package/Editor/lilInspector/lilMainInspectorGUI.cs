@@ -24,6 +24,8 @@ namespace NNToon
                 EditorGUILayout.BeginVertical(boxOuter);
                 EditorGUILayout.LabelField("発光拡張（Opaque・BRP）", customToggleFont);
                 m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,"_NNEmissionGain"),"第1発光 HDR強度");
+                if(targets.All(t => t is Material mt && mt.HasProperty("_NNEmission2ndGain")))
+                    m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,"_NNEmission2ndGain"),"第2発光 HDR強度");
                 EditorGUILayout.EndVertical();
             }
             string[] names = { "_NNVisibilityEnabled", "_NNVisibilityNormal", "_NNVisibilityMirrorVR",
