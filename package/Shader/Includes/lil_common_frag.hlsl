@@ -1915,11 +1915,17 @@
 //------------------------------------------------------------------------------------------------------------------------------
 // Emission
 #if defined(LIL_FEATURE_EMISSION_1ST) && !defined(LIL_LITE)
+    #if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
+        float _NNEmissionGain;
+    #endif
     void lilEmission(inout lilFragData fd LIL_SAMP_IN_FUNC(samp))
     {
         if(_UseEmission)
         {
             float4 emissionColor = _EmissionColor;
+            #if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
+                emissionColor.rgb *= max(0.0, _NNEmissionGain);
+            #endif
             // UV
             float2 emissionUV = fd.uv0;
             if(_EmissionMap_UVMode == 1) emissionUV = fd.uv1;
