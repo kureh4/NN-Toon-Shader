@@ -1,13 +1,13 @@
 # NN - Toon Shader parallel development roadmap
 
-Status at alpha.43 (implementation; Unity validation pending unless stated).
+Status at alpha.44 (implementation; Unity validation pending unless stated).
 
 | Workstream | Current evidence | Next steps |
 |---|---|---|
 | Shader feature comparison | Existing conversion schema, partial upstream comparisons | Version-specific full lilToon/Poiyomi inventory, compare overlapping equations, add missing features and regression cases |
 | lilToon converter | alpha.40 user log: 9 generated, 0 held, 4 already NN; six registered preview variants | alpha.41 user reported no visible VRChat breakage after 9 materials / 33 slots; alpha.42 enables 11 registered preview variants; restore and remaining variant tests |
 | Poiyomi converter | 63 conditional/review rules; diagnostics for nondefault unclassified properties | alpha.42 opt-in base color/texture/cutoff comparison samples only; no automatic apply; establish activation and full mappings; locked materials remain unsupported |
-| Cross-shader conversion | alpha.43 independent six-route opaque basic-value comparison and Poiyomi test fixture; no auto-apply | Validate all routes in Unity, build explicit forward/reverse semantic mappings, add render modes and loss reports, then guarded apply/restore |
+| Cross-shader conversion | alpha.43 independent six-route opaque basic-value comparison and Poiyomi test fixture; no auto-apply | alpha.43 six base routes user-verified; alpha.44 explicit state/normal data mappings; validate and extend semantic mapping, render modes, loss reports, guarded apply/restore |
 | Animation | Same-name property checks, conservative material-swap hold, alpha.42 independent clip previews | Duplicate/rewrite supported clips/controllers/references, including descriptor layers and build-generated data; preserve originals |
 | Optimizer | alpha.38 user reported successful applied avatar upload; alpha.42 late read-only audit with copy readback and hold reasons | Establish isolated build stage and safe opt-in replacement, restore/regression, variant expansion |
 | UI | lilToon-derived inspector and separate preview/optimizer tools | Consolidate navigation and improve controls, localization, layout |
@@ -44,7 +44,7 @@ Next: verify each group against NN shader equations and active feature condition
 
 - [ ] Unity compilation and UI for alpha.42 changes
 - [ ] Lite, Fur, Gem, Multi, Refraction material conversion
-- [ ] Existing Poiyomi-to-NN partial preview (use alpha.43 synthetic Poiyomi material if no avatar is available)
+- [x] Existing Poiyomi-to-NN partial preview: user log confirmed 63 declaration rules, 0 blocked, 4588 unclassified, 1 partial copy; no full conversion or visual proof
 - [ ] Independent material-swap clip preview and key verification
 - [ ] Restore previously converted 33 renderer slots; original assets retained
 - [ ] VRChat build audit with exact hold reasons, preview copy checks and isolated build-stage evidence
@@ -54,8 +54,16 @@ Next: verify each group against NN shader equations and active feature condition
 - Six routes between lilToon, unlocked Poiyomi and NN: ordinary Opaque base color, main texture and UV ST only. No semantic or render parity claim. No preset editing, automatic application or animation changes.
 - Poiyomi fixture uses a newly created default Opaque material with a synthetic checker texture and distinctive values. It is not an avatar and does not certify complex Poiyomi features.
 - All six self-test routes require the actual shaders installed in Unity. Missing shaders or unexpected preset state are held, not passed.
-- [ ] Unity self-tests and fixture generation
-- [ ] Use fixture in existing NN converter to close the alpha.42 partial preview test (not the full Poiyomi conversion)
+- [x] Unity self-tests and fixture generation: user log PASS 6 / HOLD 0, fixture generated
+- [x] Fixture used to close alpha.42 partial preview test (not full Poiyomi conversion)
 - [ ] Extend common semantic mapping in both directions; preserve original material and classify unsupported features
 
 Full Poiyomi conversion, full bidirectional conversion, automatic optimizer, and shader feature integration are still unfinished. Do not merge verification statuses across versions.
+
+## Alpha.44 independent pilot (Unity test pending)
+
+- Ordinary Opaque only. 15 explicitly registered render-state values plus render queue, primary normal texture/ST/strength. Range, enum and typed readback checks. No claims of identical effective passes or keyword state.
+- Normal enable value copied only between lilToon and NN. Poiyomi-related activation remains HOLD; no assumption that a texture implies effective activation. Negative strength rejected when destination range disallows it.
+- Existing NN converter unchanged. Full conversion, automatic application, shader integration, optimizer and earlier unresolved validations remain open.
+- [ ] Six-route expanded data tests and negative case
+- [ ] Effective normal activation and render comparisons
