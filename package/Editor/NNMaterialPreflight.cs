@@ -218,6 +218,7 @@ namespace NekoNeko.NNToon
         private GameObject avatar;
         private Material material;
         private bool confirmed;
+        private bool poiPreview;
         private GameObject generatedFor;
         private readonly List<NNConversionBatchAsset> batch = new List<NNConversionBatchAsset>();
         private const string ConversionRoot = "Assets/NN_MaterialConversion";
@@ -238,14 +239,17 @@ namespace NekoNeko.NNToon
             avatar = (GameObject)EditorGUILayout.ObjectField("アバター", avatar, typeof(GameObject), true);
             material = (Material)EditorGUILayout.ObjectField("個別マテリアル", material, typeof(Material), false);
             if (EditorGUI.EndChangeCheck()) { confirmed = false; generatedFor = null; batch.Clear(); report = ""; }
-            EditorGUILayout.HelpBox("lilToonのOpaque/Cutout/Outline/Transparent/TwoPassTransparentOutline/FakeShadowの別コピーを生成する試験版です。描画一致は未認証。Poiyomi・その他形式・未登録プロパティは保留します。生成は元データとRendererを変更しません。適用は選択アバターの参照のみ変更します。", MessageType.Warning);
+            EditorGUILayout.HelpBox("lilToonの登録済み11形式を検査・変換します。描画一致は未認証。未登録プロパティは保留します。生成は元データとRendererを変更しません。適用は選択アバターの参照のみ変更します。", MessageType.Warning);
             confirmed = EditorGUILayout.ToggleLeft("試験コピーであり、描画比較が必要なことを確認", confirmed);
+            poiPreview = EditorGUILayout.ToggleLeft("Poiyomiの基本色・画像だけの比較用コピーも生成（不完全・適用不可）", poiPreview);
             using (new EditorGUI.DisabledScope((!avatar && !material) || !confirmed))
                 if (GUILayout.Button("変換コピーを一括生成")) Generate();
             using (new EditorGUI.DisabledScope(!CanEditAvatar() || !confirmed || generatedFor != avatar || batch.Count == 0))
                 if (GUILayout.Button("変換コピーをアバターに一括適用（Undo対応）")) Apply();
             using (new EditorGUI.DisabledScope(!CanEditAvatar()))
                 if (GUILayout.Button("変換前のマテリアルへ戻す")) Restore();
+            using (new EditorGUI.DisabledScope(!avatar || !confirmed || generatedFor != avatar || batch.Count == 0))
+                if (GUILayout.Button("差し替えAnimationClipの比較用コピーを生成")) GenerateClipPreviews();
             EditorGUILayout.LabelField("今回の変換コピー: " + batch.Count);
             if (string.IsNullOrEmpty(report)) return;
             if (GUILayout.Button("結果をコピー")) EditorGUIUtility.systemCopyBuffer = report;
@@ -264,7 +268,8 @@ namespace NekoNeko.NNToon
         private static readonly HashSet<string> SupportedLil = new HashSet<string>(StringComparer.Ordinal)
         {
             "lilToon", "Hidden/lilToonCutout", "Hidden/lilToonOutline", "Hidden/lilToonTransparent",
-            "Hidden/lilToonTwoPassTransparentOutline", "_lil/[Optional] lilToonFakeShadow"
+            "Hidden/lilToonTwoPassTransparentOutline", "_lil/[Optional] lilToonFakeShadow",
+            "Hidden/lilToonLite", "Hidden/lilToonFur", "Hidden/lilToonGem", "_lil/lilToonMulti", "Hidden/lilToonRefraction"
         };
 
         private static string Check(Material m, Shader dst, string[] matching)
@@ -350,8 +355,8 @@ namespace NekoNeko.NNToon
         private void Generate()
         {
             batch.Clear(); generatedFor = avatar;
-            var log = new StringBuilder("NN Material Converter / alpha.41 / preview only\n");
-            int generated = 0, held = 0, already = 0;
+            var log = new StringBuilder("NN Material Converter / alpha.42 / preview only\n");
+            int generated = 0, held = 0, already = 0, poiPartial = 0;
             try
             {
                 var schema = NNMaterialPreflight.Load();
@@ -375,7 +380,13 @@ namespace NekoNeko.NNToon
                         if (sourceName == ".poiyomi/Poiyomi Toon")
                         {
                             NNMaterialPreflight.InspectPoi(m, m.shader, schema, log);
-                            held++; log.AppendLine("KEEP POI: " + m.name + " / 条件未確定"); continue;
+                            if (poiPreview)
+                            {
+                                string p = SavePoiPartial(m);
+                                poiPartial++;
+                                log.AppendLine("POI PARTIAL PREVIEW: " + m.name + " -> " + p + " / 基本色・画像のみ。自動適用不可。");
+                            }
+                            held++; log.AppendLine("KEEP POI: " + m.name + " / 完全変換条件未確定"); continue;
                         }
                         if (!SupportedLil.Contains(sourceName)) throw new InvalidOperationException("対象外: " + sourceName);
                         var variant = schema.lilVariants.FirstOrDefault(v => v.sourceShader == m.shader.name);
@@ -428,10 +439,155 @@ namespace NekoNeko.NNToon
             }
             catch (Exception e) { log.AppendLine("中断: " + e.Message); }
             log.AppendLine("Generated: " + generated + " / Held: " + held + " / Already NN: " + already);
+            log.AppendLine("Poiyomi partial comparison copies: " + poiPartial + " (not applicable)");
             log.AppendLine("元マテリアル・Renderer・AnimationClip未変更。描画比較が必要。");
             report = log.ToString(); Debug.Log(report);
         }
 
+
+        // Explicitly incomplete comparison sample. Never enters batch or a restoration mapping.
+        private static string SavePoiPartial(Material source)
+        {
+            if (!source || !source.shader || source.shader.name != ".poiyomi/Poiyomi Toon")
+                throw new InvalidOperationException("未対応Poiyomi形式");
+            if (!EditorUtility.IsPersistent(source) || EditorUtility.IsDirty(source))
+                throw new InvalidOperationException("元マテリアルを保存してください");
+            var s = source.shader;
+            int mi = s.FindPropertyIndex("_Mode");
+            if (mi < 0) throw new InvalidOperationException("Modeなし");
+            var mt = s.GetPropertyType(mi);
+            if (mt != ShaderPropertyType.Int && mt != ShaderPropertyType.Float && mt != ShaderPropertyType.Range)
+                throw new InvalidOperationException("Mode型不一致");
+            float mode = mt == ShaderPropertyType.Int ? source.GetInteger("_Mode") : source.GetFloat("_Mode");
+            string targetName = mode == 0 ? "NN/NNToon Shader" : mode == 1 ? "Hidden/NNToonCutout" : null;
+            if (targetName == null) throw new InvalidOperationException("比較コピーはOpaque/Cutoutのみ");
+            Shader target = Shader.Find(targetName);
+            if (!target || !target.isSupported) throw new InvalidOperationException("NNシェーダー非対応");
+            int ci = s.FindPropertyIndex("_Color"), ti = s.FindPropertyIndex("_MainTex");
+            int tc = target.FindPropertyIndex("_Color"), tt = target.FindPropertyIndex("_MainTex");
+            if (ci < 0 || ti < 0 || tc < 0 || tt < 0 ||
+                s.GetPropertyType(ci) != ShaderPropertyType.Color || target.GetPropertyType(tc) != ShaderPropertyType.Color ||
+                s.GetPropertyType(ti) != ShaderPropertyType.Texture || target.GetPropertyType(tt) != ShaderPropertyType.Texture ||
+                s.GetPropertyTextureDimension(ti) != TextureDimension.Tex2D ||
+                target.GetPropertyTextureDimension(tt) != TextureDimension.Tex2D)
+                throw new InvalidOperationException("基本プロパティ型不一致");
+            Material copy = null;
+            string saved = null;
+            try
+            {
+                copy = new Material(target);
+                copy.SetColor("_Color", source.GetColor("_Color"));
+                copy.SetTexture("_MainTex", source.GetTexture("_MainTex"));
+                copy.SetTextureScale("_MainTex", source.GetTextureScale("_MainTex"));
+                copy.SetTextureOffset("_MainTex", source.GetTextureOffset("_MainTex"));
+                if (mode == 1)
+                {
+                    int a = s.FindPropertyIndex("_Cutoff"), b = target.FindPropertyIndex("_Cutoff");
+                    if (a < 0 || b < 0 || s.GetPropertyType(a) != ShaderPropertyType.Range || target.GetPropertyType(b) != ShaderPropertyType.Range)
+                        throw new InvalidOperationException("Cutoff型不一致");
+                    float v = source.GetFloat("_Cutoff");
+                    var limits = target.GetPropertyRangeLimits(b);
+                    if (float.IsNaN(v) || float.IsInfinity(v) || v < limits.x || v > limits.y) throw new InvalidOperationException("Cutoff範囲外");
+                    copy.SetFloat("_Cutoff", v);
+                    if (copy.GetFloat("_Cutoff") != v) throw new InvalidOperationException("Cutoff読み戻し不一致");
+                }
+                if (copy.GetColor("_Color") != source.GetColor("_Color") ||
+                    copy.GetTexture("_MainTex") != source.GetTexture("_MainTex") ||
+                    copy.GetTextureScale("_MainTex") != source.GetTextureScale("_MainTex") ||
+                    copy.GetTextureOffset("_MainTex") != source.GetTextureOffset("_MainTex"))
+                    throw new InvalidOperationException("基本プロパティ読み戻し不一致");
+                const string dir = "Assets/NN_MaterialConversion/Poiyomi_Partial_NotForApply";
+                if (!AssetDatabase.IsValidFolder(ConversionRoot)) AssetDatabase.CreateFolder("Assets", "NN_MaterialConversion");
+                if (!AssetDatabase.IsValidFolder(dir)) AssetDatabase.CreateFolder(ConversionRoot, "Poiyomi_Partial_NotForApply");
+                string safe = string.Concat(source.name.Select(ch => char.IsLetterOrDigit(ch) || ch == '_' || ch == '-' ? ch : '_'));
+                if (safe.Length > 60) safe = safe.Substring(0, 60);
+                string path = AssetDatabase.GenerateUniqueAssetPath(dir + "/" + safe + "_PARTIAL.mat");
+                AssetDatabase.CreateAsset(copy, path); saved = path;
+                AssetDatabase.SaveAssetIfDirty(copy);
+                return path;
+            }
+            catch { if (saved != null) AssetDatabase.DeleteAsset(saved); throw; }
+            finally { if (copy && !EditorUtility.IsPersistent(copy)) UnityEngine.Object.DestroyImmediate(copy); }
+        }
+
+        // Copy only clips that reference a validated conversion source. Never assign controllers.
+        private void GenerateClipPreviews()
+        {
+            if (!avatar || generatedFor != avatar || !confirmed) return;
+            var log = new StringBuilder("NN Animation conversion / alpha.42 / preview only\n");
+            int created = 0;
+            try
+            {
+                var schema = NNMaterialPreflight.Load();
+                var map = new Dictionary<Material, Material>();
+                foreach (var info in batch)
+                {
+                    if (!info || !info.source || !info.generated || !info.source.shader || !info.generated.shader ||
+                        EditorUtility.IsDirty(info.source) || EditorUtility.IsDirty(info.generated)) continue;
+                    var v = schema.lilVariants.FirstOrDefault(x => x.sourceShader == info.source.shader.name);
+                    if (v == null || !SupportedLil.Contains(v.sourceShader) || v.targetShader != info.generated.shader.name ||
+                        AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(info.source)).ToString() != info.sourceHash ||
+                        AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(info.generated)).ToString() != info.generatedHash ||
+                        Check(info.source, info.generated.shader, v.matching) != null ||
+                        !EqualValues(info.source, info.generated)) continue;
+                    map[info.source] = info.generated;
+                }
+                string folder = null;
+                foreach (var clip in Clips())
+                {
+                    if (EditorUtility.IsDirty(clip)) { log.AppendLine("KEEP (未保存Clip): " + clip.name); continue; }
+                    var bindings = AnimationUtility.GetObjectReferenceCurveBindings(clip);
+                    var changed = new List<KeyValuePair<EditorCurveBinding, ObjectReferenceKeyframe[]>>();
+                    int keysChanged = 0;
+                    foreach (var binding in bindings)
+                    {
+                        if (binding.type == null || !typeof(Renderer).IsAssignableFrom(binding.type) ||
+                            !(binding.propertyName ?? "").StartsWith("m_Materials.Array.data[", StringComparison.Ordinal)) continue;
+                        var keys = AnimationUtility.GetObjectReferenceCurve(clip, binding);
+                        bool any = false;
+                        for (int i = 0; i < keys.Length; i++)
+                            if (keys[i].value is Material m && map.TryGetValue(m, out var next))
+                            { keys[i].value = next; keysChanged++; any = true; }
+                        if (any) changed.Add(new KeyValuePair<EditorCurveBinding, ObjectReferenceKeyframe[]>(binding, keys));
+                    }
+                    if (changed.Count == 0) continue;
+                    AnimationClip copy = null;
+                    string saved = null;
+                    try
+                    {
+                        if (folder == null)
+                        {
+                            if (!AssetDatabase.IsValidFolder(ConversionRoot)) AssetDatabase.CreateFolder("Assets", "NN_MaterialConversion");
+                            string guid = AssetDatabase.CreateFolder(ConversionRoot, "ClipPreview_" + Guid.NewGuid().ToString("N"));
+                            if (string.IsNullOrEmpty(guid)) throw new InvalidOperationException("出力フォルダ作成失敗");
+                            folder = AssetDatabase.GUIDToAssetPath(guid);
+                        }
+                        copy = UnityEngine.Object.Instantiate(clip);
+                        copy.name = clip.name + "_NNPreview";
+                        foreach (var entry in changed)
+                        {
+                            AnimationUtility.SetObjectReferenceCurve(copy, entry.Key, entry.Value);
+                            var read = AnimationUtility.GetObjectReferenceCurve(copy, entry.Key);
+                            if (read.Length != entry.Value.Length) throw new InvalidOperationException("キー数不一致");
+                            for (int k = 0; k < read.Length; k++)
+                                if (read[k].time != entry.Value[k].time || read[k].value != entry.Value[k].value)
+                                    throw new InvalidOperationException("キー読み戻し不一致");
+                        }
+                        string safe = string.Concat(clip.name.Select(ch => char.IsLetterOrDigit(ch) || ch == '_' || ch == '-' ? ch : '_'));
+                        if (safe.Length > 60) safe = safe.Substring(0, 60);
+                        string path = AssetDatabase.GenerateUniqueAssetPath(folder + "/" + safe + "_NNPreview.anim");
+                        AssetDatabase.CreateAsset(copy, path); saved = path; AssetDatabase.SaveAssetIfDirty(copy);
+                        created++; log.AppendLine("GENERATED CLIP: " + clip.name + " / changed keys: " + keysChanged + " / " + path);
+                    }
+                    catch (Exception e) { if (saved != null) AssetDatabase.DeleteAsset(saved); log.AppendLine("KEEP CLIP: " + clip.name + " / " + e.Message); }
+                    finally { if (copy && !EditorUtility.IsPersistent(copy)) UnityEngine.Object.DestroyImmediate(copy); }
+                }
+                log.AppendLine("Validated material mappings: " + map.Count + " / Generated clips: " + created);
+            }
+            catch (Exception e) { log.AppendLine("中断: " + e.Message); }
+            log.AppendLine("元Clip・Controller未変更。自動適用なし。プロジェクト全体の候補であり、アバターの実使用を保証しません。");
+            report = log.ToString(); Debug.Log(report);
+        }
         private bool CanEditAvatar()
         {
             return avatar && !EditorApplication.isPlayingOrWillChangePlaymode &&
@@ -475,7 +631,7 @@ namespace NekoNeko.NNToon
         private void Apply()
         {
             if (!CanEditAvatar() || !confirmed || generatedFor != avatar || batch.Count == 0) return;
-            var log = new StringBuilder("NN Material Converter / alpha.41 / apply\n");
+            var log = new StringBuilder("NN Material Converter / alpha.42 / apply\n");
             try
             {
                 var schema = NNMaterialPreflight.Load();
@@ -510,7 +666,7 @@ namespace NekoNeko.NNToon
         private void Restore()
         {
             if (!CanEditAvatar()) return;
-            var log = new StringBuilder("NN Material Converter / alpha.41 / restore\n");
+            var log = new StringBuilder("NN Material Converter / alpha.42 / restore\n");
             try
             {
                 var map = new Dictionary<Material, Material>();
