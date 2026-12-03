@@ -722,8 +722,7 @@ namespace NekoNeko.NNToon
             if(feature=="Emission"||feature=="EmissionHDR")
             {
                 bool hdr=feature=="EmissionHDR";
-                m.SetColor("_EmissionColor",new Color(.2f,.4f,.8f,.75f)*(hdr&&!poi?2.5f:1f));
-                if(hdr&&!poi)m.SetColor("_EmissionColor",new Color(.5f,1f,2f,.75f));
+                m.SetColor("_EmissionColor",hdr&&!poi?new Color(.5f,1f,2f,.75f):new Color(.2f,.4f,.8f,.75f));
                 if(poi){SetNumber(m,"_EnableEmission",1,true);SetNumber(m,"_EmissionStrength",hdr?2.5f:.65f,false);m.EnableKeyword("_EMISSION");}
                 else{SetNumber(m,"_UseEmission",1,true);SetNumber(m,"_EmissionBlendMode",1,true);SetNumber(m,"_EmissionBlend",hdr?1f:.65f,false);}
             }
