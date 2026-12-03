@@ -1,6 +1,6 @@
 # NN - Toon Shader parallel development roadmap
 
-Status at alpha.46 (implementation; Unity validation pending unless stated).
+Status at alpha.47 (implementation; Unity validation pending unless stated).
 
 | Workstream | Current evidence | Next steps |
 |---|---|---|
@@ -86,7 +86,20 @@ Earlier open items remain separate. No automatic build optimizer implementation 
 - Audited additive term: Poi RGB * map RGB * color alpha * map alpha * strength (nonnegative), NN mode 1 additive lerp equals RGB * map RGB * alpha * blend when additional effects disabled. Poi strength >1 encoded into HDR RGB; reverse uses blend as strength. Restricted condition and source keyword checks; actual lighting stage, texture sampling, precision and output remain unverified. General emission conversion still open.
 - MatCap: Poi samples color then scales RGB by intensity and combines independent replace/add/multiply/mixed/screen/unlit-add factors; NN computes a different view UV and a single blend mode with alpha/mask. No safe general conversion yet, do not map intensity to blend.
 - Shadow: typed three-layer color/texture/ST/border/blur data only, gate on audited Poi multilayer mode 1; do not alter target lighting preset. Lighting cap enable, minimum and grayscale formulas remain review; no lighting conversion claim.
-- [ ] Dedicated fixture test, candidate counts and render comparison
+- [x] Dedicated fixture test: user log 6/6 data routes, 4/4 imported-normal candidates, 4/4 additive-emission candidates; shadow Poi default mode held
+- [ ] Render comparison
 - [ ] MatCap and lighting semantic mappings and broader conversion
 
 Earlier alpha.41/42 restoration, special variants, clip tests and automatic optimizer remain open. No new shader feature integration or optimizer mutation in alpha.46.
+
+## Alpha.47 (Unity validation pending)
+
+- Built-in pipeline automatic capture of the latest semantic fixture (6 material pairs, two light directions, source repeat control). 256px LDR readback, central disk mean/RMS/max channel error, changed pixels, foreground and pink heuristic; three-panel PNG and text report. This is a diagnostic, not HDR/VRChat parity or performance measurement.
+- Poiyomi multilayer source fixture sets mode 1 and its exact local keyword on a transient material, tests only Poi -> lil/NN data. No automatic target preset conversion or shadow equation certification.
+- MatCap single operator weights (replace/add/screen/multiply) candidate, only one supported operator; destination activation remains unchanged. Poiyomi operates on baseColor before lighting, NN uses fd.col and distinct view UV/masks; no equivalence certification. Multi-op and special settings remain open.
+- Optimizer: selected saved material eligibility and isolated transient optimized copy render probe, no avatar/build replacement; existing build audit untouched. Actual GPU timing and safe build mutation pending.
+- [ ] Unity compilation, capture stability and metrics for 12 comparisons
+- [ ] Multilayer data and MatCap candidate fixture verification
+- [ ] Optimizer comparison, existing restore/clip/variant/build checks
+
+No new shader feature port or automatic optimizer mutation in this release; all earlier workstreams remain open.
