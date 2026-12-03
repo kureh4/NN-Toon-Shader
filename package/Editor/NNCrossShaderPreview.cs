@@ -112,6 +112,7 @@ namespace NekoNeko.NNToon
                 CopyNormal(source, copy, notes);
                 CopyFeatureData(source, copy, notes);
                 CopyAdditiveEmissionCandidate(source, copy, notes);
+                CopyMatcapBlendCandidate(source, copy, notes);
                 CopyShadowData(source, copy, notes);
                 RequireOpaque(copy);
                 return copy;
@@ -644,6 +645,39 @@ namespace NekoNeko.NNToon
             Finish(log);
         }
 
+
+
+        private static void CopyMatcapBlendCandidate(Material source,Material copy,List<string> notes)
+        {
+            bool sp=source.shader.name==Poi,dp=copy.shader.name==Poi;
+            if(sp==dp)return;
+            var poi=sp?source:copy;
+            if(!IsAuditedPoi(poi)){notes?.Add("MATCAP BLEND HOLD: version");return;}
+            // A single operator only; preserve destination enable/keyword. The lighting
+            // stage, view-space sampling and masks differ, so this is not a render mapping.
+            string[] factors={"_MatcapReplace","_MatcapAdd","_MatcapScreen","_MatcapMultiply"};
+            if(sp)
+            {
+                if(Number(source,"_MatcapEnable")!=1 || Number(source,"_MatcapIntensity")!=1 ||
+                   !Zero(source,"_MatcapMixed","_MatcapAddToLight","_MatcapEmissionStrength"))
+                {notes?.Add("MATCAP BLEND HOLD: disabled or mixed/intensity/emission");return;}
+                var active=Enumerable.Range(0,4).Where(i=>Number(source,factors[i])!=0).ToArray();
+                if(active.Length!=1){notes?.Add("MATCAP BLEND HOLD: multiple/no operators");return;}
+                float v=Number(source,factors[active[0]]);
+                if(v<0||v>1){notes?.Add("MATCAP BLEND HOLD: factor range");return;}
+                SetNumber(copy,"_MatCapBlendMode",active[0],true);
+                SetNumber(copy,"_MatCapBlend",v,false);
+            }
+            else
+            {
+                float mode=Number(source,"_MatCapBlendMode"),v=Number(source,"_MatCapBlend");
+                if(Number(source,"_UseMatCap")!=1||mode!=Mathf.Floor(mode)||mode<0||mode>3||v<0||v>1)
+                {notes?.Add("MATCAP BLEND HOLD: disabled or unsupported operator");return;}
+                for(int i=0;i<4;i++)SetNumber(copy,factors[i],i==(int)mode?v:0,false);
+                SetNumber(copy,"_MatcapIntensity",1,false);
+            }
+            notes?.Add("MATCAP BLEND DATA CANDIDATE: single operator weight; activation unchanged, UV/light stage/masks not certified");
+        }
 
         private void ShadowFixture()
         {
