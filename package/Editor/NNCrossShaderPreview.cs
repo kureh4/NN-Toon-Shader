@@ -48,6 +48,7 @@ namespace NekoNeko.NNToon
                 if (GUILayout.Button("双方向変換コピーを生成（Opaque）")) Generate();
             if (GUILayout.Button("Poiyomi検証用マテリアルを生成")) Fixture();
             if (GUILayout.Button("6経路の拡張データセルフテスト")) SelfTest();
+            if (GUILayout.Button("実ノーマル・加算発光の専用テスト")) SemanticFixture();
             using (new EditorGUI.DisabledScope(!confirmed || !material))
                 if (GUILayout.Button("選択マテリアルの描画比較Prefabを生成")) ComparisonPrefab();
             if (string.IsNullOrEmpty(report)) return;
@@ -106,6 +107,8 @@ namespace NekoNeko.NNToon
                 CopyState(source, copy, notes);
                 CopyNormal(source, copy, notes);
                 CopyFeatureData(source, copy, notes);
+                CopyAdditiveEmissionCandidate(source, copy, notes);
+                CopyShadowData(source, copy, notes);
                 RequireOpaque(copy);
                 return copy;
             }
@@ -268,7 +271,7 @@ namespace NekoNeko.NNToon
 
         private void ComparisonPrefab()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.45 / comparison prefab\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.46 / comparison prefab\n");
             Material copy = null; GameObject root = null; string folder = null;
             try
             {
@@ -317,6 +320,178 @@ namespace NekoNeko.NNToon
             Finish(log);
         }
 
+
+        private static bool IsAuditedPoi(Material m)
+        {
+            int i = m.shader.FindPropertyIndex("shader_master_label");
+            return m.shader.name == Poi && i >= 0 && m.shader.GetPropertyDescription(i).Contains("Poiyomi 10.0.31");
+        }
+        private static bool Zero(Material m, params string[] names)
+        {
+            foreach (string p in names)
+                if (!m.HasProperty(p) || Number(m, p) != 0) return false;
+            return true;
+        }
+        private static bool WhiteOrDefault(Material m, string p)
+        {
+            if (!m.HasProperty(p)) return false;
+            var t = m.GetTexture(p);
+            return !t || t == Texture2D.whiteTexture;
+        }
+        private static bool PlainEmission(Material m, bool poi)
+        {
+            // Conservative subset: no masks, animation, base-color modulation, theme or secondary emission.
+            if (poi)
+            {
+                if (!IsAuditedPoi(m) || !Zero(m, "_EmissionMapUV", "_EmissionColorThemeIndex",
+                    "_EmissionBaseColorAsMap", "_EmissionReplace0", "_EmissionFluorescence",
+                    "_EmissionCenterOutEnabled", "_ScrollingEmission", "_EmissionBlinkingEnabled",
+                    "_EmissionHueShiftEnabled", "_EmissionAL0Enabled", "_EnableGITDEmission",
+                    "_EmissionMaskInvert", "_EmissionMask0GlobalMask", "_EnableEmission1",
+                    "_EnableEmission2", "_EnableEmission3") || m.IsKeywordEnabled("POI_DISSOLVE") ||
+                    !WhiteOrDefault(m, "_EmissionMask")) return false;
+                return m.HasProperty("_EmissionMapPan") && m.GetVector("_EmissionMapPan") == Vector4.zero;
+            }
+            return Zero(m, "_EmissionMap_UVMode", "_EmissionMainStrength", "_EmissionFluorescence",
+                "_EmissionUseGrad", "_EmissionParallaxDepth", "_UseEmission2nd", "_AudioLink2Emission") &&
+                Number(m, "_EmissionBlendMode") == 1 &&
+                WhiteOrDefault(m, "_EmissionBlendMask") &&
+                m.GetVector("_EmissionMap_ScrollRotate") == Vector4.zero &&
+                m.GetVector("_EmissionBlendMask_ScrollRotate") == Vector4.zero &&
+                m.GetVector("_EmissionBlink").x == 0 && m.GetVector("_EmissionBlink").y == 0;
+        }
+        private static void CopyAdditiveEmissionCandidate(Material source, Material copy, List<string> notes)
+        {
+            bool sp = source.shader.name == Poi, dp = copy.shader.name == Poi;
+            if (sp == dp) return;
+            // Only evaluate enabled plain additive emission; no mutation on unsupported subset.
+            float enabled = Number(source, sp ? "_EnableEmission" : "_UseEmission");
+            if (enabled != 1 || !PlainEmission(source, sp) || !PlainEmission(copy, dp))
+            {
+                notes?.Add("ADDITIVE EMISSION HOLD: disabled or non-plain/version conditions");
+                return;
+            }
+            var color = source.GetColor("_EmissionColor");
+            float strength = Number(source, sp ? "_EmissionStrength" : "_EmissionBlend");
+            if (strength < 0 || strength > (sp ? 20 : 1) || color.r < 0 || color.g < 0 || color.b < 0 ||
+                color.a < 0 || color.a > 1 || float.IsNaN(strength) || float.IsInfinity(strength))
+            { notes?.Add("ADDITIVE EMISSION HOLD: unsupported strength/color"); return; }
+            // RGB * alpha * map RGB/alpha * scalar, for the restricted additive term.
+            if (dp)
+            {
+                SetNumber(copy, "_EmissionStrength", strength, false);
+                SetNumber(copy, "_EnableEmission", 1, true);
+                copy.EnableKeyword("_EMISSION");
+                if (!copy.IsKeywordEnabled("_EMISSION")) throw new InvalidOperationException("Emission keyword readback");
+            }
+            else
+            {
+                // Keep alpha and encode gain >1 into HDR RGB, never clamp it to blend range.
+                float blend = Mathf.Min(1, strength);
+                float gain = Mathf.Max(1, strength);
+                color.r *= gain; color.g *= gain; color.b *= gain;
+                copy.SetColor("_EmissionColor", color);
+                if (copy.GetColor("_EmissionColor") != color) throw new InvalidOperationException("HDR readback");
+                SetNumber(copy, "_EmissionBlendMode", 1, true);
+                SetNumber(copy, "_EmissionBlend", blend, false);
+                SetNumber(copy, "_UseEmission", 1, true);
+            }
+            notes?.Add("ADDITIVE EMISSION CANDIDATE: restricted additive term; pass/lighting/sampler/pixel parity pending");
+        }
+        private static void CopyShadowData(Material source, Material copy, List<string> notes)
+        {
+            bool sp = source.shader.name == Poi, dp = copy.shader.name == Poi;
+            // Mode 1 is the audited Poi multilayer shading mode; do not switch presets.
+            if ((sp && (!IsAuditedPoi(source) || Number(source, "_LightingMode") != 1)) ||
+                (dp && (!IsAuditedPoi(copy) || Number(copy, "_LightingMode") != 1)))
+            { notes?.Add("SHADOW DATA HOLD: Poiyomi multilayer mode/version required"); return; }
+            foreach (string prefix in new[] { "_Shadow", "_Shadow2nd", "_Shadow3rd" })
+            {
+                CopyColorData(source, copy, prefix + "Color", prefix + "Color");
+                CopyTextureData(source, copy, prefix + "ColorTex", prefix + "ColorTex");
+                foreach (string suffix in new[] { "Border", "Blur" })
+                    SetNumber(copy, prefix + suffix, Number(source, prefix + suffix), false);
+            }
+            notes?.Add("SHADOW DATA PASS: three layer colors/textures/ST/borders/blur; enable and lighting equations not certified");
+        }
+        private void SemanticFixture()
+        {
+            var log = new StringBuilder("NN Cross Converter / alpha.46 / semantic fixture\n");
+            string folder = null;
+            Texture2D scratch = null;
+            try
+            {
+                folder = NewFolder("SemanticFixture");
+                scratch = new Texture2D(16, 16, TextureFormat.RGB24, false, true);
+                var pixels = new Color[256];
+                for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++)
+                {
+                    float nx = (x < 8 ? -.35f : .35f), ny = (y < 8 ? -.25f : .25f);
+                    pixels[y*16+x] = new Color(nx*.5f+.5f, ny*.5f+.5f, Mathf.Sqrt(1-nx*nx-ny*ny)*.5f+.5f);
+                }
+                scratch.SetPixels(pixels); scratch.Apply();
+                string path = folder + "/NormalTest.png";
+                System.IO.File.WriteAllBytes(path, scratch.EncodeToPNG());
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+                if (importer == null) throw new InvalidOperationException("Normal importer unavailable");
+                importer.textureType = TextureImporterType.NormalMap;
+                importer.SaveAndReimport();
+                var normal = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                if (!normal) throw new InvalidOperationException("Normal import failed");
+                int normalCandidates = 0, emissionCandidates = 0, routes = 0;
+                foreach (string src in Shaders)
+                    foreach (string dst in Shaders)
+                    {
+                        if (src == dst) continue;
+                        Material source = null, copy = null;
+                        try
+                        {
+                            source = new Material(Resolve(src));
+                            RequireOpaque(source);
+                            source.SetTexture("_BumpMap", normal);
+                            SetNumber(source, "_BumpScale", .8f, false);
+                            if (src != Poi) SetNumber(source, "_UseBumpMap", 1, true);
+                            source.SetColor("_EmissionColor", new Color(.2f,.4f,.8f,.75f));
+                            if (src == Poi)
+                            {
+                                SetNumber(source, "_EnableEmission", 1, true);
+                                SetNumber(source, "_EmissionStrength", 2.5f, false);
+                                source.EnableKeyword("_EMISSION");
+                            }
+                            else
+                            {
+                                SetNumber(source, "_UseEmission", 1, true);
+                                SetNumber(source, "_EmissionBlendMode", 1, true);
+                                SetNumber(source, "_EmissionBlend", .65f, false);
+                            }
+                            var notes = new List<string>();
+                            copy = ConvertBase(source, Resolve(dst), notes);
+                            string id = Array.IndexOf(Shaders, src) + "_to_" + Array.IndexOf(Shaders, dst);
+                            AssetDatabase.CreateAsset(source, folder + "/" + id + "_Source.mat");
+                            AssetDatabase.CreateAsset(copy, folder + "/" + id + "_PARTIAL.mat");
+                            AssetDatabase.SaveAssetIfDirty(source); AssetDatabase.SaveAssetIfDirty(copy);
+                            routes++;
+                            log.AppendLine("DATA PASS: " + src + " -> " + dst);
+                            foreach (var note in notes) log.AppendLine("  " + note);
+                            if (notes.Any(n => n.StartsWith("NORMAL SWITCH CANDIDATE"))) normalCandidates++;
+                            if (notes.Any(n => n.StartsWith("ADDITIVE EMISSION CANDIDATE"))) emissionCandidates++;
+                        }
+                        catch (Exception e) { log.AppendLine("HOLD: " + src + " -> " + dst + " / " + e.Message); }
+                        finally
+                        {
+                            if (source && !EditorUtility.IsPersistent(source)) DestroyImmediate(source);
+                            if (copy && !EditorUtility.IsPersistent(copy)) DestroyImmediate(copy);
+                        }
+                    }
+                log.AppendLine("DATA ROUTES: " + routes + "/6; Poi normal candidates: " + normalCandidates + "/4; additive emission candidates: " + emissionCandidates + "/4");
+                log.AppendLine("Assets: " + folder + " / no avatar changes; rendering still unverified.");
+            }
+            catch (Exception e) { log.AppendLine("BLOCK: " + e.Message); }
+            finally { if (scratch) DestroyImmediate(scratch); }
+            Finish(log);
+        }
+
         private static string NewFolder(string label)
         {
             if (!AssetDatabase.IsValidFolder(Root)) AssetDatabase.CreateFolder("Assets", "NN_CrossShaderPreview");
@@ -333,7 +508,7 @@ namespace NekoNeko.NNToon
 
         private void Generate()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.45 / PARTIAL ONLY\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.46 / PARTIAL ONLY\n");
             int generated = 0, held = 0, same = 0;
             try
             {
@@ -377,7 +552,7 @@ namespace NekoNeko.NNToon
 
         private void Fixture()
         {
-            var log = new StringBuilder("NN Poiyomi fixture / alpha.45\n");
+            var log = new StringBuilder("NN Poiyomi fixture / alpha.46\n");
             Material m = null; Texture2D tex = null; string folder = null;
             try
             {
@@ -412,7 +587,7 @@ namespace NekoNeko.NNToon
 
         private void SelfTest()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.45 / self-test\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.46 / self-test\n");
             int passed = 0, held = 0, switchHeld = 0, switchPassed = 0;
             var tex = new Texture2D(2, 2);
             try
