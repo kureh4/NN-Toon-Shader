@@ -50,6 +50,9 @@ namespace NekoNeko.NNToon
             if (GUILayout.Button("6経路の拡張データセルフテスト")) SelfTest();
             if (GUILayout.Button("実ノーマル・加算発光の専用テスト")) SemanticFixture();
             if (GUILayout.Button("最新の専用テスト素材を自動描画比較")) RenderLatestFixture();
+            if (GUILayout.Button("多層影の専用データテスト")) ShadowFixture();
+            using (new EditorGUI.DisabledScope(!material || !confirmed))
+                if (GUILayout.Button("選択NN素材の最適化描画比較")) OptimizerRenderProbe();
             using (new EditorGUI.DisabledScope(!confirmed || !material))
                 if (GUILayout.Button("選択マテリアルの描画比較Prefabを生成")) ComparisonPrefab();
             if (string.IsNullOrEmpty(report)) return;
@@ -632,12 +635,71 @@ namespace NekoNeko.NNToon
                             finally {if(x)DestroyImmediate(x);if(y)DestroyImmediate(y);if(z)DestroyImmediate(z);}
                         }
                     }
-                System.IO.File.WriteAllText(output+"/Report.txt",log.ToString());
-                AssetDatabase.Refresh();
                 log.AppendLine("Pairs: "+pairs+"/6 / completed image comparisons: "+captures+"/12");
                 log.AppendLine("PNG order: source, target, red difference (4x). No scene/avatar/material edits; no automatic equivalence certification.");
+                System.IO.File.WriteAllText(output+"/Report.txt",log.ToString());
+                AssetDatabase.Refresh();
             }
             catch(Exception e){log.AppendLine("BLOCK: "+e.Message);}
+            Finish(log);
+        }
+
+
+        private void ShadowFixture()
+        {
+            var log = new StringBuilder("NN Cross Converter / alpha.47 / multilayer shadow fixture\n");
+            int passed=0;
+            foreach(string dst in new[]{Lil,NN})
+            {
+                Material source=null,copy=null;
+                try
+                {
+                    source=new Material(Resolve(Poi));
+                    if(!IsAuditedPoi(source)) throw new InvalidOperationException("Poiyomi version not audited");
+                    SetNumber(source,"_LightingMode",1,true);
+                    foreach(string kw in source.shaderKeywords.Where(k=>k.StartsWith("_LIGHTINGMODE_",StringComparison.Ordinal)).ToArray()) source.DisableKeyword(kw);
+                    source.EnableKeyword("_LIGHTINGMODE_MULTILAYER_MATH");
+                    if(!source.IsKeywordEnabled("_LIGHTINGMODE_MULTILAYER_MATH")) throw new InvalidOperationException("Multilayer keyword readback");
+                    source.SetColor("_ShadowColor",new Color(.3f,.5f,.8f,1));
+                    SetNumber(source,"_ShadowBorder",.42f,false);
+                    SetNumber(source,"_ShadowBlur",.17f,false);
+                    var notes=new List<string>();
+                    copy=ConvertBase(source,Resolve(dst),notes);
+                    if(!notes.Any(n=>n.StartsWith("SHADOW DATA PASS"))) throw new InvalidOperationException("Shadow data not copied");
+                    passed++;log.AppendLine("DATA PASS: "+Poi+" -> "+dst);
+                    foreach(var note in notes)log.AppendLine("  "+note);
+                }
+                catch(Exception e){log.AppendLine("HOLD: "+dst+" / "+e.Message);}
+                finally{if(copy)DestroyImmediate(copy);if(source)DestroyImmediate(source);}
+            }
+            log.AppendLine("Multilayer source: "+passed+"/2; destination Poi preset changes remain disabled. Shadow equations and actual rendering unverified.");
+            Finish(log);
+        }
+
+        private void OptimizerRenderProbe()
+        {
+            var log=new StringBuilder("NN Optimizer / alpha.47 / isolated comparison\n");
+            Material copy=null;Texture2D a=null,b=null,repeat=null;
+            try
+            {
+                if(!material||!confirmed||!EditorUtility.IsPersistent(material)||EditorUtility.IsDirty(material)) throw new InvalidOperationException("Select a saved NN material");
+                if(GraphicsSettings.currentRenderPipeline!=null || SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null) throw new InvalidOperationException("Built-in GPU preview required");
+                var clips=NNOptimizerPlanner.ProjectClips();
+                bool profile=NNOptimizerPlanner.CanStrip(material,clips,true);
+                if(!profile&&!NNOptimizerPlanner.CanStrip(material,clips,false)) throw new InvalidOperationException("Optimizer eligibility/animation checks held");
+                copy=NNGlobalMaskArrayBuilder.CopyTyped(material,Resolve(NNOptimizerPlanner.TargetShader(profile)));
+                if(!copy||copy.GetColor("_Color")!=material.GetColor("_Color")||copy.renderQueue!=material.renderQueue||
+                    !new HashSet<string>(copy.shaderKeywords).SetEquals(material.shaderKeywords)) throw new InvalidOperationException("Copy state check failed");
+                string folder=NewFolder("OptimizerRenderComparison");
+                var rot=Quaternion.Euler(35,-35,0);
+                a=CaptureMaterial(material,rot);repeat=CaptureMaterial(material,rot);b=CaptureMaterial(copy,rot);
+                CompareCapture(a,repeat,b,folder+"/Comparison.png",log);
+                log.AppendLine("Profile: "+(profile?"unused features":"RGBA normal")+" / "+folder+" / no original asset or renderer writes.");
+                log.AppendLine("Image comparison only; not GPU timing or isolated VRChat build proof.");
+                AssetDatabase.Refresh();
+            }
+            catch(Exception e){log.AppendLine("HOLD: "+e.Message);}
+            finally{if(a)DestroyImmediate(a);if(b)DestroyImmediate(b);if(repeat)DestroyImmediate(repeat);if(copy)DestroyImmediate(copy);}
             Finish(log);
         }
 
