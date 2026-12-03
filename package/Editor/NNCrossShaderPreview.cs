@@ -37,7 +37,7 @@ namespace NekoNeko.NNToon
 
         private void OnGUI()
         {
-            EditorGUILayout.HelpBox("独立した試験機能です。Opaqueの基本色・メインテクスチャ・UV・選択した描画設定・主ノーマルのデータをコピーします。Poiyomiのノーマル有効状態・影・発光等は未認証。アバターへの自動適用は行いません。既存のNN変換ツールは別メニューです。", MessageType.Warning);
+            EditorGUILayout.HelpBox("独立した試験機能です。Opaqueの基本色・メインテクスチャ・UV・選択した描画設定・主ノーマル・発光・MatCapの一部データをコピーします。描画一致・各機能の有効状態は未認証。アバターへの自動適用は行いません。既存のNN変換ツールは別メニューです。", MessageType.Warning);
             EditorGUI.BeginChangeCheck();
             avatar = (GameObject)EditorGUILayout.ObjectField("アバター", avatar, typeof(GameObject), true);
             material = (Material)EditorGUILayout.ObjectField("個別マテリアル", material, typeof(Material), false);
@@ -47,7 +47,9 @@ namespace NekoNeko.NNToon
             using (new EditorGUI.DisabledScope(!confirmed || (!avatar && !material)))
                 if (GUILayout.Button("双方向変換コピーを生成（Opaque）")) Generate();
             if (GUILayout.Button("Poiyomi検証用マテリアルを生成")) Fixture();
-            if (GUILayout.Button("6経路の基本値・描画設定・ノーマルセルフテスト")) SelfTest();
+            if (GUILayout.Button("6経路の拡張データセルフテスト")) SelfTest();
+            using (new EditorGUI.DisabledScope(!confirmed || !material))
+                if (GUILayout.Button("選択マテリアルの描画比較Prefabを生成")) ComparisonPrefab();
             if (string.IsNullOrEmpty(report)) return;
             if (GUILayout.Button("結果をコピー")) EditorGUIUtility.systemCopyBuffer = report;
             scroll = EditorGUILayout.BeginScrollView(scroll);
@@ -103,6 +105,7 @@ namespace NekoNeko.NNToon
                     throw new InvalidOperationException("基本値の読み戻し不一致");
                 CopyState(source, copy, notes);
                 CopyNormal(source, copy, notes);
+                CopyFeatureData(source, copy, notes);
                 RequireOpaque(copy);
                 return copy;
             }
@@ -199,8 +202,119 @@ namespace NekoNeko.NNToon
             }
             else
             {
-                notes?.Add("NORMAL ACTIVATION HOLD: Poiyomi effective enable/keywords/UV/pan/stochastic not certified; destination default switch retained");
+                Material poi = source.shader.name == Poi ? source : copy;
+                int label = poi.shader.FindPropertyIndex("shader_master_label");
+                bool version = label >= 0 && poi.shader.GetPropertyDescription(label).Contains("Poiyomi 10.0.31");
+                bool standard = poi.HasProperty("_BumpMapUV") && poi.HasProperty("_BumpMapPan") && poi.HasProperty("_BumpMapStochastic") &&
+                    Number(poi, "_BumpMapUV") == 0 && poi.GetVector("_BumpMapPan") == Vector4.zero &&
+                    Number(poi, "_BumpMapStochastic") == 0;
+                var tex = source.GetTexture("_BumpMap");
+                var importer = tex ? AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(tex)) as TextureImporter : null;
+                bool importedNormal = importer != null && importer.textureType == TextureImporterType.NormalMap;
+                // 10.0.31 unlocked shader applyMainNormal samples the map without a primary enable property.
+                // Limit candidates to explicitly imported normal textures and standard mapping.
+                // Disabled lilToon -> Poi is not equivalent merely by copying a texture.
+                if (version && standard && importedNormal && source.shader.name == Poi)
+                {
+                    SetNumber(copy, "_UseBumpMap", 1, true);
+                    notes?.Add("NORMAL SWITCH CANDIDATE: Poiyomi 10.0.31 unlocked explicit imported map -> enabled; pixel parity pending");
+                }
+                else if (version && standard && importedNormal && copy.shader.name == Poi && Number(source, "_UseBumpMap") == 1)
+                    notes?.Add("NORMAL SWITCH CANDIDATE: enabled source -> Poiyomi 10.0.31 unconditional primary sampling; pixel parity pending");
+                else notes?.Add("NORMAL ACTIVATION HOLD: version/UV/pan/stochastic/imported normal/enable conditions not met");
             }
+        }
+
+
+        private static void CopyColorData(Material source, Material copy, string a, string b)
+        {
+            int i = source.shader.FindPropertyIndex(a), j = copy.shader.FindPropertyIndex(b);
+            if (i < 0 || j < 0 || source.shader.GetPropertyType(i) != ShaderPropertyType.Color ||
+                copy.shader.GetPropertyType(j) != ShaderPropertyType.Color) throw new InvalidOperationException("Color declaration: " + a + " -> " + b);
+            copy.SetColor(b, source.GetColor(a));
+            if (copy.GetColor(b) != source.GetColor(a)) throw new InvalidOperationException("Color readback: " + b);
+        }
+        private static void CopyTextureData(Material source, Material copy, string a, string b)
+        {
+            int i = source.shader.FindPropertyIndex(a), j = copy.shader.FindPropertyIndex(b);
+            if (i < 0 || j < 0 || source.shader.GetPropertyType(i) != ShaderPropertyType.Texture ||
+                copy.shader.GetPropertyType(j) != ShaderPropertyType.Texture ||
+                source.shader.GetPropertyTextureDimension(i) != TextureDimension.Tex2D ||
+                copy.shader.GetPropertyTextureDimension(j) != TextureDimension.Tex2D) throw new InvalidOperationException("Texture declaration: " + a + " -> " + b);
+            copy.SetTexture(b, source.GetTexture(a));
+            copy.SetTextureScale(b, source.GetTextureScale(a));
+            copy.SetTextureOffset(b, source.GetTextureOffset(a));
+            if (copy.GetTexture(b) != source.GetTexture(a) || copy.GetTextureScale(b) != source.GetTextureScale(a) ||
+                copy.GetTextureOffset(b) != source.GetTextureOffset(a)) throw new InvalidOperationException("Texture readback: " + b);
+        }
+        private static void CopyFeatureData(Material source, Material copy, List<string> notes)
+        {
+            bool sp = source.shader.name == Poi, dp = copy.shader.name == Poi;
+            CopyColorData(source, copy, "_EmissionColor", "_EmissionColor");
+            CopyTextureData(source, copy, "_EmissionMap", "_EmissionMap");
+            CopyColorData(source, copy, sp ? "_MatcapColor" : "_MatCapColor", dp ? "_MatcapColor" : "_MatCapColor");
+            CopyTextureData(source, copy, sp ? "_Matcap" : "_MatCapTex", dp ? "_Matcap" : "_MatCapTex");
+            notes?.Add("EMISSION/MATCAP DATA PASS: color + texture/ST only");
+            if (!sp && !dp)
+            {
+                foreach (string p in new[] { "_UseEmission", "_UseMatCap", "_MatCapBlendMode" })
+                    SetNumber(copy, p, Number(source, p), true);
+                foreach (string p in new[] { "_EmissionBlend", "_MatCapBlend" })
+                    SetNumber(copy, p, Number(source, p), false);
+                notes?.Add("EMISSION/MATCAP SWITCH/BLEND DATA PASS: lilToon-family only");
+            }
+            else notes?.Add("EMISSION/MATCAP SEMANTICS HOLD: Poiyomi strength, masking, UV, blend and keyword equations not equivalent; destination activation retained");
+        }
+
+        private void ComparisonPrefab()
+        {
+            var log = new StringBuilder("NN Cross Converter / alpha.45 / comparison prefab\n");
+            Material copy = null; GameObject root = null; string folder = null;
+            try
+            {
+                if (!material || !confirmed || !EditorUtility.IsPersistent(material) || EditorUtility.IsDirty(material))
+                    throw new InvalidOperationException("保存済みの個別マテリアルを選択してください");
+                var dst = Resolve(Shaders[destination]);
+                if (dst == material.shader) throw new InvalidOperationException("異なる変換先を選択してください");
+                var notes = new List<string>();
+                copy = ConvertBase(material, dst, notes);
+                folder = NewFolder("VisualComparison");
+                AssetDatabase.CreateAsset(copy, folder + "/Converted_PARTIAL.mat");
+                AssetDatabase.SaveAssetIfDirty(copy);
+                // Preview scene isolates temporary GameObjects from the user's active scene.
+                var scene = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+                try
+                {
+                    root = new GameObject("NN_Comparison_Left_Source_Right_Partial");
+                    UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, scene);
+                    for (int i = 0; i < 2; i++)
+                    {
+                        var sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                        UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(sphere, scene);
+                        sphere.name = i == 0 ? "LEFT_SOURCE" : "RIGHT_PARTIAL";
+                        sphere.transform.SetParent(root.transform, false);
+                        sphere.transform.localPosition = new Vector3(i == 0 ? -.7f : .7f, 0, 0);
+                        sphere.GetComponent<Renderer>().sharedMaterial = i == 0 ? material : copy;
+                        var collider = sphere.GetComponent<Collider>();
+                        if (collider) DestroyImmediate(collider);
+                    }
+                    string path = folder + "/VisualComparison.prefab";
+                    var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+                    if (!prefab) throw new InvalidOperationException("Prefab保存失敗");
+                    Selection.activeObject = prefab;
+                    log.AppendLine("GENERATED: " + path);
+                    foreach (var note in notes) log.AppendLine(note);
+                    log.AppendLine("Prefabをシーンにドラッグ。左=元、右=比較コピー。ピクセル比較は未実施。");
+                }
+                finally
+                {
+                    if (root) DestroyImmediate(root);
+                    UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
+                }
+            }
+            catch (Exception e) { if (folder != null) AssetDatabase.DeleteAsset(folder); log.AppendLine("BLOCK: " + e.Message); }
+            finally { if (copy && !EditorUtility.IsPersistent(copy)) DestroyImmediate(copy); }
+            Finish(log);
         }
 
         private static string NewFolder(string label)
@@ -219,7 +333,7 @@ namespace NekoNeko.NNToon
 
         private void Generate()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.44 / PARTIAL ONLY\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.45 / PARTIAL ONLY\n");
             int generated = 0, held = 0, same = 0;
             try
             {
@@ -249,7 +363,7 @@ namespace NekoNeko.NNToon
                         foreach (var note in notes) log.AppendLine("  " + note);
                         log.AppendLine("  Other source declarations not certified (includes conditional normal activation): " +
                             Enumerable.Range(0, source.shader.GetPropertyCount()).Select(i => source.shader.GetPropertyName(i))
-                            .Distinct().Count(p => p != "_Color" && p != "_MainTex" && p != "_BumpMap" && p != "_BumpScale" && !IntegerStates.Contains(p) && !OffsetStates.Contains(p)));
+                            .Distinct().Count(p => p != "_Color" && p != "_MainTex" && p != "_BumpMap" && p != "_BumpScale" && p != "_EmissionColor" && p != "_EmissionMap" && p != (source.shader.name == Poi ? "_MatcapColor" : "_MatCapColor") && p != (source.shader.name == Poi ? "_Matcap" : "_MatCapTex") && !IntegerStates.Contains(p) && !OffsetStates.Contains(p)));
                     }
                     catch (Exception e) { if (saved != null) AssetDatabase.DeleteAsset(saved); held++; log.AppendLine("KEEP: " + source.name + " / " + e.Message); }
                     finally { if (copy && !EditorUtility.IsPersistent(copy)) DestroyImmediate(copy); }
@@ -263,7 +377,7 @@ namespace NekoNeko.NNToon
 
         private void Fixture()
         {
-            var log = new StringBuilder("NN Poiyomi fixture / alpha.44\n");
+            var log = new StringBuilder("NN Poiyomi fixture / alpha.45\n");
             Material m = null; Texture2D tex = null; string folder = null;
             try
             {
@@ -298,7 +412,7 @@ namespace NekoNeko.NNToon
 
         private void SelfTest()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.44 / self-test\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.45 / self-test\n");
             int passed = 0, held = 0, switchHeld = 0, switchPassed = 0;
             var tex = new Texture2D(2, 2);
             try
@@ -327,6 +441,11 @@ namespace NekoNeko.NNToon
                             source.SetTextureOffset("_BumpMap", new Vector2(.1f, .3f));
                             SetNumber(source, "_BumpScale", .75f, false);
                             if (src != Poi) SetNumber(source, "_UseBumpMap", 1, true);
+                            source.SetColor("_EmissionColor", new Color(.2f,.4f,.8f,1));
+                            source.SetTexture("_EmissionMap", tex);
+                            source.SetTextureScale("_EmissionMap", new Vector2(1.2f, .8f));
+                            source.SetColor(src == Poi ? "_MatcapColor" : "_MatCapColor", new Color(.7f,.3f,.2f,1));
+                            source.SetTexture(src == Poi ? "_Matcap" : "_MatCapTex", tex);
                             var notes = new List<string>();
                             copy = ConvertBase(source, Resolve(dst), notes);
                             passed++; log.AppendLine("PASS: " + src + " -> " + dst);
