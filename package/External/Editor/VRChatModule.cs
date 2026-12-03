@@ -230,7 +230,7 @@ namespace NNToon.External
                 
                 var clips = NekoNeko.NNToon.NNOptimizerPlanner.ProjectClips().Concat(VRChatModule.GetAnimationClipsFromGameObject(avatarGameObject))
                     .Where(c => c).Distinct().ToArray();
-                var log = new System.Text.StringBuilder("[NNToon] Build optimizer audit / alpha.41 / read-only");
+                var log = new System.Text.StringBuilder("[NNToon] Build optimizer audit / alpha.42 / read-only");
                 int eligible = 0, held = 0;
                 log.AppendLine("\nAlready optimized: " + optimized.Length + " / ordinary NN: " + nn.Length);
                 log.AppendLine("Build object: name=" + avatarGameObject.name + " / instanceID=" + avatarGameObject.GetInstanceID() + " / scene=" + avatarGameObject.scene.name + " / path=" + avatarGameObject.scene.path + " / persistent=" + EditorUtility.IsPersistent(avatarGameObject));
@@ -242,12 +242,25 @@ namespace NNToon.External
                 {
                     bool blocked = renderers.Any(r => r.HasPropertyBlock() && r.sharedMaterials.Contains(m));
                     if (blocked) { held++; log.AppendLine("\nKEEP: " + m.name + " / MaterialPropertyBlock"); continue; }
-                    bool five = NekoNeko.NNToon.NNOptimizerPlanner.CanStrip(m, clips, true);
-                    bool normal = five || NekoNeko.NNToon.NNOptimizerPlanner.CanStrip(m, clips, false);
+                    string fiveState = NekoNeko.NNToon.NNOptimizerPlanner.StaticStateError(m, true);
+                    string normalState = NekoNeko.NNToon.NNOptimizerPlanner.StaticStateError(m, false);
+                    var fiveRisks = NekoNeko.NNToon.NNOptimizerPlanner.ClipRisks(m, clips, false, true);
+                    var normalRisks = NekoNeko.NNToon.NNOptimizerPlanner.ClipRisks(m, clips, false, false);
+                    bool five = fiveState == null && fiveRisks.Count == 0;
+                    bool normal = five || (normalState == null && normalRisks.Count == 0);
+                    if (!five) log.AppendLine("5 FEATURE HOLD: " + m.name + " / " + (fiveState ?? string.Join("; ", fiveRisks.Take(3))));
+                    if (!normal) log.AppendLine("NORMAL HOLD: " + m.name + " / " + (normalState ?? string.Join("; ", normalRisks.Take(3))));
                     if (normal)
                     {
                         Material probe = null;
-                        try { probe = NekoNeko.NNToon.NNGlobalMaskArrayBuilder.CopyTyped(m, Shader.Find(NekoNeko.NNToon.NNOptimizerPlanner.TargetShader(five))); }
+                        try
+                        {
+                            probe = NekoNeko.NNToon.NNGlobalMaskArrayBuilder.CopyTyped(m, Shader.Find(NekoNeko.NNToon.NNOptimizerPlanner.TargetShader(five)));
+                            if (m.GetColor("_Color") != probe.GetColor("_Color") || m.renderQueue != probe.renderQueue ||
+                                !new HashSet<string>(m.shaderKeywords).SetEquals(probe.shaderKeywords))
+                                throw new InvalidOperationException("Color/queue/keywords mismatch");
+                            log.AppendLine("COPY CHECK PASS: " + m.name);
+                        }
                         catch (Exception e) { normal = false; log.AppendLine("COPY CHECK FAILED: " + m.name + " / " + e.Message); }
                         finally { if (probe) UnityEngine.Object.DestroyImmediate(probe); }
                     }
