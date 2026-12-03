@@ -266,7 +266,7 @@ namespace NekoNeko.NNToon
                     SetNumber(copy, p, Number(source, p), false);
                 notes?.Add("EMISSION/MATCAP SWITCH/BLEND DATA PASS: lilToon-family only");
             }
-            else notes?.Add("EMISSION/MATCAP SEMANTICS HOLD: Poiyomi strength, masking, UV, blend and keyword equations not equivalent; destination activation retained");
+            else notes?.Add("EMISSION/MATCAP GENERAL SEMANTICS HOLD: Poiyomi masks, UV, blend and keyword equations not certified; restricted emission candidate evaluated separately");
         }
 
         private void ComparisonPrefab()
@@ -366,7 +366,7 @@ namespace NekoNeko.NNToon
             if (sp == dp) return;
             // Only evaluate enabled plain additive emission; no mutation on unsupported subset.
             float enabled = Number(source, sp ? "_EnableEmission" : "_UseEmission");
-            if (enabled != 1 || !PlainEmission(source, sp) || !PlainEmission(copy, dp))
+            if (enabled != 1 || (sp && !source.IsKeywordEnabled("_EMISSION")) || !PlainEmission(source, sp) || !PlainEmission(copy, dp))
             {
                 notes?.Add("ADDITIVE EMISSION HOLD: disabled or non-plain/version conditions");
                 return;
