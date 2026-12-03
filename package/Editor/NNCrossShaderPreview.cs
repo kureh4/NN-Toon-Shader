@@ -49,7 +49,7 @@ namespace NekoNeko.NNToon
             if (GUILayout.Button("Poiyomi検証用マテリアルを生成")) Fixture();
             if (GUILayout.Button("6経路の拡張データセルフテスト")) SelfTest();
             if (GUILayout.Button("実ノーマル・加算発光の専用テスト")) SemanticFixture();
-            if (GUILayout.Button("最新の専用テスト素材を自動描画比較")) RenderLatestFixture();
+            if (GUILayout.Button("HDR描画環境検査・機能別比較")) RenderLatestFixture();
             if (GUILayout.Button("多層影の専用データテスト")) ShadowFixture();
             using (new EditorGUI.DisabledScope(!material || !confirmed))
                 if (GUILayout.Button("選択NN素材の最適化描画比較")) OptimizerRenderProbe();
@@ -276,7 +276,7 @@ namespace NekoNeko.NNToon
 
         private void ComparisonPrefab()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.47 / comparison prefab\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.48 / comparison prefab\n");
             Material copy = null; GameObject root = null; string folder = null;
             try
             {
@@ -421,7 +421,7 @@ namespace NekoNeko.NNToon
         }
         private void SemanticFixture()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.47 / semantic fixture\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.48 / semantic fixture\n");
             string folder = null;
             Texture2D scratch = null;
             try
@@ -498,154 +498,265 @@ namespace NekoNeko.NNToon
         }
 
 
+
         private const int CaptureSize = 256;
         private static Texture2D CaptureMaterial(Material m, Quaternion rotation)
         {
-            var preview = new PreviewRenderUtility();
+            if(!SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat) ||
+               !SystemInfo.SupportsTextureFormat(TextureFormat.RGBAFloat))
+                throw new InvalidOperationException("Float HDR formats unavailable");
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
             RenderTexture rt = null;
-            var previous = RenderTexture.active;
             Texture2D result = null;
-            bool began = false;
+            var previous = RenderTexture.active;
             try
             {
-                preview.camera.transform.position = new Vector3(0, 0, -3);
-                preview.camera.transform.rotation = Quaternion.identity;
-                preview.camera.orthographic = true;
-                preview.camera.orthographicSize = .7f;
-                preview.camera.clearFlags = CameraClearFlags.SolidColor;
-                preview.camera.backgroundColor = new Color(.04f,.04f,.04f,1);
-                preview.camera.allowHDR = false;
-                preview.camera.allowMSAA = false;
-                preview.camera.nearClipPlane = .1f;
-                preview.camera.farClipPlane = 10f;
-                preview.lights[0].type = LightType.Directional;
-                preview.lights[0].intensity = 1f;
-                preview.lights[0].color = Color.white;
-                preview.lights[0].transform.rotation = rotation;
-                preview.lights[1].intensity = .15f;
-                preview.lights[1].color = Color.white;
-                preview.lights[1].transform.rotation = Quaternion.Euler(15, 150, 0);
-                preview.ambientColor = new Color(.2f,.2f,.2f,1);
-                var sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                preview.AddSingleGO(sphere);
-                sphere.transform.position = Vector3.zero;
-                sphere.GetComponent<Renderer>().sharedMaterial = m;
-                preview.BeginPreview(new Rect(0,0,CaptureSize,CaptureSize), GUIStyle.none);
-                began = true;
-                preview.Render(true);
-                var rendered = preview.EndPreview();
-                began = false;
-                if (!rendered) throw new InvalidOperationException("Preview texture missing");
-                rt = RenderTexture.GetTemporary(CaptureSize,CaptureSize,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
-                Graphics.Blit(rendered, rt);
-                RenderTexture.active = rt;
-                result = new Texture2D(CaptureSize,CaptureSize,TextureFormat.RGBA32,false,true);
+                var cameraGO = new GameObject("NN_HDR_Camera",typeof(Camera));
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(cameraGO,scene);
+                var camera = cameraGO.GetComponent<Camera>();
+                camera.scene=scene;
+                camera.enabled=false;
+                camera.transform.position=new Vector3(0,0,-3);
+                camera.transform.rotation=Quaternion.identity;
+                camera.orthographic=true;
+                camera.orthographicSize=.7f;
+                camera.aspect=1;
+                camera.clearFlags=CameraClearFlags.SolidColor;
+                camera.backgroundColor=new Color(.04f,.04f,.04f,1);
+                camera.allowHDR=true;
+                camera.allowMSAA=false;
+                camera.nearClipPlane=.1f;
+                camera.farClipPlane=10;
+                camera.renderingPath=RenderingPath.Forward;
+                for(int k=0;k<2;k++)
+                {
+                    var go=new GameObject("NN_HDR_Light_"+k,typeof(Light));
+                    UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go,scene);
+                    var light=go.GetComponent<Light>();
+                    light.type=LightType.Directional;light.color=Color.white;
+                    light.intensity=k==0?.8f:.05f;
+                    light.renderMode=LightRenderMode.ForcePixel;
+                    light.shadows=LightShadows.None;
+                    go.transform.rotation=k==0?rotation:Quaternion.Euler(15,150,0);
+                }
+                var sphere=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(sphere,scene);
+                sphere.transform.position=Vector3.zero;
+                var renderer=sphere.GetComponent<Renderer>();
+                renderer.sharedMaterial=m;
+                renderer.lightProbeUsage=LightProbeUsage.Off;
+                renderer.reflectionProbeUsage=ReflectionProbeUsage.Off;
+                rt=new RenderTexture(CaptureSize,CaptureSize,24,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear);
+                rt.antiAliasing=1;rt.useMipMap=false;
+                if(!rt.Create())throw new InvalidOperationException("HDR RT creation failed");
+                camera.targetTexture=rt;
+                camera.Render();
+                RenderTexture.active=rt;
+                result=new Texture2D(CaptureSize,CaptureSize,TextureFormat.RGBAFloat,false,true);
                 result.ReadPixels(new Rect(0,0,CaptureSize,CaptureSize),0,0);
-                result.Apply();
+                result.Apply(false,false);
+                camera.targetTexture=null;
                 return result;
             }
-            catch { if (result) DestroyImmediate(result); throw; }
+            catch{if(result)DestroyImmediate(result);throw;}
             finally
             {
-                RenderTexture.active = previous;
-                if (rt) RenderTexture.ReleaseTemporary(rt);
-                if (began) { try { preview.EndPreview(); } catch { } }
-                preview.Cleanup();
+                RenderTexture.active=previous;
+                UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
+                if(rt){rt.Release();DestroyImmediate(rt);}
             }
         }
-        private static int Delta(Color32 a, Color32 b)
+        private static bool Finite(float v){return !float.IsNaN(v)&&!float.IsInfinity(v);}
+        private static bool Finite(Color c){return Finite(c.r)&&Finite(c.g)&&Finite(c.b);}
+        private static float Delta(Color a,Color b)
         {
-            return Mathf.Max(Mathf.Abs(a.r-b.r), Mathf.Max(Mathf.Abs(a.g-b.g), Mathf.Abs(a.b-b.b)));
+            return Mathf.Max(Mathf.Abs(a.r-b.r),Mathf.Max(Mathf.Abs(a.g-b.g),Mathf.Abs(a.b-b.b)));
         }
-        private static void CompareCapture(Texture2D a, Texture2D repeat, Texture2D b, string path, StringBuilder log)
+        private static bool Inner(int i)
         {
-            var aa = a.GetPixels32(); var rr = repeat.GetPixels32(); var bb = b.GetPixels32();
-            int count=0, changed=0, repeatChanged=0, pink=0, visibleA=0, visibleB=0, max=0;
-            double sum=0, square=0;
-            var sheet = new Texture2D(CaptureSize*3,CaptureSize,TextureFormat.RGBA32,false,true);
+            float dx=(i%CaptureSize+.5f-CaptureSize*.5f)/CaptureSize,dy=(i/CaptureSize+.5f-CaptureSize*.5f)/CaptureSize;
+            return dx*dx+dy*dy<=.30f*.30f;
+        }
+        private static string F(double v){return v.ToString("F5",System.Globalization.CultureInfo.InvariantCulture);}
+        private static Color Visualize(Color c)
+        {
+            if(!Finite(c))return Color.magenta;
+            // Fixed Reinhard mapping for PNG viewing only; metrics use original floats.
+            return new Color(Mathf.LinearToGammaSpace(Mathf.Max(0,c.r)/(1+Mathf.Max(0,c.r))),
+                Mathf.LinearToGammaSpace(Mathf.Max(0,c.g)/(1+Mathf.Max(0,c.g))),
+                Mathf.LinearToGammaSpace(Mathf.Max(0,c.b)/(1+Mathf.Max(0,c.b))),1);
+        }
+        private static bool CompareCapture(Texture2D a,Texture2D repeat,Texture2D b,string path,StringBuilder log)
+        {
+            var aa=a.GetPixels();var rr=repeat.GetPixels();var bb=b.GetPixels();
+            int count=0,valid=0,changed=0,unstable=0,pink=0,visibleA=0,visibleB=0,invalid=0,clippedA=0,clippedB=0,blackA=0,blackB=0;
+            double sum=0,square=0,max=0;
+            Color minA=new Color(float.MaxValue,float.MaxValue,float.MaxValue,1),minB=minA;
+            Color maxA=new Color(float.MinValue,float.MinValue,float.MinValue,1),maxB=maxA;
+            var sheet=new Texture2D(CaptureSize*3,CaptureSize,TextureFormat.RGBA32,false,true);
             try
             {
-                var diff = new Color32[aa.Length];
+                var left=new Color[aa.Length];var right=new Color[aa.Length];var diff=new Color[aa.Length];
                 for(int i=0;i<aa.Length;i++)
                 {
-                    int x=i%CaptureSize,y=i/CaptureSize;
-                    // Fixed inner disk, away from anti-aliased sphere boundary.
-                    float dx=(x+.5f-CaptureSize*.5f)/CaptureSize,dy=(y+.5f-CaptureSize*.5f)/CaptureSize;
-                    int d=Delta(aa[i],bb[i]);
-                    diff[i]=new Color32((byte)Mathf.Min(255,d*4),0,0,255);
-                    if(dx*dx+dy*dy>.30f*.30f) continue;
+                    left[i]=Visualize(aa[i]);right[i]=Visualize(bb[i]);
+                    bool finite=Finite(aa[i])&&Finite(bb[i])&&Finite(rr[i]);
+                    float d=finite?Delta(aa[i],bb[i]):0;
+                    diff[i]=finite?new Color(Mathf.Clamp01(d*4),0,0,1):Color.magenta;
+                    if(!Inner(i))continue;
                     count++;
-                    sum+=d; square+=d*d; max=Mathf.Max(max,d);
-                    if(d>2) changed++;
-                    if(Delta(aa[i],rr[i])>2) repeatChanged++;
-                    if(Delta(aa[i],aa[0])>8) visibleA++;
-                    if(Delta(bb[i],bb[0])>8) visibleB++;
-                    if((aa[i].r>220 && aa[i].b>220 && aa[i].g<35)||(bb[i].r>220 && bb[i].b>220 && bb[i].g<35)) pink++;
+                    if(!finite){invalid++;continue;}
+                    valid++;sum+=d;square+=(double)d*d;max=Math.Max(max,d);
+                    if(d>.008f)changed++;
+                    if(Delta(aa[i],rr[i])>.008f)unstable++;
+                    if(Delta(aa[i],aa[0])>.025f)visibleA++;
+                    if(Delta(bb[i],bb[0])>.025f)visibleB++;
+                    if((aa[i].r>.9f&&aa[i].b>.9f&&aa[i].g<.03f)||(bb[i].r>.9f&&bb[i].b>.9f&&bb[i].g<.03f))pink++;
+                    if(aa[i].r>=.999f&&aa[i].g>=.999f&&aa[i].b>=.999f)clippedA++;
+                    if(bb[i].r>=.999f&&bb[i].g>=.999f&&bb[i].b>=.999f)clippedB++;
+                    if(aa[i].maxColorComponent<.005f)blackA++;
+                    if(bb[i].maxColorComponent<.005f)blackB++;
+                    minA=new Color(Mathf.Min(minA.r,aa[i].r),Mathf.Min(minA.g,aa[i].g),Mathf.Min(minA.b,aa[i].b));
+                    minB=new Color(Mathf.Min(minB.r,bb[i].r),Mathf.Min(minB.g,bb[i].g),Mathf.Min(minB.b,bb[i].b));
+                    maxA=new Color(Mathf.Max(maxA.r,aa[i].r),Mathf.Max(maxA.g,aa[i].g),Mathf.Max(maxA.b,aa[i].b));
+                    maxB=new Color(Mathf.Max(maxB.r,bb[i].r),Mathf.Max(maxB.g,bb[i].g),Mathf.Max(maxB.b,bb[i].b));
                 }
-                sheet.SetPixels32(0,0,CaptureSize,CaptureSize,aa);
-                sheet.SetPixels32(CaptureSize,0,CaptureSize,CaptureSize,bb);
-                sheet.SetPixels32(CaptureSize*2,0,CaptureSize,CaptureSize,diff);
-                sheet.Apply();
+                sheet.SetPixels(0,0,CaptureSize,CaptureSize,left);
+                sheet.SetPixels(CaptureSize,0,CaptureSize,CaptureSize,right);
+                sheet.SetPixels(CaptureSize*2,0,CaptureSize,CaptureSize,diff);sheet.Apply();
                 System.IO.File.WriteAllBytes(path,sheet.EncodeToPNG());
-                bool usable=visibleA>count/2 && visibleB>count/2 && pink<count/10 && repeatChanged<count/100;
-                log.AppendLine((usable?"MEASURED":"CAPTURE HOLD")+
-                    ": mean max-channel error="+(sum/count/255).ToString("F4",System.Globalization.CultureInfo.InvariantCulture)+
-                    " / RMS="+(Math.Sqrt(square/count)/255).ToString("F4",System.Globalization.CultureInfo.InvariantCulture)+
-                    " / >2LSB="+((double)changed/count*100).ToString("F2",System.Globalization.CultureInfo.InvariantCulture)+"%"+
-                    " / max="+max+" / repeat changed="+repeatChanged+"/"+count+
-                    " / foreground="+visibleA+","+visibleB+" / suspected error pink="+pink);
+                string stem=path.Substring(0,path.Length-4);
+                System.IO.File.WriteAllBytes(stem+"_Source.exr",a.EncodeToEXR(Texture2D.EXRFlags.OutputAsFloat|Texture2D.EXRFlags.CompressZIP));
+                System.IO.File.WriteAllBytes(stem+"_Target.exr",b.EncodeToEXR(Texture2D.EXRFlags.OutputAsFloat|Texture2D.EXRFlags.CompressZIP));
+                bool flatA=Delta(minA,maxA)<.003f,flatB=Delta(minB,maxB)<.003f;
+                bool suspiciousSaturationA=(minA.r>.995f&&maxA.r<1.005f)||(minA.g>.995f&&maxA.g<1.005f)||(minA.b>.995f&&maxA.b<1.005f);
+                bool suspiciousSaturationB=(minB.r>.995f&&maxB.r<1.005f)||(minB.g>.995f&&maxB.g<1.005f)||(minB.b>.995f&&maxB.b<1.005f);
+                bool usable=invalid==0&&visibleA>count/2&&visibleB>count/2&&pink<count/10&&unstable<count/100&&
+                    !flatA&&!flatB&&!suspiciousSaturationA&&!suspiciousSaturationB&&blackA<count*9/10&&blackB<count*9/10;
+                int denom=Math.Max(1,valid);
+                log.AppendLine((usable?"HDR MEASURED":"CAPTURE HOLD")+": mean="+F(sum/denom)+" / RMS="+F(Math.Sqrt(square/denom))+
+                    " / max="+F(max)+" / changed >.008="+F(100.0*changed/denom)+"% / repeat changed="+unstable+
+                    " / invalid="+invalid+" / visible="+visibleA+","+visibleB+" / flat="+flatA+","+flatB+
+                    " / pinned channel="+suspiciousSaturationA+","+suspiciousSaturationB+" / all channels >=1="+clippedA+","+clippedB+
+                    " / black="+blackA+","+blackB+" / pink="+pink+" / RGB min/max A="+minA+"/"+maxA+" B="+minB+"/"+maxB);
+                return usable;
             }
-            finally { DestroyImmediate(sheet); }
+            finally{DestroyImmediate(sheet);}
+        }
+        private static bool CaptureControl(StringBuilder log)
+        {
+            Material control=null,standard=null;Texture2D a=null,b=null,x=null,y=null;
+            try
+            {
+                control=new Material(Resolve("Hidden/NNToon/RenderProbeControl"));
+                var value=new Vector4(.125f,.375f,2f,1);
+                control.SetVector("_ProbeValue",value);
+                a=CaptureMaterial(control,Quaternion.Euler(35,-35,0));
+                b=CaptureMaterial(control,Quaternion.Euler(65,70,0));
+                var expected=new Color(value.x,value.y,value.z,1);
+                var aa=a.GetPixels();var bb=b.GetPixels();float error=0,repeat=0;
+                for(int i=0;i<aa.Length;i++)if(Inner(i))
+                {
+                    if(!Finite(aa[i])||!Finite(bb[i]))throw new InvalidOperationException("Control nonfinite");
+                    error=Mathf.Max(error,Delta(aa[i],expected));repeat=Mathf.Max(repeat,Delta(aa[i],bb[i]));
+                }
+                standard=new Material(Resolve("Standard"));
+                standard.SetColor("_Color",new Color(.25f,.45f,.65f,1));
+                standard.SetFloat("_Metallic",0);standard.SetFloat("_Glossiness",0);
+                x=CaptureMaterial(standard,Quaternion.Euler(35,-35,0));
+                y=CaptureMaterial(standard,Quaternion.Euler(65,70,0));
+                var xx=x.GetPixels();var yy=y.GetPixels();double light=0;int n=0;
+                for(int i=0;i<xx.Length;i++)if(Inner(i))
+                {
+                    if(!Finite(xx[i])||!Finite(yy[i]))throw new InvalidOperationException("Standard control nonfinite");
+                    light+=Delta(xx[i],yy[i]);n++;
+                }
+                bool ok=error<.025f&&repeat<.005f&&light/n>.01;
+                log.AppendLine((ok?"CONTROL PASS":"CONTROL HOLD")+": known HDR RGB .125,.375,2 error="+F(error)+" / repeat="+F(repeat)+" / Standard light response="+F(light/n));
+                return ok;
+            }
+            finally{if(a)DestroyImmediate(a);if(b)DestroyImmediate(b);if(x)DestroyImmediate(x);if(y)DestroyImmediate(y);if(control)DestroyImmediate(control);if(standard)DestroyImmediate(standard);}
+        }
+        private static void SetProbeFeature(Material m,string feature,Texture normal)
+        {
+            bool poi=m.shader.name==Poi;
+            m.SetColor("_Color",new Color(.25f,.45f,.65f,1));
+            if(feature=="Normal")
+            {
+                m.SetTexture("_BumpMap",normal);
+                SetNumber(m,"_BumpScale",.8f,false);
+                if(!poi)SetNumber(m,"_UseBumpMap",1,true);
+            }
+            if(feature=="Emission")
+            {
+                m.SetColor("_EmissionColor",new Color(.2f,.4f,.8f,.75f));
+                if(poi){SetNumber(m,"_EnableEmission",1,true);SetNumber(m,"_EmissionStrength",.65f,false);m.EnableKeyword("_EMISSION");}
+                else{SetNumber(m,"_UseEmission",1,true);SetNumber(m,"_EmissionBlendMode",1,true);SetNumber(m,"_EmissionBlend",.65f,false);}
+            }
+            if(feature=="Shadow")
+            {
+                if(poi)
+                {
+                    if(!IsAuditedPoi(m))throw new InvalidOperationException("Poiyomi version");
+                    SetNumber(m,"_LightingMode",1,true);
+                    foreach(string kw in m.shaderKeywords.Where(k=>k.StartsWith("_LIGHTINGMODE_",StringComparison.Ordinal)).ToArray())m.DisableKeyword(kw);
+                    m.EnableKeyword("_LIGHTINGMODE_MULTILAYER_MATH");
+                }
+                else SetNumber(m,"_UseShadow",1,true);
+                m.SetColor("_ShadowColor",new Color(.3f,.5f,.8f,1));SetNumber(m,"_ShadowBorder",.42f,false);
+            }
         }
         private void RenderLatestFixture()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.47 / automatic render measurement\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.48 / HDR isolated measurement\n");
+            string output=null;
             try
             {
-                if (GraphicsSettings.currentRenderPipeline != null) throw new InvalidOperationException("Built-in pipeline only");
-                if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) throw new InvalidOperationException("GPU unavailable");
-                var dirs = AssetDatabase.GetSubFolders(Root).Where(x=>x.Contains("/SemanticFixture_"))
-                    .OrderByDescending(x=>System.IO.Directory.GetLastWriteTimeUtc(x)).ToArray();
-                if (dirs.Length == 0) throw new InvalidOperationException("実ノーマル・加算発光の専用テストを先に実行してください");
-                string input=dirs[0], output=NewFolder("RenderComparison");
-                log.AppendLine("Fixture: "+input+" / output: "+output);
-                log.AppendLine("256px LDR linear readback; central disk; source repeat control; two light directions. Not VRChat or HDR equivalence.");
-                int pairs=0, captures=0;
-                for(int i=0;i<Shaders.Length;i++)
-                    for(int j=0;j<Shaders.Length;j++)
-                    {
-                        if(i==j) continue;
-                        string id=i+"_to_"+j;
-                        var a=AssetDatabase.LoadAssetAtPath<Material>(input+"/"+id+"_Source.mat");
-                        var b=AssetDatabase.LoadAssetAtPath<Material>(input+"/"+id+"_PARTIAL.mat");
-                        if(!a||!b) { log.AppendLine("HOLD: missing "+id); continue; }
-                        if(a.shader.name!=Shaders[i]||b.shader.name!=Shaders[j]) { log.AppendLine("HOLD: unexpected shader "+id); continue; }
-                        pairs++;
-                        for(int k=0;k<2;k++)
+                if(GraphicsSettings.currentRenderPipeline!=null||SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null)throw new InvalidOperationException("Built-in GPU required");
+                output=NewFolder("HDRComparison");
+                log.AppendLine("Output: "+output+" / color space="+QualitySettings.activeColorSpace+" / GPU="+SystemInfo.graphicsDeviceType);
+                log.AppendLine("Direct camera -> ARGBFloat -> RGBAFloat, no PreviewRenderUtility or Blit. PNG tone mapped; EXR float raw.");
+                if(!CaptureControl(log))throw new InvalidOperationException("Capture control failed; no shader parity measurement");
+                var dirs=AssetDatabase.GetSubFolders(Root).Where(x=>x.Contains("/SemanticFixture_")).OrderByDescending(x=>System.IO.Directory.GetLastWriteTimeUtc(x)).ToArray();
+                Texture2D normal=dirs.Length==0?null:AssetDatabase.LoadAssetAtPath<Texture2D>(dirs[0]+"/NormalTest.png");
+                if(!normal)log.AppendLine("Normal fixture missing; normal case held. Run semantic fixture if needed.");
+                int count=0,usable=0;
+                foreach(string feature in new[]{"Base","Normal","Emission","Shadow"})
+                    for(int i=0;i<Shaders.Length;i++)
+                        for(int j=0;j<Shaders.Length;j++)
                         {
-                            Texture2D x=null,y=null,z=null;
+                            if(i==j)continue;
+                            if(feature=="Normal"&&!normal)continue;
+                            Material a=null,b=null;Texture2D x=null,y=null,z=null,w=null;
+                            string id=feature+"_"+i+"_to_"+j;
                             try
                             {
-                                var rot=Quaternion.Euler(k==0?35:65,k==0?-35:70,0);
-                                x=CaptureMaterial(a,rot); y=CaptureMaterial(a,rot); z=CaptureMaterial(b,rot);
-                                log.AppendLine(Shaders[i]+" -> "+Shaders[j]+" / light "+k);
-                                CompareCapture(x,y,z,output+"/"+id+"_Light"+k+".png",log);
-                                captures++;
+                                a=new Material(Resolve(Shaders[i]));
+                                SetProbeFeature(a,feature,normal);
+                                var notes=new List<string>();b=ConvertBase(a,Resolve(Shaders[j]),notes);
+                                log.AppendLine(id+" / "+string.Join(" | ",notes));
+                                // Keep identical paired lighting. Source response recorded separately.
+                                var rot=Quaternion.Euler(35,-35,0);
+                                x=CaptureMaterial(a,rot);y=CaptureMaterial(a,rot);z=CaptureMaterial(b,rot);
+                                w=CaptureMaterial(a,Quaternion.Euler(65,70,0));
+                                var xx=x.GetPixels();var ww=w.GetPixels();double d=0;int n=0;
+                                for(int k=0;k<xx.Length;k++)if(Inner(k)&&Finite(xx[k])&&Finite(ww[k])){d+=Delta(xx[k],ww[k]);n++;}
+                                log.AppendLine("Source light response: "+F(d/Math.Max(1,n)));
+                                bool good=CompareCapture(x,y,z,output+"/"+id+".png",log);
+                                count++;if(good)usable++;
                             }
-                            catch(Exception e){log.AppendLine("CAPTURE HOLD: "+id+" / "+e.Message);}
-                            finally {if(x)DestroyImmediate(x);if(y)DestroyImmediate(y);if(z)DestroyImmediate(z);}
+                            catch(Exception e){log.AppendLine("HOLD: "+id+" / "+e.Message);}
+                            finally{if(x)DestroyImmediate(x);if(y)DestroyImmediate(y);if(z)DestroyImmediate(z);if(w)DestroyImmediate(w);if(a)DestroyImmediate(a);if(b)DestroyImmediate(b);}
                         }
-                    }
-                log.AppendLine("Pairs: "+pairs+"/6 / completed image comparisons: "+captures+"/12");
-                log.AppendLine("PNG order: source, target, red difference (4x). No scene/avatar/material edits; no automatic equivalence certification.");
-                System.IO.File.WriteAllText(output+"/Report.txt",log.ToString());
-                AssetDatabase.Refresh();
+                log.AppendLine("Completed: "+count+"/24 / usable diagnostics: "+usable+" / no parity certification.");
             }
             catch(Exception e){log.AppendLine("BLOCK: "+e.Message);}
+            finally
+            {
+                if(output!=null){System.IO.File.WriteAllText(output+"/Report.txt",log.ToString());AssetDatabase.Refresh();}
+            }
             Finish(log);
         }
-
-
 
         private static void CopyMatcapBlendCandidate(Material source,Material copy,List<string> notes)
         {
@@ -681,7 +792,7 @@ namespace NekoNeko.NNToon
 
         private void ShadowFixture()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.47 / multilayer shadow fixture\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.48 / multilayer shadow fixture\n");
             int passed=0;
             foreach(string dst in new[]{Lil,NN})
             {
@@ -712,7 +823,7 @@ namespace NekoNeko.NNToon
 
         private void OptimizerRenderProbe()
         {
-            var log=new StringBuilder("NN Optimizer / alpha.47 / isolated comparison\n");
+            var log=new StringBuilder("NN Optimizer / alpha.48 / isolated comparison\n");
             Material copy=null;Texture2D a=null,b=null,repeat=null;
             try
             {
@@ -725,6 +836,7 @@ namespace NekoNeko.NNToon
                 if(!copy||copy.GetColor("_Color")!=material.GetColor("_Color")||copy.renderQueue!=material.renderQueue||
                     !new HashSet<string>(copy.shaderKeywords).SetEquals(material.shaderKeywords)) throw new InvalidOperationException("Copy state check failed");
                 string folder=NewFolder("OptimizerRenderComparison");
+                if(!CaptureControl(log))throw new InvalidOperationException("Capture control failed");
                 var rot=Quaternion.Euler(35,-35,0);
                 a=CaptureMaterial(material,rot);repeat=CaptureMaterial(material,rot);b=CaptureMaterial(copy,rot);
                 CompareCapture(a,repeat,b,folder+"/Comparison.png",log);
@@ -753,7 +865,7 @@ namespace NekoNeko.NNToon
 
         private void Generate()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.47 / PARTIAL ONLY\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.48 / PARTIAL ONLY\n");
             int generated = 0, held = 0, same = 0;
             try
             {
@@ -797,7 +909,7 @@ namespace NekoNeko.NNToon
 
         private void Fixture()
         {
-            var log = new StringBuilder("NN Poiyomi fixture / alpha.47\n");
+            var log = new StringBuilder("NN Poiyomi fixture / alpha.48\n");
             Material m = null; Texture2D tex = null; string folder = null;
             try
             {
@@ -832,7 +944,7 @@ namespace NekoNeko.NNToon
 
         private void SelfTest()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.47 / self-test\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.48 / self-test\n");
             int passed = 0, held = 0, switchHeld = 0, switchPassed = 0;
             var tex = new Texture2D(2, 2);
             try
