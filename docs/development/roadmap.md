@@ -1,6 +1,6 @@
 # NN - Toon Shader parallel development roadmap
 
-Status at alpha.50 (implementation; Unity validation pending unless stated).
+Status at alpha.51 (implementation; Unity validation pending unless stated).
 
 | Workstream | Current evidence | Next steps |
 |---|---|---|
@@ -129,5 +129,14 @@ No new shader feature port or automatic optimizer mutation in this release; all 
 - Explicit expected-flat Base only can be measured if both captures flat and valid, cyan/pink/nonfinite/repeat/visibility guards retained. Lit comparisons still require nonflat. Optimizer probe still conservative, logs validity.
 - 30 cross-route comparisons: Base, Normal, Emission, Shadow, MatCap. Signed per-pixel ON minus OFF feature contribution difference removes baseline color offset for Normal, Emission, MatCap; independent nonzero response check. Not full parity. MatCap activation on target only in diagnostic, single operator candidate; UV/mask/lighting differences remain.
 - Copy lil-family min/max/monochrome/unlit data. Cross-family min/max values diagnostic only; Poi cap enable, luminance and light equations differ. No arbitrary numerical compensation.
-- [ ] 30 captures, feature delta diagnostics, reverse shadow and MatCap validation
+- [x] User alpha.50: 30/30 usable captures, 18/18 signed feature deltas. Lil/NN all 10 full-image tests zero to reported precision; Poi-related full mean Base .02021, Normal .01849, Emission/Shadow .02012, MatCap .03532. Feature delta Normal .00499, Emission .00000, MatCap .01654. Reverse shadow activation candidate verified in fixture; MatCap destination activation diagnostic only.
 - [ ] Optimizer render comparison, restore, five variants, animation, shader feature integration and automatic build optimization remain open
+
+## Alpha.51 (Unity validation pending)
+
+- Native first-emission HDR RGB gain 0..20, default 1, guarded opaque BRP forward path, including three optimized opaque profiles. No additional texture samples; no second emission/Meta/other variant claim. UI placed in existing NN extension foldout area. Cross-shader preview explicitly holds source gain !=1 until mapping verified. No change to existing HDR RGB folding for Poi conversion.
+- Add EmissionHDR strength 2.5 case to six routes (36 comparisons); preserve alpha. Mask/channel mapping and second emission remain open; no arbitrary brightness correction.
+- Transient native gain vs RGB-folded reference, then two optimizer profiles with gain readback, animation eligibility and calibrated render comparison. No GPU timing, build mutation or automatic application.
+- Lighting/normal/MatCap remaining cross-family differences recorded, not corrected by a single scene's fitted coefficient. No full semantic equivalence claim.
+- [ ] Unity compile and native gain reference/optimizer diagnostics; 36 cross-route measurements
+- [ ] Mask/multiple emission, MatCap projection, full shadow and lighting mapping, other variants, restore, clips, UI and automatic optimization
