@@ -16,6 +16,7 @@ namespace NekoNeko.NNToon
         private const string Root = "Assets/NN_CrossShaderPreview";
         private const string Lil = "lilToon";
         private const string Poi = ".poiyomi/Poiyomi Toon";
+        private const string PoiSecondEmissionKeyword = "POI_EMISSION_1";
         private const string NN = "NN/NNToon Shader";
         private static readonly string[] Names = { "lilToon", "Poiyomi", "NN - Toon Shader" };
         private static readonly string[] Shaders = { Lil, Poi, NN };
@@ -289,7 +290,7 @@ namespace NekoNeko.NNToon
 
         private void ComparisonPrefab()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.53 / comparison prefab\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.54 / comparison prefab\n");
             Material copy = null; GameObject root = null; string folder = null;
             try
             {
@@ -444,6 +445,22 @@ namespace NekoNeko.NNToon
             copy.SetColor(prop,color);
             if(copy.GetColor(prop)!=color)throw new InvalidOperationException("HDR readback");
         }
+        // The Poiyomi emission template declares a separate local variant per additional slot.
+        // Verify against the installed shader rather than silently creating an unknown global keyword.
+        private static bool HasPoiSecondEmissionKeyword(Material m)
+        {
+            return m.shader.name==Poi && m.shader.keywordSpace.FindKeyword(PoiSecondEmissionKeyword).isValid;
+        }
+        private static void EnablePoiSecondEmission(Material m)
+        {
+            if(!HasPoiSecondEmissionKeyword(m))
+                throw new InvalidOperationException("POI SECOND EMISSION HOLD: installed shader does not declare "+PoiSecondEmissionKeyword);
+            SetNumber(m,"_EnableEmission1",1,true);
+            m.EnableKeyword(PoiSecondEmissionKeyword);
+            if(!m.IsKeywordEnabled(PoiSecondEmissionKeyword))
+                throw new InvalidOperationException("POI SECOND EMISSION HOLD: keyword readback");
+        }
+
         private static bool PlainSecond(Material m)
         {
             return Zero(m,"_Emission2ndMap_UVMode","_Emission2ndMainStrength","_Emission2ndFluorescence",
@@ -477,9 +494,10 @@ namespace NekoNeko.NNToon
             var poi=sp?source:copy;
             if(!IsAuditedPoi(poi)){notes?.Add("SECOND EMISSION HOLD: Poi version");return;}
             if(Number(source,sp?"_EnableEmission1":"_UseEmission2nd")!=1)return;
+            if(!HasPoiSecondEmissionKeyword(poi)){notes?.Add("SECOND EMISSION HOLD: installed shader missing "+PoiSecondEmissionKeyword);return;}
             if(sp)
             {
-                if(!source.IsKeywordEnabled("_EMISSION")||
+                if(!source.IsKeywordEnabled(PoiSecondEmissionKeyword)||
                    !Zero(source,"_EmissionMap1UV","_EmissionColor1ThemeIndex","_EmissionBaseColorAsMap1",
                    "_EmissionReplace1","_EmissionFluorescence1","_EmissionCenterOutEnabled1","_ScrollingEmission1",
                    "_EmissionBlinkingEnabled1","_EmissionHueShiftEnabled1","_EmissionAL1Enabled","_EnableGITDEmission1",
@@ -513,9 +531,8 @@ namespace NekoNeko.NNToon
                 CopyColorData(source,copy,"_Emission2ndColor","_EmissionColor1");
                 CopyTextureData(source,copy,"_Emission2ndMap","_EmissionMap1");
                 SetNumber(copy,"_EmissionStrength1",strength,false);
-                SetNumber(copy,"_EnableEmission1",1,true);
-                copy.EnableKeyword("_EMISSION");
-                if(!copy.IsKeywordEnabled("_EMISSION"))throw new InvalidOperationException("Second emission keyword");
+                EnablePoiSecondEmission(copy);
+                notes?.Add("SECOND EMISSION KEYWORD: "+PoiSecondEmissionKeyword+" enabled/readback");
                 if(source.HasProperty("_NNEmission2ndGain"))notes?.Add("NATIVE SECOND GAIN FOLDED");
             }
             notes?.Add("SECOND EMISSION CANDIDATE: restricted additive, white mask; actual parity pending");
@@ -558,7 +575,7 @@ namespace NekoNeko.NNToon
         }
         private void SemanticFixture()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.53 / semantic fixture\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.54 / semantic fixture\n");
             string folder = null;
             Texture2D scratch = null;
             try
@@ -909,7 +926,7 @@ namespace NekoNeko.NNToon
             if(feature=="Emission2nd")
             {
                 SetNumber(m,poi?"_EnableEmission1":"_UseEmission2nd",0,true);
-                if(poi)SetNumber(m,"_EmissionStrength1",0,false);
+                if(poi){SetNumber(m,"_EmissionStrength1",0,false);if(HasPoiSecondEmissionKeyword(m))m.DisableKeyword(PoiSecondEmissionKeyword);}
             }
             if(feature=="MatCap")
             {
@@ -962,8 +979,11 @@ namespace NekoNeko.NNToon
                 SetNumber(m,"_EnableEmission1",1,true);
                 m.EnableKeyword("_EMISSION");
                 var rot=Quaternion.Euler(35,-35,0);
-                for(int white=0;white<2;white++)
+                log.AppendLine("POI SECOND KEYWORD DECLARED: "+HasPoiSecondEmissionKeyword(m));
+                for(int white=0;white<3;white++)
                 {
+                    if(white==2)EnablePoiSecondEmission(m);
+                    else if(HasPoiSecondEmissionKeyword(m))m.DisableKeyword(PoiSecondEmissionKeyword);
                     if(white==1)
                         foreach(string p in new[]{"_EmissionMap","_EmissionMap1","_EmissionMask","_EmissionMask1"})
                             if(m.HasProperty(p))m.SetTexture(p,Texture2D.whiteTexture);
@@ -986,7 +1006,7 @@ namespace NekoNeko.NNToon
                         interaction+=Delta(d[i]-b[i],c[i]-a[i]);n++;
                     }
                     int denom=Math.Max(1,n);
-                    log.AppendLine("POI ISOLATION "+(white==0?"default textures":"explicit white textures")+
+                    log.AppendLine("POI ISOLATION "+(white==0?"default textures / second keyword OFF":white==1?"explicit white textures / second keyword OFF":"explicit white textures / second keyword ON")+
                         " / first alone="+F(first/denom)+" / second alone="+F(second/denom)+
                         " / first with second="+F(firstBoth/denom)+" / second with first="+F(secondBoth/denom)+
                         " / additive interaction="+F(interaction/denom)+" / invalid="+invalid+" / pixels="+n);
@@ -1013,7 +1033,7 @@ namespace NekoNeko.NNToon
 
         private void DualEmissionFixture()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.53 / dual additive emission fixture\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.54 / dual additive emission fixture\n");
             string folder=null;
             try
             {
@@ -1034,7 +1054,7 @@ namespace NekoNeko.NNToon
                         if(poi)
                         {
                             a.SetColor("_EmissionColor1",new Color(.4f,.2f,.1f,.8f));
-                            SetNumber(a,"_EmissionStrength1",1.8f,false);SetNumber(a,"_EnableEmission1",1,true);
+                            SetNumber(a,"_EmissionStrength1",1.8f,false);EnablePoiSecondEmission(a);
                         }
                         else
                         {
@@ -1068,7 +1088,7 @@ namespace NekoNeko.NNToon
 
         private void NativeGainAndOptimizerTest()
         {
-            var log=new StringBuilder("NN Toon / alpha.53 / native HDR gain and optimizer fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.54 / native HDR gain and optimizer fixture\n");
             string folder=null;
             Material source=null,folded=null,copy=null;
             Texture2D a=null,b=null,repeat=null;
@@ -1133,7 +1153,7 @@ namespace NekoNeko.NNToon
 
         private void RenderLatestFixture()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.53 / HDR isolated measurement\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.54 / HDR isolated measurement\n");
             string output=null;
             try
             {
@@ -1206,7 +1226,7 @@ namespace NekoNeko.NNToon
         }
         private void FeatureToggleDiagnostics()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.53 / synchronous feature diagnostics\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.54 / synchronous feature diagnostics\n");
             string folder=null;
             try
             {
@@ -1312,7 +1332,7 @@ namespace NekoNeko.NNToon
 
         private void ShadowFixture()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.53 / multilayer shadow fixture\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.54 / multilayer shadow fixture\n");
             int passed=0;
             foreach(string dst in new[]{Lil,NN})
             {
@@ -1343,7 +1363,7 @@ namespace NekoNeko.NNToon
 
         private void OptimizerRenderProbe()
         {
-            var log=new StringBuilder("NN Optimizer / alpha.53 / isolated comparison\n");
+            var log=new StringBuilder("NN Optimizer / alpha.54 / isolated comparison\n");
             Material copy=null;Texture2D a=null,b=null,repeat=null;
             try
             {
@@ -1386,7 +1406,7 @@ namespace NekoNeko.NNToon
 
         private void Generate()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.53 / PARTIAL ONLY\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.54 / PARTIAL ONLY\n");
             int generated = 0, held = 0, same = 0;
             try
             {
@@ -1430,7 +1450,7 @@ namespace NekoNeko.NNToon
 
         private void Fixture()
         {
-            var log = new StringBuilder("NN Poiyomi fixture / alpha.53\n");
+            var log = new StringBuilder("NN Poiyomi fixture / alpha.54\n");
             Material m = null; Texture2D tex = null; string folder = null;
             try
             {
@@ -1465,7 +1485,7 @@ namespace NekoNeko.NNToon
 
         private void SelfTest()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.53 / self-test\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.54 / self-test\n");
             int passed = 0, held = 0, switchHeld = 0, switchPassed = 0;
             var tex = new Texture2D(2, 2);
             try

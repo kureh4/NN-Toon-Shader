@@ -937,6 +937,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.53.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "060c216627860db455efaf251b4ff7f850fdbd4ae222f7c2d2c87d21795880b0"
+        },
+        "0.2.0-alpha.54": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.54",
+          "unity": "2022.3",
+          "description": "Poiyomi secondary emission local shader keyword activation and OFF/ON HDR parity diagnostics.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.54.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "0e136b3e5a55f82db865cd31fe7842711b417c320d429f8e0d613fee4dabfcd3"
         }
       }
     }
