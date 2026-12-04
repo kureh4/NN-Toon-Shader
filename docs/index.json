@@ -1005,6 +1005,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.57.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "d17dd7c3971430bf7a81e544b6221095c206b4cd1e2793b3bdcfbbec9e6755ff"
+        },
+        "0.2.0-alpha.58": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.58",
+          "unity": "2022.3",
+          "description": "Isolate OpenLit direction mode and low-light baseline with signed HDR RGB diagnostics.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.58.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "b6887824591705faab0169ad28b6d96ff3041ac2c293056c6cbfab0342469bcb"
         }
       }
     }
