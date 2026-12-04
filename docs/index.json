@@ -971,6 +971,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.55.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "6943d12fd86bf8ff63bd9654f47ad75083feafec424410fa01687e9b1fc777de"
+        },
+        "0.2.0-alpha.56": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.56",
+          "unity": "2022.3",
+          "description": "Isolate primary and additive light passes and compare Poiyomi OpenLit light color mode on transient materials.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.56.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "0baff811dae5c569f88a3e5b39547c933da771064800171b55512b8631f5f150"
         }
       }
     }
