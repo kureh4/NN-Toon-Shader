@@ -1022,6 +1022,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.58.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "b6887824591705faab0169ad28b6d96ff3041ac2c293056c6cbfab0342469bcb"
+        },
+        "0.2.0-alpha.59": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.59",
+          "unity": "2022.3",
+          "description": "Restore neutral native HDR emission gain declarations on standard and array shader variants; add rendering-mode regression fixture.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.59.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "4ab6364a6a41183480fadb55d213a72c8919f46f67cb5a9f8dbf77ef582af961"
         }
       }
     }

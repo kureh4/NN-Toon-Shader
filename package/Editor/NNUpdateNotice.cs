@@ -170,7 +170,7 @@ namespace NekoNeko.NNToon
             }
             return best;
         }
-        internal static string PackageVersion => installed.TryGetValue("jp.nekoneko.nntoon",out string v)?v:"0.2.0-alpha.58";
+        internal static string PackageVersion => installed.TryGetValue("jp.nekoneko.nntoon",out string v)?v:"0.2.0-alpha.59";
         private static string Local(Feed f)
         {
             if(f.Source!="")return f.Source;
