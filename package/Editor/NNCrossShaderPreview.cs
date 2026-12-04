@@ -290,7 +290,7 @@ namespace NekoNeko.NNToon
 
         private void ComparisonPrefab()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.57 / comparison prefab\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.58 / comparison prefab\n");
             Material copy = null; GameObject root = null; string folder = null;
             try
             {
@@ -575,7 +575,7 @@ namespace NekoNeko.NNToon
         }
         private void SemanticFixture()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.57 / semantic fixture\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.58 / semantic fixture\n");
             string folder = null;
             Texture2D scratch = null;
             try
@@ -1113,7 +1113,7 @@ namespace NekoNeko.NNToon
                     ProbeLightPair(ma,mb,rot,state[0],state[1],"OpenLit color mode candidate",log);
                     ProbeLightPair(ma,mb,Quaternion.Euler(65,70,0),state[0],state[1],"OpenLit alternate direction",log);
                 }
-                ProbeOpenLitShadow(ma,mb,rot,log);
+                ProbeLowLightAndDirection(ma,mb,rot,log);
                 SetNumber(poi,"_LightingColorMode",oldMode,true);
                 if(poi.HasProperty("_LightingAdditiveEnable"))
                 {
@@ -1185,6 +1185,47 @@ namespace NekoNeko.NNToon
             finally{if(ma)DestroyImmediate(ma);if(mb)DestroyImmediate(mb);}
         }
 
+        // OpenLit light direction is a separate setting from OpenLit light color.
+        // Separate the low-light baseline from the shadow edge before proposing a conversion.
+        private static void ProbeLowLightAndDirection(Material a,Material b,Quaternion rot,StringBuilder log)
+        {
+            Material ma=null,mb=null;
+            try
+            {
+                ma=new Material(a);mb=new Material(b);
+                var p=ma.shader.name==Poi?ma:mb;
+                var l=ma.shader.name==Poi?mb:ma;
+                foreach(var m in new[]{ma,mb})
+                {
+                    foreach(string prop in new[]{"_LightingDirectionMode","_LightingColorMode","_LightingMinLightBrightness","_LightingCapEnabled","_LightingCap","_LightingCapLuminance","_LightingForceColorEnabled","_LightMinLimit","_LightMaxLimit","_AsUnlit","_MonochromeLighting","_ShadowStrength"})
+                        if(m.HasProperty(prop))log.AppendLine("LOW LIGHT SETTING "+m.shader.name+" "+prop+"="+F(Number(m,prop)));
+                }
+                SetNumber(p,"_LightingColorMode",3,true);
+                SetNumber(p,"_LightingMinLightBrightness",Number(l,"_LightMinLimit"),false);
+                SetNumber(p,"_LightingMulitlayerNonLinear",0,true);
+                foreach(int direction in new[]{0,4})
+                {
+                    SetNumber(p,"_LightingDirectionMode",direction,true);
+                    foreach(float strength in new[]{0f,1f})
+                    {
+                        SetNumber(p,"_ShadowStrength",strength,false);SetNumber(l,"_ShadowStrength",strength,false);
+                        foreach(float intensity in new[]{0f,.05f,.2f,.4f,.8f,1.6f})
+                            ProbeLightPair(ma,mb,rot,intensity,0,"OpenLit direction "+direction+" shadow "+F(strength),log);
+                        if(strength==1)ProbeLightPair(ma,mb,Quaternion.Euler(65,70,0),.8f,0,"OpenLit alternate direction "+direction,log);
+                    }
+                }
+                SetNumber(p,"_ShadowStrength",0,false);SetNumber(l,"_ShadowStrength",0,false);
+                foreach(float min in new[]{0f,.05f,.2f})
+                {
+                    SetNumber(p,"_LightingMinLightBrightness",min,false);SetNumber(l,"_LightMinLimit",min,false);
+                    foreach(float intensity in new[]{0f,.05f,.2f,.8f})
+                        ProbeLightPair(ma,mb,rot,intensity,0,"OpenLit no shadow matched min "+F(min),log);
+                }
+            }
+            catch(Exception e){log.AppendLine("LOW LIGHT HOLD: "+e.Message);}
+            finally{if(ma)DestroyImmediate(ma);if(mb)DestroyImmediate(mb);}
+        }
+
         private static void ProbeLightPair(Material a,Material b,Quaternion rot,float main,float fill,string label,StringBuilder log)
         {
             Texture2D x=null,y=null;
@@ -1199,19 +1240,23 @@ namespace NekoNeko.NNToon
         private static void LogLightingResidual(Texture2D a,Texture2D b,string label,StringBuilder log)
         {
             var aa=a.GetPixels();var bb=b.GetPixels();
-            double sum=0,max=0;int n=0,invalid=0;
+            double sum=0,max=0,ar=0,ag=0,ab=0,br=0,bg=0,bbv=0;int n=0,invalid=0;
             for(int i=0;i<aa.Length;i++)if(Inner(i))
             {
                 if(!Finite(aa[i])||!Finite(bb[i])||IsCyan(aa[i])||IsCyan(bb[i])){invalid++;continue;}
                 double d=Delta(aa[i],bb[i]);sum+=d;max=Math.Max(max,d);n++;
+                ar+=aa[i].r;ag+=aa[i].g;ab+=aa[i].b;br+=bb[i].r;bg+=bb[i].g;bbv+=bb[i].b;
             }
-            log.AppendLine("LIGHTING PROBE "+label+" / mean="+F(sum/Math.Max(1,n))+
-                " / max="+F(max)+" / invalid="+invalid+" / pixels="+n);
+            int den=Math.Max(1,n);
+            log.AppendLine("LIGHTING PROBE "+label+" / mean="+F(sum/den)+
+                " / max="+F(max)+" / invalid="+invalid+" / pixels="+n+
+                " / A RGB="+F(ar/den)+","+F(ag/den)+","+F(ab/den)+
+                " / B RGB="+F(br/den)+","+F(bg/den)+","+F(bbv/den));
         }
 
         private void DualEmissionFixture()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.57 / dual additive emission fixture\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.58 / dual additive emission fixture\n");
             string folder=null;
             try
             {
@@ -1270,7 +1315,7 @@ namespace NekoNeko.NNToon
 
         private void NativeGainAndOptimizerTest()
         {
-            var log=new StringBuilder("NN Toon / alpha.57 / native HDR gain and optimizer fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.58 / native HDR gain and optimizer fixture\n");
             string folder=null;
             Material source=null,folded=null,copy=null;
             Texture2D a=null,b=null,repeat=null;
@@ -1335,7 +1380,7 @@ namespace NekoNeko.NNToon
 
         private void RenderLatestFixture()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.57 / HDR isolated measurement\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.58 / HDR isolated measurement\n");
             string output=null;
             try
             {
@@ -1408,7 +1453,7 @@ namespace NekoNeko.NNToon
         }
         private void FeatureToggleDiagnostics()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.57 / synchronous feature diagnostics\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.58 / synchronous feature diagnostics\n");
             string folder=null;
             try
             {
@@ -1514,7 +1559,7 @@ namespace NekoNeko.NNToon
 
         private void ShadowFixture()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.57 / multilayer shadow fixture\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.58 / multilayer shadow fixture\n");
             int passed=0;
             foreach(string dst in new[]{Lil,NN})
             {
@@ -1545,7 +1590,7 @@ namespace NekoNeko.NNToon
 
         private void OptimizerRenderProbe()
         {
-            var log=new StringBuilder("NN Optimizer / alpha.57 / isolated comparison\n");
+            var log=new StringBuilder("NN Optimizer / alpha.58 / isolated comparison\n");
             Material copy=null;Texture2D a=null,b=null,repeat=null;
             try
             {
@@ -1588,7 +1633,7 @@ namespace NekoNeko.NNToon
 
         private void Generate()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.57 / PARTIAL ONLY\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.58 / PARTIAL ONLY\n");
             int generated = 0, held = 0, same = 0;
             try
             {
@@ -1632,7 +1677,7 @@ namespace NekoNeko.NNToon
 
         private void Fixture()
         {
-            var log = new StringBuilder("NN Poiyomi fixture / alpha.57\n");
+            var log = new StringBuilder("NN Poiyomi fixture / alpha.58\n");
             Material m = null; Texture2D tex = null; string folder = null;
             try
             {
@@ -1667,7 +1712,7 @@ namespace NekoNeko.NNToon
 
         private void SelfTest()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.57 / self-test\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.58 / self-test\n");
             int passed = 0, held = 0, switchHeld = 0, switchPassed = 0;
             var tex = new Texture2D(2, 2);
             try
