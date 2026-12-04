@@ -1,9 +1,9 @@
 {
   "name": "jp.nekoneko.nntoon",
   "displayName": "NN - Toon Shader (Foundation Alpha)",
-  "version": "0.2.0-alpha.52",
+  "version": "0.2.0-alpha.53",
   "unity": "2022.3",
-  "description": "Independent dual HDR emission gains, restricted two-layer cross-shader conversion and optimizer fixtures.",
+  "description": "Poiyomi dual emission isolation diagnostics, shared gate preservation and strict pixel parity reporting.",
   "author": {
     "name": "ねこねこ",
     "url": "https://github.com/kureh4"
@@ -11,6 +11,6 @@
   "license": "MIT",
   "vpmDependencies": {},
   "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
-  "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.52.zip",
+  "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.53.zip",
   "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html"
 }
