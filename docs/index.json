@@ -954,6 +954,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.54.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "0e136b3e5a55f82db865cd31fe7842711b417c320d429f8e0d613fee4dabfcd3"
+        },
+        "0.2.0-alpha.55": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.55",
+          "unity": "2022.3",
+          "description": "Separate emission delta parity from full image parity and diagnose residual lighting on transient materials.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.55.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "6943d12fd86bf8ff63bd9654f47ad75083feafec424410fa01687e9b1fc777de"
         }
       }
     }
