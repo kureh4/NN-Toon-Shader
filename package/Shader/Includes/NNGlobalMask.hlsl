@@ -51,26 +51,52 @@ float4 NNGlobalArraySample(float2 uv, int slot)
     return LIL_SAMPLE_2D_ARRAY(_NNGlobalMaskArray, sampler_MainTex, uv * st.xy + st.zw, slot);
 }
 #endif
-// Reuse the existing mask resources, selectors, UV0/ST and blend equations.
-float NNGlobalEmissionWeight(float localMask, float2 uv, float selector, float blend)
+// A fragment-local cache for two emission layers. No texture or uniform is added.
+// Both layers use identical UV0/ST and sampler; reuse the whole RGBA sample.
+struct NNGlobalEmissionCache
+{
+    int slot;
+    float4 value;
+};
+float4 NNGlobalEmissionSample(float2 uv, int slot)
+{
+    #if defined(NN_GLOBAL_MASK_ARRAY_PILOT)
+        return NNGlobalArraySample(uv, slot);
+    #else
+        UNITY_BRANCH
+        if (slot == 0) return LIL_SAMPLE_2D(_NNGlobalMask0, sampler_MainTex, uv * _NNGlobalMask0_ST.xy + _NNGlobalMask0_ST.zw);
+        if (slot == 1) return LIL_SAMPLE_2D(_NNGlobalMask1, sampler_MainTex, uv * _NNGlobalMask1_ST.xy + _NNGlobalMask1_ST.zw);
+        return LIL_SAMPLE_2D(_NNGlobalMask2, sampler_MainTex, uv * _NNGlobalMask2_ST.xy + _NNGlobalMask2_ST.zw);
+    #endif
+}
+float NNGlobalEmissionWeightCached(float localMask, float2 uv, float selector, float blend, inout NNGlobalEmissionCache cache)
 {
     UNITY_BRANCH
     if (_NNGlobalMaskEnabled <= 0.5) return localMask;
     int s = NNGlobalSelector(selector);
     UNITY_BRANCH
     if (s == 0) return localMask;
+    int slot = (s-1) / 4;
+    UNITY_BRANCH
+    if (cache.slot != slot)
+    {
+        cache.value = NNGlobalEmissionSample(uv, slot);
+        cache.slot = slot;
+    }
     #if defined(NN_GLOBAL_MASK_ARRAY_PILOT)
-        float4 value = NNGlobalArraySample(uv, NNGlobalArraySlot(s));
-        float globalMask = NNGlobalArrayChannel(s, value);
+        float globalMask = NNGlobalArrayChannel(s, cache.value);
     #else
-        float4 value;
-        UNITY_BRANCH
-        if (s <= 4) value = LIL_SAMPLE_2D(_NNGlobalMask0, sampler_MainTex, uv * _NNGlobalMask0_ST.xy + _NNGlobalMask0_ST.zw);
-        else if (s <= 8) value = LIL_SAMPLE_2D(_NNGlobalMask1, sampler_MainTex, uv * _NNGlobalMask1_ST.xy + _NNGlobalMask1_ST.zw);
-        else value = LIL_SAMPLE_2D(_NNGlobalMask2, sampler_MainTex, uv * _NNGlobalMask2_ST.xy + _NNGlobalMask2_ST.zw);
-        float globalMask = NNGlobalRead(s, value, value, value);
+        float globalMask = NNGlobalRead(s, cache.value, cache.value, cache.value);
     #endif
     return NNGlobalBlend(localMask, globalMask, blend);
+}
+// Preserve the independent entry point for other passes.
+float NNGlobalEmissionWeight(float localMask, float2 uv, float selector, float blend)
+{
+    NNGlobalEmissionCache cache;
+    cache.slot = -1;
+    cache.value = 1;
+    return NNGlobalEmissionWeightCached(localMask, uv, selector, blend, cache);
 }
 bool NNGlobalNeedsSlot(int a, int b, int slot)
 {
