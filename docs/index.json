@@ -1039,6 +1039,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.59.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "4ab6364a6a41183480fadb55d213a72c8919f46f67cb5a9f8dbf77ef582af961"
+        },
+        "0.2.0-alpha.60": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.60",
+          "unity": "2022.3",
+          "description": "Add independent opt-in RGBA emission mask channel and inversion controls with legacy defaults and an 18-case HDR regression fixture.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.60.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "37e6089a117215c56400091f8475a6ac96f8da973bd9268a464d71280a442f46"
         }
       }
     }

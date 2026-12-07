@@ -23,9 +23,20 @@ namespace NNToon
             {
                 EditorGUILayout.BeginVertical(boxOuter);
                 EditorGUILayout.LabelField("発光拡張（BRP・対応描画モード）", customToggleFont);
+                EditorGUILayout.HelpBox("マスクチャンネルは既存の発光ブレンドマスクを使用します。Legacy RGBA は従来の合成、R/G/B/A は選択成分だけで強度を制御します。", MessageType.Info);
                 m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,"_NNEmissionGain"),"第1発光 HDR強度");
                 if(targets.All(t => t is Material mt && mt.HasProperty("_NNEmission2ndGain")))
                     m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,"_NNEmission2ndGain"),"第2発光 HDR強度");
+                foreach(string slot in new[]{"","2nd"})
+                {
+                    string channel="_NNEmission"+slot+"MaskChannel", invert="_NNEmission"+slot+"MaskInvert";
+                    if(!targets.All(t => t is Material mt && mt.HasProperty(channel) && mt.HasProperty(invert)))continue;
+                    string label=slot==""?"第1発光":"第2発光";
+                    var prop=MaterialEditor.GetMaterialProperty(targets,channel);
+                    m_MaterialEditor.ShaderProperty(prop,label+" マスクチャンネル");
+                    if(prop.hasMixedValue||prop.floatValue>0.5f)
+                        m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,invert),label+" マスク反転");
+                }
                 EditorGUILayout.EndVertical();
             }
             string[] names = { "_NNVisibilityEnabled", "_NNVisibilityNormal", "_NNVisibilityMirrorVR",

@@ -4,6 +4,10 @@ Shader "Hidden/NNToon_ltspass_opaque_opt_unused"
     {
         _NNEmissionGain ("NN Emission HDR Gain", Range(0,20)) = 1
         _NNEmission2ndGain ("NN Second Emission HDR Gain", Range(0,20)) = 1
+        [Enum(Legacy RGBA,0,R,1,G,2,B,3,A,4)] _NNEmissionMaskChannel ("Emission Mask Channel", Float) = 0
+        [ToggleUI] _NNEmissionMaskInvert ("Invert Selected Mask Channel", Float) = 0
+        [Enum(Legacy RGBA,0,R,1,G,2,B,3,A,4)] _NNEmission2ndMaskChannel ("Second Emission Mask Channel", Float) = 0
+        [ToggleUI] _NNEmission2ndMaskInvert ("Invert Second Selected Mask Channel", Float) = 0
         [Enum(Off,0,On,1)] _NNVisibilityEnabled ("Camera/Mirror Visibility", Float) = 0
         [Enum(Hide,0,Show,1)] _NNVisibilityNormal ("Normal View", Float) = 1
         [Enum(Hide,0,Show,1)] _NNVisibilityMirrorVR ("VR Mirror", Float) = 1
