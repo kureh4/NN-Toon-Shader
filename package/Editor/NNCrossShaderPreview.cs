@@ -101,6 +101,14 @@ namespace NekoNeko.NNToon
         private static Material ConvertBase(Material source, Shader target, List<string> notes = null, bool shadowProbe = false)
         {
             RequireOpaque(source);
+            // Do not silently discard an opt-in mask operator in a cross-family copy.
+            if(source.shader.name!=target.name)
+                foreach(string slot in new[]{"","2nd"})
+                {
+                    string p="_NNEmission"+slot+"MaskChannel";
+                    if(source.HasProperty(p)&&Number(source,p)!=0)
+                        throw new InvalidOperationException("NN発光マスクの選択チャンネルは相互変換未対応: "+p);
+                }
             if(notes==null)notes=new List<string>();
             var copy = new Material(target);
             try
