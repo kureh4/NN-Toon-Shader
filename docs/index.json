@@ -1141,6 +1141,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.65.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "42235b02367efb16f4ddf4ba80c137b9af1646682a30f4729a93438ec186f1a4"
+        },
+        "0.2.0-alpha.66": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.66",
+          "unity": "2022.3",
+          "description": "Reuse a fragment-local global mask RGBA sample across emission layers on the same slot, and validate against separate additive captures.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.66.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "a4c1501ead2c6613340fd5012b24dba785f1bf859fe986871858c29ebeace6cf"
         }
       }
     }
