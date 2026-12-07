@@ -51,6 +51,27 @@ float4 NNGlobalArraySample(float2 uv, int slot)
     return LIL_SAMPLE_2D_ARRAY(_NNGlobalMaskArray, sampler_MainTex, uv * st.xy + st.zw, slot);
 }
 #endif
+// Reuse the existing mask resources, selectors, UV0/ST and blend equations.
+float NNGlobalEmissionWeight(float localMask, float2 uv, float selector, float blend)
+{
+    UNITY_BRANCH
+    if (_NNGlobalMaskEnabled <= 0.5) return localMask;
+    int s = NNGlobalSelector(selector);
+    UNITY_BRANCH
+    if (s == 0) return localMask;
+    #if defined(NN_GLOBAL_MASK_ARRAY_PILOT)
+        float4 value = NNGlobalArraySample(uv, NNGlobalArraySlot(s));
+        float globalMask = NNGlobalArrayChannel(s, value);
+    #else
+        float4 value;
+        UNITY_BRANCH
+        if (s <= 4) value = LIL_SAMPLE_2D(_NNGlobalMask0, sampler_MainTex, uv * _NNGlobalMask0_ST.xy + _NNGlobalMask0_ST.zw);
+        else if (s <= 8) value = LIL_SAMPLE_2D(_NNGlobalMask1, sampler_MainTex, uv * _NNGlobalMask1_ST.xy + _NNGlobalMask1_ST.zw);
+        else value = LIL_SAMPLE_2D(_NNGlobalMask2, sampler_MainTex, uv * _NNGlobalMask2_ST.xy + _NNGlobalMask2_ST.zw);
+        float globalMask = NNGlobalRead(s, value, value, value);
+    #endif
+    return NNGlobalBlend(localMask, globalMask, blend);
+}
 bool NNGlobalNeedsSlot(int a, int b, int slot)
 {
     return (a > slot * 4 && a <= slot * 4 + 4) || (b > slot * 4 && b <= slot * 4 + 4);

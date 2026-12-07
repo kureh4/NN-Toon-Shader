@@ -27,6 +27,10 @@ Shader "Hidden/NNToon_ltspass_opaque_opt_packed"
         _NNGlobalMaskHueChannel ("Hue Mask Channel", Range(0,16)) = 0
         _NNGlobalMaskHueBlend ("Hue Mask Blend", Range(0,7)) = 0
         _NNGlobalMaskHueLocal ("Hue Local Weight", Range(0,1)) = 1
+        _NNGlobalMaskEmissionChannel ("First Emission Global Mask Channel", Range(0,16)) = 0
+        _NNGlobalMaskEmissionBlend ("First Emission Global Mask Blend", Range(0,7)) = 2
+        _NNGlobalMaskEmission2ndChannel ("Second Emission Global Mask Channel", Range(0,16)) = 0
+        _NNGlobalMaskEmission2ndBlend ("Second Emission Global Mask Blend", Range(0,7)) = 2
         [Enum(Off,0,On,1)] _NNPoiOutlineEnabled ("NN Outline Extensions", Float) = 0
 
         [Enum(Off,0,On,1)] _NNPoiRGBATextureEnabled ("RGBA Texture Enabled", Float) = 0

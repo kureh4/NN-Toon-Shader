@@ -1931,6 +1931,10 @@
         float _NNEmissionGain;
         float _NNEmissionMaskChannel;
         float _NNEmissionMaskInvert;
+        #if defined(NN_GLOBAL_MASK_COLOR_SUPPORTED) && !defined(LIL_OUTLINE)
+            float _NNGlobalMaskEmissionChannel;
+            float _NNGlobalMaskEmissionBlend;
+        #endif
     #endif
     void lilEmission(inout lilFragData fd LIL_SAMP_IN_FUNC(samp))
     {
@@ -1964,7 +1968,11 @@
                     float4 nnMask = LIL_SAMPLE_2D_ST(_EmissionBlendMask, samp, fd.uvMain);
                 #endif
                 #if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
-                    emissionColor *= NNEmissionMask(nnMask, _NNEmissionMaskChannel, _NNEmissionMaskInvert);
+                    float4 nnLocalMask = NNEmissionMask(nnMask, _NNEmissionMaskChannel, _NNEmissionMaskInvert);
+                    #if defined(NN_GLOBAL_MASK_COLOR_SUPPORTED) && !defined(LIL_OUTLINE)
+                        nnLocalMask.a = NNGlobalEmissionWeight(nnLocalMask.a, fd.uv0, _NNGlobalMaskEmissionChannel, _NNGlobalMaskEmissionBlend);
+                    #endif
+                    emissionColor *= nnLocalMask;
                 #else
                     emissionColor *= nnMask;
                 #endif
@@ -2028,6 +2036,10 @@
         float _NNEmission2ndGain;
         float _NNEmission2ndMaskChannel;
         float _NNEmission2ndMaskInvert;
+        #if defined(NN_GLOBAL_MASK_COLOR_SUPPORTED) && !defined(LIL_OUTLINE)
+            float _NNGlobalMaskEmission2ndChannel;
+            float _NNGlobalMaskEmission2ndBlend;
+        #endif
     #endif
     void lilEmission2nd(inout lilFragData fd LIL_SAMP_IN_FUNC(samp))
     {
@@ -2061,7 +2073,11 @@
                     float4 nnMask2nd = LIL_SAMPLE_2D_ST(_Emission2ndBlendMask, samp, fd.uvMain);
                 #endif
                 #if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
-                    emission2ndColor *= NNEmissionMask(nnMask2nd, _NNEmission2ndMaskChannel, _NNEmission2ndMaskInvert);
+                    float4 nnLocalMask2nd = NNEmissionMask(nnMask2nd, _NNEmission2ndMaskChannel, _NNEmission2ndMaskInvert);
+                    #if defined(NN_GLOBAL_MASK_COLOR_SUPPORTED) && !defined(LIL_OUTLINE)
+                        nnLocalMask2nd.a = NNGlobalEmissionWeight(nnLocalMask2nd.a, fd.uv0, _NNGlobalMaskEmission2ndChannel, _NNGlobalMaskEmission2ndBlend);
+                    #endif
+                    emission2ndColor *= nnLocalMask2nd;
                 #else
                     emission2ndColor *= nnMask2nd;
                 #endif

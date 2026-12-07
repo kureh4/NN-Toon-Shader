@@ -33,7 +33,7 @@ namespace NekoNeko.NNToon
             var enabled=MaterialEditor.GetMaterialProperty(editor.targets,"_NNGlobalMaskEnabled");
             editor.ShaderProperty(enabled,"有効");
             if(!enabled.hasMixedValue && enabled.floatValue<=0.5f) return;
-            EditorGUILayout.HelpBox("通常Opaqueの本体色のみ。UV0 / 静的UV / 色度・色相の効果強度に適用。輪郭線・Baker・特殊パスの対応は今後追加。Poiyomiと同じ描画結果は未確認です。",MessageType.Info);
+            EditorGUILayout.HelpBox("通常Opaqueの本体色のみ。UV0 / 静的UV / 色度・色相と対応シェーダーの発光に適用。輪郭線・Baker・特殊パスの対応は今後追加。Poiyomiと同じ描画結果は未確認です。",MessageType.Info);
             for(int i=0;i<4;i++)
             {
                 var tex=MaterialEditor.GetMaterialProperty(editor.targets,"_NNGlobalMask"+i);
@@ -53,6 +53,19 @@ namespace NekoNeko.NNToon
                 Popup(editor,prefix+"Blend",label+" 合成",Blends);
                 editor.ShaderProperty(MaterialEditor.GetMaterialProperty(editor.targets,prefix+"Local"),label+" ローカル強度");
             }
+            if(editor.targets.All(t=>t is Material m && m.shader.name!="Hidden/NNToonOptimizerUnusedProfile"))
+            foreach(var slot in new[]{"Emission","Emission2nd"})
+            {
+                string prefix="_NNGlobalMask"+slot;
+                if(!editor.targets.All(t=>t is Material m && m.HasProperty(prefix+"Channel") && m.HasProperty(prefix+"Blend")))continue;
+                string label=slot=="Emission"?"第1発光":"第2発光";
+                Popup(editor,prefix+"Channel",label+" グローバルマスク",Channels);
+                Popup(editor,prefix+"Blend",label+" 合成",Blends);
+                if(!arrayMode && editor.targets.Any(t=>t is Material m && m.GetFloat(prefix+"Channel")>12f))
+                    EditorGUILayout.HelpBox(label+": Mask 4は配列版のみ対応。通常版では無効になります。",MessageType.Warning);
+            }
+            if(editor.targets.All(t=>t is Material m && m.shader.name!="Hidden/NNToonOptimizerUnusedProfile" && m.HasProperty("_NNGlobalMaskEmissionChannel")))
+                EditorGUILayout.HelpBox("発光への適用は本体のブレンドマスク強度のみ。Legacy RGBAのRGB着色は維持します。UV0・静的UV、Opaque系の対応パスのみ。",MessageType.Info);
             if(!arrayMode && editor.targets.Length==1 && editor.target is Material source && source.shader.name==NNGlobalMaskArrayBuilder.OriginalShader)
                 if(GUILayout.Button("Global Mask 配列マテリアル生成 (試験版)"))NNGlobalMaskArrayWindow.OpenFor(source);
         }
