@@ -1914,6 +1914,14 @@
 
 //------------------------------------------------------------------------------------------------------------------------------
 // Emission
+#if defined(LIL_PASS_FORWARD_NORMAL_INCLUDED) && defined(NN_GLOBAL_MASK_COLOR_SUPPORTED) && defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP) && !defined(LIL_OUTLINE) && !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
+    #define NN_GLOBAL_EMISSION_SHARED_CACHE
+    #define NN_EMISSION_CACHE_PARAM , inout NNGlobalEmissionCache nnEmissionCache
+    #define NN_EMISSION_CACHE_ARG , nnEmissionCache
+#else
+    #define NN_EMISSION_CACHE_PARAM
+    #define NN_EMISSION_CACHE_ARG
+#endif
 #if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
     // Legacy RGBA multiplication stays unchanged at channel 0.
     // Selected channels become a scalar blend weight, without tinting emission RGB.
@@ -1936,7 +1944,7 @@
             float _NNGlobalMaskEmissionBlend;
         #endif
     #endif
-    void lilEmission(inout lilFragData fd LIL_SAMP_IN_FUNC(samp))
+    void lilEmission(inout lilFragData fd NN_EMISSION_CACHE_PARAM LIL_SAMP_IN_FUNC(samp))
     {
         if(_UseEmission)
         {
@@ -1970,7 +1978,11 @@
                 #if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
                     float4 nnLocalMask = NNEmissionMask(nnMask, _NNEmissionMaskChannel, _NNEmissionMaskInvert);
                     #if defined(NN_GLOBAL_MASK_COLOR_SUPPORTED) && !defined(LIL_OUTLINE)
+                        #if defined(NN_GLOBAL_EMISSION_SHARED_CACHE)
+                            nnLocalMask.a = NNGlobalEmissionWeightCached(nnLocalMask.a, fd.uv0, _NNGlobalMaskEmissionChannel, _NNGlobalMaskEmissionBlend, nnEmissionCache);
+                        #else
                         nnLocalMask.a = NNGlobalEmissionWeight(nnLocalMask.a, fd.uv0, _NNGlobalMaskEmissionChannel, _NNGlobalMaskEmissionBlend);
+                        #endif
                     #endif
                     emissionColor *= nnLocalMask;
                 #else
@@ -2025,7 +2037,7 @@
             lilEmission(fd);
     #else
         #define OVERRIDE_EMISSION_1ST \
-            lilEmission(fd LIL_SAMP_IN(sampler_MainTex));
+            lilEmission(fd NN_EMISSION_CACHE_ARG LIL_SAMP_IN(sampler_MainTex));
     #endif
 #endif
 
@@ -2041,7 +2053,7 @@
             float _NNGlobalMaskEmission2ndBlend;
         #endif
     #endif
-    void lilEmission2nd(inout lilFragData fd LIL_SAMP_IN_FUNC(samp))
+    void lilEmission2nd(inout lilFragData fd NN_EMISSION_CACHE_PARAM LIL_SAMP_IN_FUNC(samp))
     {
         if(_UseEmission2nd)
         {
@@ -2075,7 +2087,11 @@
                 #if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
                     float4 nnLocalMask2nd = NNEmissionMask(nnMask2nd, _NNEmission2ndMaskChannel, _NNEmission2ndMaskInvert);
                     #if defined(NN_GLOBAL_MASK_COLOR_SUPPORTED) && !defined(LIL_OUTLINE)
+                        #if defined(NN_GLOBAL_EMISSION_SHARED_CACHE)
+                            nnLocalMask2nd.a = NNGlobalEmissionWeightCached(nnLocalMask2nd.a, fd.uv0, _NNGlobalMaskEmission2ndChannel, _NNGlobalMaskEmission2ndBlend, nnEmissionCache);
+                        #else
                         nnLocalMask2nd.a = NNGlobalEmissionWeight(nnLocalMask2nd.a, fd.uv0, _NNGlobalMaskEmission2ndChannel, _NNGlobalMaskEmission2ndBlend);
+                        #endif
                     #endif
                     emission2ndColor *= nnLocalMask2nd;
                 #else
@@ -2110,7 +2126,7 @@
 
 #if !defined(OVERRIDE_EMISSION_2ND)
     #define OVERRIDE_EMISSION_2ND \
-        lilEmission2nd(fd LIL_SAMP_IN(sampler_MainTex));
+        lilEmission2nd(fd NN_EMISSION_CACHE_ARG LIL_SAMP_IN(sampler_MainTex));
 #endif
 
 //------------------------------------------------------------------------------------------------------------------------------
