@@ -1914,9 +1914,23 @@
 
 //------------------------------------------------------------------------------------------------------------------------------
 // Emission
+#if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
+    // Legacy RGBA multiplication stays unchanged at channel 0.
+    // Selected channels become a scalar blend weight, without tinting emission RGB.
+    float4 NNEmissionMask(float4 mask, float channel, float invert)
+    {
+        if(channel < 0.5) return mask;
+        float weight = channel < 1.5 ? mask.r : channel < 2.5 ? mask.g : channel < 3.5 ? mask.b : mask.a;
+        weight = saturate(weight);
+        if(invert > 0.5) weight = 1.0 - weight;
+        return float4(1,1,1,weight);
+    }
+#endif
 #if defined(LIL_FEATURE_EMISSION_1ST) && !defined(LIL_LITE)
     #if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
         float _NNEmissionGain;
+        float _NNEmissionMaskChannel;
+        float _NNEmissionMaskInvert;
     #endif
     void lilEmission(inout lilFragData fd LIL_SAMP_IN_FUNC(samp))
     {
@@ -1945,9 +1959,14 @@
             // Mask
             #if defined(LIL_FEATURE_EmissionBlendMask)
                 #if defined(LIL_FEATURE_ANIMATE_EMISSION_MASK_UV)
-                    emissionColor *= LIL_GET_EMIMASK(_EmissionBlendMask, fd.uv0);
+                    float4 nnMask = LIL_GET_EMIMASK(_EmissionBlendMask, fd.uv0);
                 #else
-                    emissionColor *= LIL_SAMPLE_2D_ST(_EmissionBlendMask, samp, fd.uvMain);
+                    float4 nnMask = LIL_SAMPLE_2D_ST(_EmissionBlendMask, samp, fd.uvMain);
+                #endif
+                #if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
+                    emissionColor *= NNEmissionMask(nnMask, _NNEmissionMaskChannel, _NNEmissionMaskInvert);
+                #else
+                    emissionColor *= nnMask;
                 #endif
             #endif
             // Gradation
@@ -2007,6 +2026,8 @@
 #if defined(LIL_FEATURE_EMISSION_2ND) && !defined(LIL_LITE)
     #if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
         float _NNEmission2ndGain;
+        float _NNEmission2ndMaskChannel;
+        float _NNEmission2ndMaskInvert;
     #endif
     void lilEmission2nd(inout lilFragData fd LIL_SAMP_IN_FUNC(samp))
     {
@@ -2035,9 +2056,14 @@
             // Mask
             #if defined(LIL_FEATURE_Emission2ndBlendMask)
                 #if defined(LIL_FEATURE_ANIMATE_EMISSION_MASK_UV)
-                    emission2ndColor *= LIL_GET_EMIMASK(_Emission2ndBlendMask, fd.uv0);
+                    float4 nnMask2nd = LIL_GET_EMIMASK(_Emission2ndBlendMask, fd.uv0);
                 #else
-                    emission2ndColor *= LIL_SAMPLE_2D_ST(_Emission2ndBlendMask, samp, fd.uvMain);
+                    float4 nnMask2nd = LIL_SAMPLE_2D_ST(_Emission2ndBlendMask, samp, fd.uvMain);
+                #endif
+                #if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
+                    emission2ndColor *= NNEmissionMask(nnMask2nd, _NNEmission2ndMaskChannel, _NNEmission2ndMaskInvert);
+                #else
+                    emission2ndColor *= nnMask2nd;
                 #endif
             #endif
             // Gradation
