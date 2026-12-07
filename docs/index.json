@@ -1158,6 +1158,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.66.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "a4c1501ead2c6613340fd5012b24dba785f1bf859fe986871858c29ebeace6cf"
+        },
+        "0.2.0-alpha.67": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.67",
+          "unity": "2022.3",
+          "description": "Reuse RGBA normal mask samples in body emission when UV matches; add independent four-state normal/emission validation.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.67.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "ba1e52771a00fbf2bd5e45ea48d4d7e66962ecff8d06bb1eb47a22ca2f7bed60"
         }
       }
     }
