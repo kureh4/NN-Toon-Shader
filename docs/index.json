@@ -1073,6 +1073,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.61.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "98e782253ebdc83cdd26c00724ea049885c02e2442504f7fc116d13811341744"
+        },
+        "0.2.0-alpha.62": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.62",
+          "unity": "2022.3",
+          "description": "Validate legacy spatial emission masks against installed lilToon with the same mask UV path; keep channel regression coverage.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.62.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "4611e1d5ab561608677e77fe6650fdb4cc46281327d619cac7378d4d73cd6cd3"
         }
       }
     }
