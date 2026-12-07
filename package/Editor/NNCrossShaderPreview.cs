@@ -1425,14 +1425,16 @@ namespace NekoNeko.NNToon
                 array=NNGlobalMaskArrayBuilder.BuildArray(source);
                 var rot=Quaternion.Euler(35,-35,0);
                 // Two simultaneous layers with all 16 selector values; last four use independent slot remapping.
-                for(int pair=0;pair<8;pair++)
+                var pairs=Enumerable.Range(0,8).Select(i=>new[]{i*2+1,i*2+2}).Concat(
+                    new[]{new[]{1,11},new[]{8,3},new[]{4,14}}).ToArray();
+                for(int pair=0;pair<pairs.Length;pair++)
                 {
                     attempted++;
                     Material native=null,packed=null;
                     Texture2D a=null,repeat=null,b=null;
                     try
                     {
-                        int first=pair*2+1,second=first+1;
+                        int first=pairs[pair][0],second=pairs[pair][1];
                         SetNumber(source,"_NNGlobalMaskEmissionChannel",first,true);
                         SetNumber(source,"_NNGlobalMaskEmission2ndChannel",second,true);
                         // Replace and multiply with local white preserve the spatial mask exactly.
@@ -1440,19 +1442,21 @@ namespace NekoNeko.NNToon
                         SetNumber(source,"_NNGlobalMaskEmission2ndBlend",2,true);
                         packed=NNGlobalMaskArrayBuilder.BuildMaterial(source,array);
                         native=new Material(source);
-                        if(first>12)
+                        if(first>12||second>12)
                         {
-                            // Native shader deliberately cannot sample slot 4. Bind the identical texture and ST to slot 3.
+                            // Slot 3 is unused by the non-slot-4 selector in these test pairs.
+                            if((first>=9&&first<=12)||(second>=9&&second<=12))
+                                throw new InvalidOperationException("Reference remap collision");
                             CopyTextureData(source,native,"_NNGlobalMask3","_NNGlobalMask2");
-                            SetNumber(native,"_NNGlobalMaskEmissionChannel",first-4,true);
-                            SetNumber(native,"_NNGlobalMaskEmission2ndChannel",second-4,true);
+                            if(first>12)SetNumber(native,"_NNGlobalMaskEmissionChannel",first-4,true);
+                            if(second>12)SetNumber(native,"_NNGlobalMaskEmission2ndChannel",second-4,true);
                         }
                         if(Number(packed,"_NNGlobalMaskEmissionChannel")!=first||Number(packed,"_NNGlobalMaskEmission2ndChannel")!=second||
                            Number(packed,"_NNGlobalMaskEmissionBlend")!=0||Number(packed,"_NNGlobalMaskEmission2ndBlend")!=2||
                            packed.GetTexture(NNGlobalMaskArrayBuilder.ArrayProperty)!=array)
                             throw new InvalidOperationException("Array selector/texture readback mismatch");
                         a=CaptureMaterial(packed,rot);repeat=CaptureMaterial(packed,rot);b=CaptureMaterial(native,rot);
-                        log.AppendLine("ARRAY SELECTORS "+first+","+second+" / native slot remap="+(first>12));
+                        log.AppendLine("ARRAY SELECTORS "+first+","+second+" / native slot remap="+(first>12||second>12));
                         bool usable=CompareCapture(a,repeat,b,folder+"/Array"+pair+".png",log);
                         bool firstOk=FeatureDelta(packed,native,a,b,"Emission",rot,log);
                         bool secondOk=FeatureDelta(packed,native,a,b,"Emission2nd",rot,log);
@@ -1508,7 +1512,7 @@ namespace NekoNeko.NNToon
             {
                 if(source)DestroyImmediate(source);if(array)DestroyImmediate(array);
                 foreach(var tex in masks)if(tex)DestroyImmediate(tex);
-                log.AppendLine("GLOBAL ARRAY PAIRS PASS "+passed+"/8 / attempted="+attempted+" / 16 selectors, two simultaneous emission layers, spatial RGBA32; no GPU timing.");
+                log.AppendLine("GLOBAL ARRAY PAIRS PASS "+passed+"/11 / attempted="+attempted+" / 16 selectors, same and different slots, two simultaneous emission layers, spatial RGBA32; no GPU timing.");
                 if(folder!=null){System.IO.File.WriteAllText(folder+"/Report.txt",log.ToString());AssetDatabase.Refresh();}
             }
             Finish(log);
