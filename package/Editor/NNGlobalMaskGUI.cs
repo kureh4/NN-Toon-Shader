@@ -53,6 +53,7 @@ namespace NekoNeko.NNToon
                 Popup(editor,prefix+"Blend",label+" 合成",Blends);
                 editor.ShaderProperty(MaterialEditor.GetMaterialProperty(editor.targets,prefix+"Local"),label+" ローカル強度");
             }
+            if(editor.targets.All(t=>t is Material m && m.shader.name!="Hidden/NNToonOptimizerUnusedProfile"))
             foreach(var slot in new[]{"Emission","Emission2nd"})
             {
                 string prefix="_NNGlobalMask"+slot;
@@ -63,7 +64,7 @@ namespace NekoNeko.NNToon
                 if(!arrayMode && editor.targets.Any(t=>t is Material m && m.GetFloat(prefix+"Channel")>12f))
                     EditorGUILayout.HelpBox(label+": Mask 4は配列版のみ対応。通常版では無効になります。",MessageType.Warning);
             }
-            if(editor.targets.All(t=>t is Material m && m.HasProperty("_NNGlobalMaskEmissionChannel")))
+            if(editor.targets.All(t=>t is Material m && m.shader.name!="Hidden/NNToonOptimizerUnusedProfile" && m.HasProperty("_NNGlobalMaskEmissionChannel")))
                 EditorGUILayout.HelpBox("発光への適用は本体のブレンドマスク強度のみ。Legacy RGBAのRGB着色は維持します。UV0・静的UV、Opaque系の対応パスのみ。",MessageType.Info);
             if(!arrayMode && editor.targets.Length==1 && editor.target is Material source && source.shader.name==NNGlobalMaskArrayBuilder.OriginalShader)
                 if(GUILayout.Button("Global Mask 配列マテリアル生成 (試験版)"))NNGlobalMaskArrayWindow.OpenFor(source);
