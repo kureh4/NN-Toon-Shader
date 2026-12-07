@@ -1056,6 +1056,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.60.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "37e6089a117215c56400091f8475a6ac96f8da973bd9268a464d71280a442f46"
+        },
+        "0.2.0-alpha.61": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.61",
+          "unity": "2022.3",
+          "description": "Correct flat emission-mask fixtures and add 18 spatial mask comparisons while preserving strict HDR capture checks.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.61.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "98e782253ebdc83cdd26c00724ea049885c02e2442504f7fc116d13811341744"
         }
       }
     }
