@@ -648,6 +648,11 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
         #ifndef LIL_PASS_FORWARDADD
             //------------------------------------------------------------------------------------------------------------------------------
             // Emission
+            #if defined(NN_GLOBAL_EMISSION_SHARED_CACHE)
+                NNGlobalEmissionCache nnEmissionCache;
+                nnEmissionCache.slot = -1;
+                nnEmissionCache.value = 1;
+            #endif
             BEFORE_EMISSION_1ST
             #if defined(LIL_FEATURE_EMISSION_1ST)
                 OVERRIDE_EMISSION_1ST
