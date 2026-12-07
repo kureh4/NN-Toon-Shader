@@ -1124,6 +1124,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.64.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "f605e9c47624278123ddb5d1da1890a86025ff143ee7502e707d4a9a7dd224f2"
+        },
+        "0.2.0-alpha.65": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.65",
+          "unity": "2022.3",
+          "description": "Fix CS0136 local-variable collision in the global emission array fixture; preserve shader calculations and test coverage.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.65.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "42235b02367efb16f4ddf4ba80c137b9af1646682a30f4729a93438ec186f1a4"
         }
       }
     }
