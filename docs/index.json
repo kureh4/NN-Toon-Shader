@@ -1362,6 +1362,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.78.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "3c68b51ccad126beff830b30045db01a1c0909f322752290b8358b41bafc2a2a"
+        },
+        "0.2.0-alpha.79": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.79",
+          "unity": "2022.3",
+          "description": "Add third/fourth spatial Global Mask array parity fixture covering all 16 selectors, normal and inverted partial strengths; no shader calculation changes.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.79.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "720c18210a879176db18aef7a446a3509c26879683748b056caecb1360edc9c3"
         }
       }
     }
