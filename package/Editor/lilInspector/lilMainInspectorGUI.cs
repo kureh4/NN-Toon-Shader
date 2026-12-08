@@ -79,6 +79,18 @@ namespace NNToon
                     if(!extraLayerEnabled.hasMixedValue&&extraLayerEnabled.floatValue<=0.5f)continue;
                     m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,prefix+"Color"),label+" HDRカラー");
                     m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,prefix+"Gain"),label+" 強度");
+                    if(targets.All(t=>t is Material mt && mt.HasProperty(prefix+"LightMode") && mt.HasProperty(prefix+"LightStart") && mt.HasProperty(prefix+"LightThreshold")))
+                    {
+                        var extraLightMode=MaterialEditor.GetMaterialProperty(targets,prefix+"LightMode");
+                        m_MaterialEditor.ShaderProperty(extraLightMode,label+" 明るさ連動発光");
+                        if(extraLightMode.hasMixedValue||extraLightMode.floatValue>0.5f)
+                        {
+                            m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,prefix+"LightStart"),label+" 明るさ範囲・下限");
+                            m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,prefix+"LightThreshold"),label+" 明るさ範囲・上限");
+                            if(targets.Any(t=>t is Material mt && mt.GetFloat(prefix+"LightStart")>mt.GetFloat(prefix+"LightThreshold")-.01f))
+                                EditorGUILayout.HelpBox("下限は上限より0.01以上低くなるよう描画時に補正します。",MessageType.Warning);
+                        }
+                    }
                     var channel=MaterialEditor.GetMaterialProperty(targets,"_NNGlobalMaskEmission"+slot+"Channel");
                     string[] choices={"Off","1R","1G","1B","1A","2R","2G","2B","2A","3R","3G","3B","3A","4R","4G","4B","4A"};
                     EditorGUI.showMixedValue=channel.hasMixedValue;

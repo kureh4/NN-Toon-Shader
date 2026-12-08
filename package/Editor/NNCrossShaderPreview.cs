@@ -322,7 +322,7 @@ namespace NekoNeko.NNToon
 
         private void ComparisonPrefab()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.75 / comparison prefab\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.76 / comparison prefab\n");
             Material copy = null; GameObject root = null; string folder = null;
             try
             {
@@ -607,7 +607,7 @@ namespace NekoNeko.NNToon
         }
         private void SemanticFixture()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.75 / semantic fixture\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.76 / semantic fixture\n");
             string folder = null;
             Texture2D scratch = null;
             try
@@ -1298,7 +1298,7 @@ namespace NekoNeko.NNToon
 
         private void DualEmissionFixture()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.75 / dual additive emission fixture\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.76 / dual additive emission fixture\n");
             string folder=null;
             try
             {
@@ -1437,7 +1437,7 @@ namespace NekoNeko.NNToon
 
         private void RGBANormalEmissionFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.75 / RGBA normal and emission cache fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.76 / RGBA normal and emission cache fixture\n");
             string folder=null;int passed=0;
             Texture2D mask=null,normal=null;
             try
@@ -1543,7 +1543,7 @@ namespace NekoNeko.NNToon
         // Actual production array builder: RGBA32 linear, distinct spatial patterns and ST per slot.
         private void GlobalEmissionArrayFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.75 / global emission array fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.76 / global emission array fixture\n");
             string folder=null;
             var masks=new Texture2D[4];
             Texture2DArray array=null;
@@ -1689,7 +1689,7 @@ namespace NekoNeko.NNToon
 
         private void ExtraEmissionFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.75 / third and fourth additive emission fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.76 / third and fourth additive emission fixture\n");
             string folder=null;Texture2D mask=null;int passed=0;
             try
             {
@@ -1700,7 +1700,7 @@ namespace NekoNeko.NNToon
                 var g=new Color(.25f,.65f,.4f,.8f);
                 mask=MakeMaskFixture(new[]{g,g,g,g});
                 var rot=Quaternion.Euler(35,-35,0);
-                for(int mode=0;mode<5;mode++)
+                for(int mode=0;mode<7;mode++)
                 {
                     Material source=null,reference=null,off=null;
                     Texture2D a=null,b=null,repeat=null,baseline=null;
@@ -1711,14 +1711,14 @@ namespace NekoNeko.NNToon
                         SetNumber(source,"_UseEmission",0,true);
                         SetNumber(source,"_UseEmission2nd",0,true);
                         source.SetTexture("_NNGlobalMask0",mask);
-                        SetNumber(source,"_NNGlobalMaskEnabled",mode==2||mode==3?1:0,true);
+                        SetNumber(source,"_NNGlobalMaskEnabled",mode==2||mode==3||mode>=5?1:0,true);
                         foreach(string slot in new[]{"3rd","4th"})
                             if(Number(source,"_NNEmission"+slot+"Enabled")!=0||
                                Number(source,"_NNGlobalMaskEmission"+slot+"Channel")!=0||
                                Number(source,"_NNEmission"+slot+"Gain")!=1)
                                 throw new InvalidOperationException("Extra emission defaults mismatch");
-                        bool third=mode==1||mode==3||mode==4;
-                        bool fourth=mode==2||mode==3||mode==4;
+                        bool third=mode==1||mode==3||mode==4||mode>=5;
+                        bool fourth=mode==2||mode==3||mode==4||mode>=5;
                         var color3=new Color(.25f,.45f,.75f,.8f);
                         var color4=new Color(.6f,.2f,.35f,.7f);
                         reference=new Material(source);
@@ -1732,7 +1732,7 @@ namespace NekoNeko.NNToon
                             var color=first?color3:color4;
                             float gain=first?2f:3f;
                             int selector=mode>=2?(first?1:2):0;
-                            float expected=(mode==2||mode==3)?(first?g.r:g.g):1f;
+                            float expected=(mode==2||mode==3||mode>=5)?(first?g.r:g.g):1f;
                             SetNumber(source,e+"Enabled",active?1:0,true);
                             source.SetColor(e+"Color",color);
                             SetNumber(source,e+"Gain",gain,false);
@@ -1740,14 +1740,21 @@ namespace NekoNeko.NNToon
                             SetNumber(reference,"_UseEmission"+native,active?1:0,true);
                             reference.SetColor(p+"Color",color);
                             SetNumber(reference,n+"Gain",gain,false);
+                            int lightMode=mode>=5?(first?1:2):0;
+                            SetNumber(source,e+"LightMode",lightMode,true);
+                            SetNumber(reference,n+"LightMode",lightMode,true);
+                            SetNumber(source,e+"LightStart",.4f,false);
+                            SetNumber(reference,n+"LightStart",.4f,false);
                             SetNumber(reference,p+"BlendMode",1,true);
                             SetNumber(reference,p+"Blend",expected,false);
                             reference.SetTexture(p+"Map",Texture2D.whiteTexture);
                             reference.SetTexture(p+"BlendMask",Texture2D.whiteTexture);
                         }
-                        a=CaptureMaterial(source,rot);repeat=CaptureMaterial(source,rot);
-                        b=CaptureMaterial(reference,rot);baseline=CaptureMaterial(off,rot);
-                        log.AppendLine("EXTRA EMISSION CASE "+mode+" / third="+third+" / fourth="+fourth+" / mask enabled="+(mode==2||mode==3));
+                        float intensity=mode==5?.05f:mode==6?1.6f:.8f;
+                        float fill=mode>=5?0f:.05f;
+                        a=CaptureMaterial(source,rot,intensity,fill);repeat=CaptureMaterial(source,rot,intensity,fill);
+                        b=CaptureMaterial(reference,rot,intensity,fill);baseline=CaptureMaterial(off,rot,intensity,fill);
+                        log.AppendLine("EXTRA EMISSION CASE "+mode+" / third="+third+" / fourth="+fourth+" / mask enabled="+(mode==2||mode==3||mode>=5));
                         bool valid=CompareCapture(a,repeat,b,folder+"/Case"+mode+".png",log);
                         var pixels=a.GetPixels();var basePixels=baseline.GetPixels();double sum=0;int count=0,invalid=0;
                         for(int i=0;i<pixels.Length;i++)if(Inner(i))
@@ -1772,7 +1779,7 @@ namespace NekoNeko.NNToon
             finally
             {
                 if(mask)DestroyImmediate(mask);
-                log.AppendLine("EXTRA EMISSION PASS "+passed+"/5 / opaque native / default off, individual layers, simultaneous masks, global-off fallback / no GPU timing.");
+                log.AppendLine("EXTRA EMISSION PASS "+passed+"/7 / opaque native / default off, individual layers, simultaneous masks, global-off fallback, light-dependent masks / no GPU timing.");
                 if(folder!=null){System.IO.File.WriteAllText(folder+"/Report.txt",log.ToString());AssetDatabase.Refresh();}
             }
             Finish(log);
@@ -1780,7 +1787,7 @@ namespace NekoNeko.NNToon
 
         private void LightEmissionFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.75 / light dependent emission fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.76 / light dependent emission fixture\n");
             int passed=0;
             try
             {
@@ -1788,13 +1795,15 @@ namespace NekoNeko.NNToon
                     throw new InvalidOperationException("Built-in GPU required");
                 if(!CaptureControl(log))throw new InvalidOperationException("Control failed");
                 foreach(float start in new[]{0f,.4f,1.5f})
-                foreach(string slot in new[]{"","2nd"})
+                foreach(string slot in new[]{"","2nd","3rd","4th"})
                 {
                     Material source=null;
                     try
                     {
                         source=new Material(Resolve(NN));
                         string p="_Emission"+slot,n="_NNEmission"+slot;
+                        bool extra=slot=="3rd"||slot=="4th";
+                        string layerSwitch=extra?n+"Enabled":"_UseEmission"+slot;
                         if(Number(source,n+"LightMode")!=0||Number(source,n+"LightThreshold")!=1||Number(source,n+"LightStart")!=0)
                             throw new InvalidOperationException("Light mode default mismatch");
                         SetProbeFeature(source,"Shadow",null);
@@ -1802,13 +1811,21 @@ namespace NekoNeko.NNToon
                         SetNumber(source,"_LightMaxLimit",1f,false);
                         SetNumber(source,"_AsUnlit",0f,false);
                         SetNumber(source,"_UseEmission",slot==""?1:0,true);
-                        SetNumber(source,"_UseEmission2nd",slot==""?0:1,true);
-                        SetNumber(source,p+"BlendMode",1,true);
-                        SetNumber(source,p+"Blend",.6f,false);
+                        SetNumber(source,"_UseEmission2nd",slot=="2nd"?1:0,true);
                         SetNumber(source,n+"Gain",2f,false);
-                        source.SetColor(p+"Color",new Color(.25f,.45f,.75f,.8f));
-                        source.SetTexture(p+"Map",Texture2D.whiteTexture);
-                        source.SetTexture(p+"BlendMask",Texture2D.whiteTexture);
+                        if(extra)
+                        {
+                            SetNumber(source,layerSwitch,1,true);
+                            source.SetColor(n+"Color",new Color(.25f,.45f,.75f,.8f));
+                        }
+                        else
+                        {
+                            SetNumber(source,p+"BlendMode",1,true);
+                            SetNumber(source,p+"Blend",.6f,false);
+                            source.SetColor(p+"Color",new Color(.25f,.45f,.75f,.8f));
+                            source.SetTexture(p+"Map",Texture2D.whiteTexture);
+                            source.SetTexture(p+"BlendMask",Texture2D.whiteTexture);
+                        }
                         SetNumber(source,n+"LightThreshold",1f,false);
                         SetNumber(source,n+"LightStart",start,false);
                         var rot=Quaternion.Euler(35,-35,0);
@@ -1820,9 +1837,9 @@ namespace NekoNeko.NNToon
                             try
                             {
                                 float intensity=light==0?.05f:1.6f;
-                                SetNumber(source,"_UseEmission"+slot,0,true);
+                                SetNumber(source,layerSwitch,0,true);
                                 images[0]=CaptureMaterial(source,rot,intensity,0);
-                                SetNumber(source,"_UseEmission"+slot,1,true);
+                                SetNumber(source,layerSwitch,1,true);
                                 for(int mode=0;mode<3;mode++)
                                 {
                                     SetNumber(source,n+"LightMode",mode,true);
@@ -1845,7 +1862,7 @@ namespace NekoNeko.NNToon
                                 brightFraction[light]=up/Math.Max(full,1e-8);
                                 bool ok=count>0&&invalid==0&&full/Math.Max(1,count)>.002&&max<=.008;
                                 valid &= ok;
-                                log.AppendLine("LIGHT EMISSION "+(slot==""?"first":"second")+" / start="+F(start)+" / upper=1 / intensity="+F(intensity)+
+                                log.AppendLine("LIGHT EMISSION "+(slot==""?"first":slot=="2nd"?"second":slot)+" / start="+F(start)+" / upper=1 / intensity="+F(intensity)+
                                     " / full response="+F(full/Math.Max(1,count))+" / dark ratio="+F(darkFraction[light])+
                                     " / bright ratio="+F(brightFraction[light])+" / complement max="+F(max)+" / invalid="+invalid+" / "+(ok?"PASS":"HOLD"));
                             }
@@ -1858,7 +1875,7 @@ namespace NekoNeko.NNToon
                             ? brightFraction[0]>.05&&brightFraction[0]<.95&&brightFraction[1]>.99
                             : brightFraction[0]<.01&&darkFraction[0]>.99&&brightFraction[1]>.99;
                         bool result=valid&&directional&&endpoints;
-                        log.AppendLine("LIGHT RESPONSE "+(slot==""?"first":"second")+" "+(result?"PASS":"HOLD")+" / start="+F(start)+" / directional="+directional+" / endpoints="+endpoints);
+                        log.AppendLine("LIGHT RESPONSE "+(slot==""?"first":slot=="2nd"?"second":slot)+" "+(result?"PASS":"HOLD")+" / start="+F(start)+" / directional="+directional+" / endpoints="+endpoints);
                         if(result)passed++;
                     }
                     catch(Exception e){log.AppendLine("LIGHT EMISSION HOLD: "+e.Message);}
@@ -1866,13 +1883,13 @@ namespace NekoNeko.NNToon
                 }
             }
             catch(Exception e){log.AppendLine("BLOCK: "+e.Message);}
-            log.AppendLine("LIGHT EMISSION PASS "+passed+"/6 / opaque additive, legacy, custom and reversed ranges, complementary response; Poiyomi equivalence not tested.");
+            log.AppendLine("LIGHT EMISSION PASS "+passed+"/12 / four layers, opaque additive, legacy, custom and reversed ranges, complementary response; Poiyomi equivalence not tested.");
             Finish(log);
         }
 
         private void GlobalEmissionFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.75 / global emission mask fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.76 / global emission mask fixture\n");
             string folder=null;
             Texture2D globalMask=null,localMask=null;
             int passed=0,total=0;
@@ -1940,7 +1957,7 @@ namespace NekoNeko.NNToon
 
         private void EmissionMaskChannelFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.75 / emission mask channel fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.76 / emission mask channel fixture\n");
             string folder=null;
             int uniformPassed=0,spatialPassed=0,total=0;
             try
@@ -2052,7 +2069,7 @@ namespace NekoNeko.NNToon
 
         private void NativeGainVariantFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.75 / native HDR gain render-mode fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.76 / native HDR gain render-mode fixture\n");
             string folder=null;
             try
             {
@@ -2119,7 +2136,7 @@ namespace NekoNeko.NNToon
 
         private void NativeGainAndOptimizerTest()
         {
-            var log=new StringBuilder("NN Toon / alpha.75 / native HDR gain and optimizer fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.76 / native HDR gain and optimizer fixture\n");
             string folder=null;
             Material source=null,folded=null,copy=null;
             Texture2D a=null,b=null,repeat=null;
@@ -2184,7 +2201,7 @@ namespace NekoNeko.NNToon
 
         private void RenderLatestFixture()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.75 / HDR isolated measurement\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.76 / HDR isolated measurement\n");
             string output=null;
             try
             {
@@ -2257,7 +2274,7 @@ namespace NekoNeko.NNToon
         }
         private void FeatureToggleDiagnostics()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.75 / synchronous feature diagnostics\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.76 / synchronous feature diagnostics\n");
             string folder=null;
             try
             {
@@ -2363,7 +2380,7 @@ namespace NekoNeko.NNToon
 
         private void ShadowFixture()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.75 / multilayer shadow fixture\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.76 / multilayer shadow fixture\n");
             int passed=0;
             foreach(string dst in new[]{Lil,NN})
             {
@@ -2394,7 +2411,7 @@ namespace NekoNeko.NNToon
 
         private void OptimizerRenderProbe()
         {
-            var log=new StringBuilder("NN Optimizer / alpha.75 / isolated comparison\n");
+            var log=new StringBuilder("NN Optimizer / alpha.76 / isolated comparison\n");
             Material copy=null;Texture2D a=null,b=null,repeat=null;
             try
             {
@@ -2437,7 +2454,7 @@ namespace NekoNeko.NNToon
 
         private void Generate()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.75 / PARTIAL ONLY\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.76 / PARTIAL ONLY\n");
             int generated = 0, held = 0, same = 0;
             try
             {
@@ -2481,7 +2498,7 @@ namespace NekoNeko.NNToon
 
         private void Fixture()
         {
-            var log = new StringBuilder("NN Poiyomi fixture / alpha.75\n");
+            var log = new StringBuilder("NN Poiyomi fixture / alpha.76\n");
             Material m = null; Texture2D tex = null; string folder = null;
             try
             {
@@ -2516,7 +2533,7 @@ namespace NekoNeko.NNToon
 
         private void SelfTest()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.75 / self-test\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.76 / self-test\n");
             int passed = 0, held = 0, switchHeld = 0, switchPassed = 0;
             var tex = new Texture2D(2, 2);
             try

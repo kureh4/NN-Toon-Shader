@@ -2196,11 +2196,16 @@
     float _NNEmission3rdEnabled, _NNEmission3rdGain, _NNGlobalMaskEmission3rdChannel;
     float _NNEmission4thEnabled, _NNEmission4thGain, _NNGlobalMaskEmission4thChannel;
     float4 _NNEmission3rdColor, _NNEmission4thColor;
-    void NNExtraEmission(inout lilFragData fd, float enabled, float4 color, float gain, float channel, inout NNGlobalEmissionCache cache)
+    float _NNEmission3rdLightMode, _NNEmission3rdLightStart, _NNEmission3rdLightThreshold;
+    float _NNEmission4thLightMode, _NNEmission4thLightStart, _NNEmission4thLightThreshold;
+    void NNExtraEmission(inout lilFragData fd, float enabled, float4 color, float gain, float channel, float lightMode, float lightStart, float lightThreshold, inout NNGlobalEmissionCache cache)
     {
         UNITY_BRANCH
         if (enabled <= 0.5 || gain <= 0.0 || color.a <= 0.0) return;
-        float weight = NNGlobalEmissionWeightCached(1.0, fd.uv0, channel, 2.0, cache);
+        float lightWeight = NNEmissionLightWeight(fd.lightColor, lightMode, lightThreshold, lightStart);
+        UNITY_BRANCH
+        if (lightWeight <= 0.0) return;
+        float weight = NNGlobalEmissionWeightCached(1.0, fd.uv0, channel, 2.0, cache) * lightWeight;
         fd.col.rgb += color.rgb * max(gain,0.0) * saturate(color.a) * weight;
     }
 #endif
