@@ -79,6 +79,8 @@ namespace NNToon
                     if(!extraLayerEnabled.hasMixedValue&&extraLayerEnabled.floatValue<=0.5f)continue;
                     m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,prefix+"Color"),label+" HDRカラー");
                     m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,prefix+"Gain"),label+" 強度");
+                    if(targets.All(t=>t is Material mt && mt.HasProperty(prefix+"Blink")))
+                        m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,prefix+"Blink"),label+" 点滅・脈動");
                     if(targets.All(t=>t is Material mt && mt.HasProperty(prefix+"LightMode") && mt.HasProperty(prefix+"LightStart") && mt.HasProperty(prefix+"LightThreshold")))
                     {
                         var extraLightMode=MaterialEditor.GetMaterialProperty(targets,prefix+"LightMode");
