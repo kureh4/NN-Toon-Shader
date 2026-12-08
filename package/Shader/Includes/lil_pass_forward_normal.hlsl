@@ -670,6 +670,10 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
             #if defined(LIL_FEATURE_EMISSION_2ND)
                 OVERRIDE_EMISSION_2ND
             #endif
+            #if defined(NN_GLOBAL_EMISSION_SHARED_CACHE)
+                NNExtraEmission(fd, _NNEmission3rdEnabled, _NNEmission3rdColor, _NNEmission3rdGain, _NNGlobalMaskEmission3rdChannel, nnEmissionCache);
+                NNExtraEmission(fd, _NNEmission4thEnabled, _NNEmission4thColor, _NNEmission4thGain, _NNGlobalMaskEmission4thChannel, nnEmissionCache);
+            #endif
 
             //------------------------------------------------------------------------------------------------------------------------------
             // Dissolve
