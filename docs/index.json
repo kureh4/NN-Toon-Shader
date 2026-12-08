@@ -1396,6 +1396,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.80.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "f53dd9cd55123073fcff325e4e533be9e22c16887b8a853f7638133bfc021d7e"
+        },
+        "0.2.0-alpha.81": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.81",
+          "unity": "2022.3",
+          "description": "Add independent third/fourth emission blink and pulse using the lilToon blink equation, neutral defaults and 16 fixed-phase validation cases.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.81.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "1f2dccdc0c348f70e23f2478e0be20a4c3f1276d1612c66aed2cfecaeaaeb151"
         }
       }
     }
