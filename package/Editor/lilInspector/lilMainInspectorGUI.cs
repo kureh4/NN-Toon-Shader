@@ -57,6 +57,44 @@ namespace NNToon
                 }
                 EditorGUILayout.EndVertical();
             }
+            if(targets.Length>0 && targets.All(t=>t is Material mt && mt.shader.name!="Hidden/NNToonOptimizerUnusedProfile" && mt.HasProperty("_NNEmission3rdEnabled") && mt.HasProperty("_NNEmission4thEnabled")))
+            {
+                EditorGUILayout.BeginVertical(boxOuter);
+                EditorGUILayout.LabelField("追加発光（Opaque本体・加算）",customToggleFont);
+                EditorGUILayout.HelpBox("第3・第4発光は既存のGlobal Maskを再利用します。マスクOFFまたはGlobal Mask無効時は全体に発光します。輪郭線・透明系は対象外。",MessageType.Info);
+                foreach(string slot in new[]{"3rd","4th"})
+                {
+                    string prefix="_NNEmission"+slot, label=slot=="3rd"?"第3発光":"第4発光";
+                    var enabled=MaterialEditor.GetMaterialProperty(targets,prefix+"Enabled");
+                    bool previous=EditorGUI.showMixedValue;
+                    EditorGUI.showMixedValue=enabled.hasMixedValue;
+                    EditorGUI.BeginChangeCheck();
+                    bool next=EditorGUILayout.Toggle(label,enabled.floatValue>0.5f);
+                    if(EditorGUI.EndChangeCheck())
+                    {
+                        m_MaterialEditor.RegisterPropertyChangeUndo(label);
+                        enabled.floatValue=next?1f:0f;
+                    }
+                    EditorGUI.showMixedValue=previous;
+                    if(!enabled.hasMixedValue&&enabled.floatValue<=0.5f)continue;
+                    m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,prefix+"Color"),label+" HDRカラー");
+                    m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,prefix+"Gain"),label+" 強度");
+                    var channel=MaterialEditor.GetMaterialProperty(targets,"_NNGlobalMaskEmission"+slot+"Channel");
+                    string[] choices={"Off","1R","1G","1B","1A","2R","2G","2B","2A","3R","3G","3B","3A","4R","4G","4B","4A"};
+                    EditorGUI.showMixedValue=channel.hasMixedValue;
+                    EditorGUI.BeginChangeCheck();
+                    int index=EditorGUILayout.Popup(label+" グローバルマスク",Mathf.Clamp(Mathf.RoundToInt(channel.floatValue),0,16),choices);
+                    if(EditorGUI.EndChangeCheck()&&index>=0)
+                    {
+                        m_MaterialEditor.RegisterPropertyChangeUndo(label+" マスク");
+                        channel.floatValue=index;
+                    }
+                    EditorGUI.showMixedValue=previous;
+                    if(channel.floatValue>12f||channel.hasMixedValue)
+                        EditorGUILayout.HelpBox("Mask 4はGlobal Mask配列対応版のみ。通常版ではマスクなしになります。",MessageType.Warning);
+                }
+                EditorGUILayout.EndVertical();
+            }
             string[] names = { "_NNVisibilityEnabled", "_NNVisibilityNormal", "_NNVisibilityMirrorVR",
                 "_NNVisibilityMirrorDesktop", "_NNVisibilityCameraVR", "_NNVisibilityCameraDesktop", "_NNVisibilityScreenshot" };
             if(targets.Length == 0 || !targets.All(t => t is Material mt && names.All(p => mt.HasProperty(p)))) return;
