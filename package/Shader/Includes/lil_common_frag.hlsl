@@ -387,9 +387,37 @@
         #define NN_POI_TEXTURE_TINT_B float4 nnTintB = _NNPoiRGBABColor;
         #define NN_POI_TEXTURE_TINT_A float4 nnTintA = _NNPoiRGBAAColor;
     #endif
+    // Cache raw RGBA so color retains the original unclamped values.
+    // All consumers in this forward pass use sampler_MainTex and the same main UV.
+    #if defined(LIL_PASS_FORWARD_NORMAL_INCLUDED) && defined(NN_GLOBAL_MASK_COLOR_SUPPORTED) && defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP) && !defined(LIL_OUTLINE) && !defined(LIL_PASS_FORWARDADD) && !defined(LIL_GEM) && !defined(NN_OPT_NO_RGBA_NORMAL) && !defined(NN_OPT_NO_RGBA_EMISSION)
+        #define NN_RGBA_PIPELINE_CACHE
+        float _NNRGBAForceSeparateMask;
+        struct NNRGBAMaskCache
+        {
+            float4 value;
+            float2 uv;
+            bool valid;
+        };
+        float4 NNRGBAReadMask(float2 uv, inout NNRGBAMaskCache cache)
+        {
+            UNITY_BRANCH
+            if (_NNRGBAForceSeparateMask < 0.5 && cache.valid && all(cache.uv == uv))
+                return cache.value;
+            float4 value = LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, uv);
+            cache.value = value;
+            cache.uv = uv;
+            cache.valid = true;
+            return value;
+        }
+        #define NN_RGBA_READ_MASK(uv) NNRGBAReadMask(uv, nnRGBACache)
+        #define NN_RGBA_CACHE_PARAM , inout NNRGBAMaskCache nnRGBACache
+        #define NN_RGBA_CACHE_ARG , nnRGBACache
+    #else
+        #define NN_RGBA_READ_MASK(uv) LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, uv)
+    #endif
     #define NN_POI_RGBA_EXTENSIONS \
         if (_NNPoiRGBAEnabled > 0.5) { \
-            float4 nnPoiMask = LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, fd.uvMain); \
+            float4 nnPoiMask = NN_RGBA_READ_MASK(fd.uvMain); \
             NN_POI_TEXTURE_TINT_R \
             fd.col.rgb = NNPoiRGBAColor(fd.col.rgb, nnPoiMask.r, nnTintR, _NNPoiRGBARBlend); \
             NN_POI_TEXTURE_TINT_G \
@@ -1498,7 +1526,11 @@
         return specularTerm * lilFresnelTerm(specular, lh);
     }
 
-    void lilReflection(inout lilFragData fd LIL_SAMP_IN_FUNC(samp) LIL_HDRP_POSITION_INPUT_ARGS)
+    #ifndef NN_RGBA_CACHE_PARAM
+        #define NN_RGBA_CACHE_PARAM
+        #define NN_RGBA_CACHE_ARG
+    #endif
+    void lilReflection(inout lilFragData fd NN_RGBA_CACHE_PARAM LIL_SAMP_IN_FUNC(samp) LIL_HDRP_POSITION_INPUT_ARGS)
     {
         #if defined(LIL_PASS_FORWARDADD)
             if(_UseReflection && _ApplySpecular && _ApplySpecularFA)
@@ -1510,7 +1542,11 @@
             #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER) && !defined(NN_OPT_NO_RGBA_PBR)
                 bool nnPBRActive = _NNPoiRGBAEnabled > 0.5 && _NNPoiRGBAPBREnabled > 0.5;
                 float4 nnPBRMask = 0;
-                if (nnPBRActive) nnPBRMask = saturate(LIL_SAMPLE_2D(_NNPoiRGBAMask, samp, fd.uvMain));
+                #if defined(NN_RGBA_PIPELINE_CACHE)
+                    if (nnPBRActive) nnPBRMask = saturate(NN_RGBA_READ_MASK(fd.uvMain));
+                #else
+                    if (nnPBRActive) nnPBRMask = saturate(LIL_SAMPLE_2D(_NNPoiRGBAMask, samp, fd.uvMain));
+                #endif
             #endif
             // Smoothness
             #if !defined(LIL_REFRACTION_BLUR2) || defined(LIL_PASS_FORWARDADD)
@@ -1611,7 +1647,7 @@
 
 #if !defined(OVERRIDE_REFLECTION)
     #define OVERRIDE_REFLECTION \
-        lilReflection(fd LIL_SAMP_IN(sampler_MainTex) LIL_HDRP_POSITION_INPUT_VAR);
+        lilReflection(fd NN_RGBA_CACHE_ARG LIL_SAMP_IN(sampler_MainTex) LIL_HDRP_POSITION_INPUT_VAR);
 #endif
 
 //------------------------------------------------------------------------------------------------------------------------------
