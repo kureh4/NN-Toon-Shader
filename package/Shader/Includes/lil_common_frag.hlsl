@@ -2193,12 +2193,12 @@
 //------------------------------------------------------------------------------------------------------------------------------
 // Additional additive emission layers (opaque body only; reuse Global Mask).
 #if defined(NN_GLOBAL_EMISSION_SHARED_CACHE)
-    float _NNEmission3rdEnabled, _NNEmission3rdGain, _NNGlobalMaskEmission3rdChannel, _NNGlobalMaskEmission3rdInvert;
-    float _NNEmission4thEnabled, _NNEmission4thGain, _NNGlobalMaskEmission4thChannel, _NNGlobalMaskEmission4thInvert;
+    float _NNEmission3rdEnabled, _NNEmission3rdGain, _NNGlobalMaskEmission3rdChannel, _NNGlobalMaskEmission3rdInvert, _NNGlobalMaskEmission3rdStrength;
+    float _NNEmission4thEnabled, _NNEmission4thGain, _NNGlobalMaskEmission4thChannel, _NNGlobalMaskEmission4thInvert, _NNGlobalMaskEmission4thStrength;
     float4 _NNEmission3rdColor, _NNEmission4thColor;
     float _NNEmission3rdLightMode, _NNEmission3rdLightStart, _NNEmission3rdLightThreshold;
     float _NNEmission4thLightMode, _NNEmission4thLightStart, _NNEmission4thLightThreshold;
-    void NNExtraEmission(inout lilFragData fd, float enabled, float4 color, float gain, float channel, float invertMask, float lightMode, float lightStart, float lightThreshold, inout NNGlobalEmissionCache cache)
+    void NNExtraEmission(inout lilFragData fd, float enabled, float4 color, float gain, float channel, float invertMask, float maskStrength, float lightMode, float lightStart, float lightThreshold, inout NNGlobalEmissionCache cache)
     {
         UNITY_BRANCH
         if (enabled <= 0.5 || gain <= 0.0 || color.a <= 0.0) return;
@@ -2209,7 +2209,8 @@
         // Invert only a valid, enabled mask. Invalid/reserved/disabled selectors stay unmasked.
         if (invertMask > 0.5 && _NNGlobalMaskEnabled > 0.5 && NNGlobalSelector(channel) != 0)
             maskWeight = 1.0 - maskWeight;
-        float weight = maskWeight * lightWeight;
+        // Zero strength bypasses the mask, one retains its original weight.
+        float weight = lerp(1.0, maskWeight, saturate(maskStrength)) * lightWeight;
         fd.col.rgb += color.rgb * max(gain,0.0) * saturate(color.a) * weight;
     }
 #endif
