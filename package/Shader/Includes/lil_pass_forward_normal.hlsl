@@ -671,8 +671,8 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
                 OVERRIDE_EMISSION_2ND
             #endif
             #if defined(NN_GLOBAL_EMISSION_SHARED_CACHE)
-                NNExtraEmission(fd, _NNEmission3rdEnabled, _NNEmission3rdColor, _NNEmission3rdGain, _NNGlobalMaskEmission3rdChannel, _NNGlobalMaskEmission3rdInvert, _NNEmission3rdLightMode, _NNEmission3rdLightStart, _NNEmission3rdLightThreshold, nnEmissionCache);
-                NNExtraEmission(fd, _NNEmission4thEnabled, _NNEmission4thColor, _NNEmission4thGain, _NNGlobalMaskEmission4thChannel, _NNGlobalMaskEmission4thInvert, _NNEmission4thLightMode, _NNEmission4thLightStart, _NNEmission4thLightThreshold, nnEmissionCache);
+                NNExtraEmission(fd, _NNEmission3rdEnabled, _NNEmission3rdColor, _NNEmission3rdGain, _NNGlobalMaskEmission3rdChannel, _NNGlobalMaskEmission3rdInvert, _NNGlobalMaskEmission3rdStrength, _NNEmission3rdLightMode, _NNEmission3rdLightStart, _NNEmission3rdLightThreshold, nnEmissionCache);
+                NNExtraEmission(fd, _NNEmission4thEnabled, _NNEmission4thColor, _NNEmission4thGain, _NNGlobalMaskEmission4thChannel, _NNGlobalMaskEmission4thInvert, _NNGlobalMaskEmission4thStrength, _NNEmission4thLightMode, _NNEmission4thLightStart, _NNEmission4thLightThreshold, nnEmissionCache);
             #endif
 
             //------------------------------------------------------------------------------------------------------------------------------

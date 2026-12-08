@@ -16,11 +16,13 @@ Shader "Hidden/NNToon_ltspass_opaque_opt_no_rgba_normal"
         [HideInInspector] _NNEmission3rdGain ("Extra Emission 3rd Gain", Range(0,20)) = 1
         [HideInInspector] _NNGlobalMaskEmission3rdChannel ("Extra Emission 3rd Mask Channel", Range(0,16)) = 0
         [HideInInspector][ToggleUI] _NNGlobalMaskEmission3rdInvert ("Extra Emission 3rd Mask Invert", Float) = 0
+        [HideInInspector] _NNGlobalMaskEmission3rdStrength ("Extra Emission 3rd Mask Strength", Range(0,1)) = 1
         [HideInInspector] _NNEmission4thEnabled ("Extra Emission 4th Enabled", Float) = 0
         [HideInInspector][HDR] _NNEmission4thColor ("Extra Emission 4th HDR Color", Color) = (1,1,1,1)
         [HideInInspector] _NNEmission4thGain ("Extra Emission 4th Gain", Range(0,20)) = 1
         [HideInInspector] _NNGlobalMaskEmission4thChannel ("Extra Emission 4th Mask Channel", Range(0,16)) = 0
         [HideInInspector][ToggleUI] _NNGlobalMaskEmission4thInvert ("Extra Emission 4th Mask Invert", Float) = 0
+        [HideInInspector] _NNGlobalMaskEmission4thStrength ("Extra Emission 4th Mask Strength", Range(0,1)) = 1
         [HideInInspector][Enum(Off,0,Dark,1,Bright,2)] _NNEmission3rdLightMode ("Extra Emission 3rd Light Mode", Float) = 0
         [HideInInspector] _NNEmission3rdLightStart ("Extra Emission 3rd Light Range Start", Range(0,2)) = 0
         [HideInInspector] _NNEmission3rdLightThreshold ("Extra Emission 3rd Light Range End", Range(0.01,2)) = 1
