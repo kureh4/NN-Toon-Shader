@@ -1260,6 +1260,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.72.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "db7f540d23907c5af6ab6b5efcfbf0543f5b82e2904adff493f342aa2750ceac"
+        },
+        "0.2.0-alpha.73": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.73",
+          "unity": "2022.3",
+          "description": "Extend light-dependent emission with independent lower and upper light endpoints while retaining neutral defaults and complementary response validation.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.73.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "f438de515964515d018aa4a8d7bbadfe4ddaef20e3005737961eef97700d550c"
         }
       }
     }

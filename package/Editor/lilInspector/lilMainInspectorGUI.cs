@@ -43,8 +43,15 @@ namespace NNToon
                         m_MaterialEditor.ShaderProperty(mode,label+" 明るさ連動発光");
                         if(mode.hasMixedValue||mode.floatValue>0.5f)
                         {
-                            m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,lightThreshold),label+" 明るさしきい値");
-                            EditorGUILayout.HelpBox("Dark: 暗い環境で発光。Bright: 明るい環境で発光。しきい値まで線形に変化します。lilToonの有効照明値を参照します。",MessageType.Info);
+                            string start="_NNEmission"+slot+"LightStart";
+                            if(targets.All(t=>t is Material mt && mt.HasProperty(start)))
+                            {
+                                m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,start),label+" 明るさ範囲・下限");
+                                if(targets.Any(t=>t is Material mt && mt.GetFloat(start)>mt.GetFloat(lightThreshold)-.01f))
+                                    EditorGUILayout.HelpBox("下限は上限より0.01以上低くなるよう描画時に補正します。",MessageType.Warning);
+                            }
+                            m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,lightThreshold),label+" 明るさ範囲・上限");
+                            EditorGUILayout.HelpBox("Dark: 下限以下で最大、上限以上で消灯。Bright: 下限以下で消灯、上限以上で最大。範囲内は線形補間。lilToonの有効照明値を参照します。",MessageType.Info);
                         }
                     }
                 }
