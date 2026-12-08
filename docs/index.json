@@ -1311,6 +1311,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.75.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "51ab053135d31cb2504c38f2b743649648fecc84c4fe5699d73b5e33981564e0"
+        },
+        "0.2.0-alpha.76": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.76",
+          "unity": "2022.3",
+          "description": "Extend independent dark/bright light-range controls to third and fourth HDR emission, with masked reference comparisons and neutral defaults.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.76.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "cfb8bcff7f32c92d6109d792d5fe2cd39bd1dd6cb3035e7390fd5bfc4afaeb21"
         }
       }
     }
