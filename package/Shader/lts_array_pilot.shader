@@ -26,9 +26,11 @@ Shader "Hidden/NNToonGlobalMaskArrayPilot"
         [HideInInspector][Enum(Off,0,Dark,1,Bright,2)] _NNEmission3rdLightMode ("Extra Emission 3rd Light Mode", Float) = 0
         [HideInInspector] _NNEmission3rdLightStart ("Extra Emission 3rd Light Range Start", Range(0,2)) = 0
         [HideInInspector] _NNEmission3rdLightThreshold ("Extra Emission 3rd Light Range End", Range(0.01,2)) = 1
+        [HideInInspector][NNlilBlink] _NNEmission3rdBlink ("sBlinkSettings", Vector) = (0,0,3.141593,0)
         [HideInInspector][Enum(Off,0,Dark,1,Bright,2)] _NNEmission4thLightMode ("Extra Emission 4th Light Mode", Float) = 0
         [HideInInspector] _NNEmission4thLightStart ("Extra Emission 4th Light Range Start", Range(0,2)) = 0
         [HideInInspector] _NNEmission4thLightThreshold ("Extra Emission 4th Light Range End", Range(0.01,2)) = 1
+        [HideInInspector][NNlilBlink] _NNEmission4thBlink ("sBlinkSettings", Vector) = (0,0,3.141593,0)
         [Enum(Legacy RGBA,0,R,1,G,2,B,3,A,4)] _NNEmissionMaskChannel ("Emission Mask Channel", Float) = 0
         [ToggleUI] _NNEmissionMaskInvert ("Invert Selected Mask Channel", Float) = 0
         [Enum(Legacy RGBA,0,R,1,G,2,B,3,A,4)] _NNEmission2ndMaskChannel ("Second Emission Mask Channel", Float) = 0
