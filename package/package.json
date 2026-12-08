@@ -1,9 +1,9 @@
 {
   "name": "jp.nekoneko.nntoon",
   "displayName": "NN - Toon Shader (Foundation Alpha)",
-  "version": "0.2.0-alpha.69",
+  "version": "0.2.0-alpha.70",
   "unity": "2022.3",
-  "description": "Compare RGBA normal/emission shared cache directly against forced independent sampling, preserving strict feature response and pixel parity gates.",
+  "description": "Share the raw RGBA mask across supported body color, texture tint, normal, reflection and emission paths; compare against forced separate sampling with feature response gates.",
   "author": {
     "name": "ねこねこ",
     "url": "https://github.com/kureh4"
@@ -11,6 +11,6 @@
   "license": "MIT",
   "vpmDependencies": {},
   "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
-  "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.69.zip",
+  "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.70.zip",
   "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html"
 }
