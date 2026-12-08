@@ -108,6 +108,10 @@
 // Shader
 #include "lil_common_vert.hlsl"
 #include "lil_common_frag.hlsl"
+#if defined(NN_GLOBAL_EMISSION_SHARED_CACHE) && !defined(LIL_PASS_FORWARDADD) && !defined(NN_OPT_NO_RGBA_NORMAL) && !defined(NN_OPT_NO_RGBA_EMISSION)
+    // Hidden diagnostic override: 0 keeps the optimized path, 1 forces independent sampling.
+    float _NNRGBAForceSeparateMask;
+#endif
 
 // NN alpha.34 pilot: VRChat camera and mirror modes. No texture or sampler bindings.
 #if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
@@ -698,7 +702,7 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
                     #if defined(NN_RGBA_NORMAL_EMISSION_CACHE)
                         float4 nnEmissionMask;
                         UNITY_BRANCH
-                        if (nnSharedRGBAValid && all(nnSharedRGBAUV == fd.uvMain))
+                        if (_NNRGBAForceSeparateMask < 0.5 && nnSharedRGBAValid && all(nnSharedRGBAUV == fd.uvMain))
                             nnEmissionMask = nnSharedRGBAMask;
                         else
                             nnEmissionMask = saturate(LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, fd.uvMain));

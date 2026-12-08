@@ -3,6 +3,7 @@ Shader "Hidden/NNToon_ltspass_opaque_opt_no_rgba_normal"
     Properties
     {
         _NNEmissionGain ("NN Emission HDR Gain", Range(0,20)) = 1
+        [HideInInspector] _NNRGBAForceSeparateMask ("RGBA Mask Cache Reference Bypass", Float) = 0
         _NNEmission2ndGain ("NN Second Emission HDR Gain", Range(0,20)) = 1
         [Enum(Legacy RGBA,0,R,1,G,2,B,3,A,4)] _NNEmissionMaskChannel ("Emission Mask Channel", Float) = 0
         [ToggleUI] _NNEmissionMaskInvert ("Invert Selected Mask Channel", Float) = 0
