@@ -36,6 +36,17 @@ namespace NNToon
                     m_MaterialEditor.ShaderProperty(prop,label+" マスクチャンネル");
                     if(prop.hasMixedValue||prop.floatValue>0.5f)
                         m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,invert),label+" マスク反転");
+                    string lightMode="_NNEmission"+slot+"LightMode", lightThreshold="_NNEmission"+slot+"LightThreshold";
+                    if(targets.All(t=>t is Material mt && mt.HasProperty(lightMode) && mt.HasProperty(lightThreshold)))
+                    {
+                        var mode=MaterialEditor.GetMaterialProperty(targets,lightMode);
+                        m_MaterialEditor.ShaderProperty(mode,label+" 明るさ連動発光");
+                        if(mode.hasMixedValue||mode.floatValue>0.5f)
+                        {
+                            m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,lightThreshold),label+" 明るさしきい値");
+                            EditorGUILayout.HelpBox("Dark: 暗い環境で発光。Bright: 明るい環境で発光。しきい値まで線形に変化します。lilToonの有効照明値を参照します。",MessageType.Info);
+                        }
+                    }
                 }
                 EditorGUILayout.EndVertical();
             }

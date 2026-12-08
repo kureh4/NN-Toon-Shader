@@ -1961,6 +1961,15 @@
 #if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
     // Legacy RGBA multiplication stays unchanged at channel 0.
     // Selected channels become a scalar blend weight, without tinting emission RGB.
+    // NN light-dependent emission, evaluated from lilToon's effective lighting.
+    // Off preserves legacy emission; Dark and Bright are complementary.
+    float NNEmissionLightWeight(float3 lightColor, float mode, float threshold)
+    {
+        UNITY_BRANCH
+        if (mode < 0.5) return 1.0;
+        float level = saturate(dot(max(lightColor,0.0), float3(0.2126,0.7152,0.0722)) / max(threshold,0.01));
+        return mode < 1.5 ? 1.0-level : level;
+    }
     float4 NNEmissionMask(float4 mask, float channel, float invert)
     {
         if(channel < 0.5) return mask;
@@ -1973,6 +1982,8 @@
 #if defined(LIL_FEATURE_EMISSION_1ST) && !defined(LIL_LITE)
     #if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
         float _NNEmissionGain;
+        float _NNEmissionLightMode;
+        float _NNEmissionLightThreshold;
         float _NNEmissionMaskChannel;
         float _NNEmissionMaskInvert;
         #if defined(NN_GLOBAL_MASK_COLOR_SUPPORTED) && !defined(LIL_OUTLINE)
@@ -2043,6 +2054,9 @@
             emissionColor.rgb = lerp(emissionColor.rgb, emissionColor.rgb * fd.invLighting, _EmissionFluorescence);
             emissionColor.rgb = lerp(emissionColor.rgb, emissionColor.rgb * fd.albedo, _EmissionMainStrength);
             float emissionBlend = _EmissionBlend * lilCalcBlink(_EmissionBlink) * emissionColor.a;
+            #if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
+                emissionBlend *= NNEmissionLightWeight(fd.lightColor, _NNEmissionLightMode, _NNEmissionLightThreshold);
+            #endif
             #if LIL_RENDER == 2 && !defined(LIL_REFRACTION)
                 emissionBlend *= fd.col.a;
             #endif
@@ -2082,6 +2096,8 @@
 #if defined(LIL_FEATURE_EMISSION_2ND) && !defined(LIL_LITE)
     #if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
         float _NNEmission2ndGain;
+        float _NNEmission2ndLightMode;
+        float _NNEmission2ndLightThreshold;
         float _NNEmission2ndMaskChannel;
         float _NNEmission2ndMaskInvert;
         #if defined(NN_GLOBAL_MASK_COLOR_SUPPORTED) && !defined(LIL_OUTLINE)
@@ -2152,6 +2168,9 @@
             emission2ndColor.rgb = lerp(emission2ndColor.rgb, emission2ndColor.rgb * fd.invLighting, _Emission2ndFluorescence);
             emission2ndColor.rgb = lerp(emission2ndColor.rgb, emission2ndColor.rgb * fd.albedo, _Emission2ndMainStrength);
             float emission2ndBlend = _Emission2ndBlend * lilCalcBlink(_Emission2ndBlink) * emission2ndColor.a;
+            #if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
+                emission2ndBlend *= NNEmissionLightWeight(fd.lightColor, _NNEmission2ndLightMode, _NNEmission2ndLightThreshold);
+            #endif
             #if LIL_RENDER == 2 && !defined(LIL_REFRACTION)
                 emission2ndBlend *= fd.col.a;
             #endif

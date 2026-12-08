@@ -1243,6 +1243,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.71.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "792c4c91b1263c9fa67c1de9551001946a5b0ff344f613ae10170923fc8cfd9b"
+        },
+        "0.2.0-alpha.72": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.72",
+          "unity": "2022.3",
+          "description": "Add independent dark and bright light-dependent emission modes with adjustable thresholds and complementary response validation.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.72.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "db7f540d23907c5af6ab6b5efcfbf0543f5b82e2904adff493f342aa2750ceac"
         }
       }
     }
