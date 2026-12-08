@@ -1277,6 +1277,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.73.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "f438de515964515d018aa4a8d7bbadfe4ddaef20e3005737961eef97700d550c"
+        },
+        "0.2.0-alpha.74": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.74",
+          "unity": "2022.3",
+          "description": "Add opt-in third and fourth HDR additive emission layers with shared Global Mask channels in supported opaque body passes; preserve original material defaults.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.74.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "66c5b2c17a8d272d40acf4c10d460c1ed614218e23b3ae93e77190471044fb36"
         }
       }
     }
