@@ -1175,6 +1175,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.67.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "ba1e52771a00fbf2bd5e45ea48d4d7e66962ecff8d06bb1eb47a22ca2f7bed60"
+        },
+        "0.2.0-alpha.68": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.68",
+          "unity": "2022.3",
+          "description": "Strengthen the RGBA normal and emission cache fixture with greater normal tilt, strength and shadow contrast; keep all parity thresholds and shader calculations unchanged.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.68.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "bc31de6e56c68a8037a93e34aaf5e98bc6876db7d2b3c8c32c7ffe24d8fe61fe"
         }
       }
     }
