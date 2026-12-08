@@ -2196,13 +2196,19 @@
     float _NNEmission3rdEnabled, _NNEmission3rdGain, _NNGlobalMaskEmission3rdChannel, _NNGlobalMaskEmission3rdInvert, _NNGlobalMaskEmission3rdStrength;
     float _NNEmission4thEnabled, _NNEmission4thGain, _NNGlobalMaskEmission4thChannel, _NNGlobalMaskEmission4thInvert, _NNGlobalMaskEmission4thStrength;
     float4 _NNEmission3rdColor, _NNEmission4thColor;
+    float4 _NNEmission3rdBlink, _NNEmission4thBlink;
     float _NNEmission3rdLightMode, _NNEmission3rdLightStart, _NNEmission3rdLightThreshold;
     float _NNEmission4thLightMode, _NNEmission4thLightStart, _NNEmission4thLightThreshold;
-    void NNExtraEmission(inout lilFragData fd, float enabled, float4 color, float gain, float channel, float invertMask, float maskStrength, float lightMode, float lightStart, float lightThreshold, inout NNGlobalEmissionCache cache)
+    void NNExtraEmission(inout lilFragData fd, float enabled, float4 color, float gain, float channel, float invertMask, float maskStrength, float lightMode, float lightStart, float lightThreshold, float4 blink, inout NNGlobalEmissionCache cache)
     {
         UNITY_BRANCH
         if (enabled <= 0.5 || gain <= 0.0 || color.a <= 0.0) return;
         float lightWeight = NNEmissionLightWeight(fd.lightColor, lightMode, lightThreshold, lightStart);
+        UNITY_BRANCH
+        if (lightWeight <= 0.0) return;
+        // Reuse lilToon's blink equation. Disabled blinking is exactly neutral.
+        UNITY_BRANCH
+        if (blink.x > 0.0) lightWeight *= lilCalcBlink(float4(saturate(blink.x), blink.yzw));
         UNITY_BRANCH
         if (lightWeight <= 0.0) return;
         float maskWeight = NNGlobalEmissionWeightCached(1.0, fd.uv0, channel, 2.0, cache);
