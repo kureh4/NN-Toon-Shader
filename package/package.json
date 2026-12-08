@@ -1,9 +1,9 @@
 {
   "name": "jp.nekoneko.nntoon",
   "displayName": "NN - Toon Shader (Foundation Alpha)",
-  "version": "0.2.0-alpha.70",
+  "version": "0.2.0-alpha.71",
   "unity": "2022.3",
-  "description": "Share the raw RGBA mask across supported body color, texture tint, normal, reflection and emission paths; compare against forced separate sampling with feature response gates.",
+  "description": "Use the neutral Gamma-tagged metallic endpoint in the RGBA PBR fixture and report exact numeric readback diagnostics; preserve shader code and validation gates.",
   "author": {
     "name": "ねこねこ",
     "url": "https://github.com/kureh4"
@@ -11,6 +11,6 @@
   "license": "MIT",
   "vpmDependencies": {},
   "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
-  "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.70.zip",
+  "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.71.zip",
   "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html"
 }
