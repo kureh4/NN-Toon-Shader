@@ -1345,6 +1345,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.77.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "783dc8a3da0c5c710e41aa21f4713fd84991af2ac8ca6acaa34c4dff6ac40d9a"
+        },
+        "0.2.0-alpha.78": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.78",
+          "unity": "2022.3",
+          "description": "Add independent third/fourth emission mask strength with neutral defaults, inversion and light controls, and no new texture resources.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.78.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "3c68b51ccad126beff830b30045db01a1c0909f322752290b8358b41bafc2a2a"
         }
       }
     }
