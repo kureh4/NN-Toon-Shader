@@ -1294,6 +1294,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.74.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "66c5b2c17a8d272d40acf4c10d460c1ed614218e23b3ae93e77190471044fb36"
+        },
+        "0.2.0-alpha.75": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.75",
+          "unity": "2022.3",
+          "description": "Fix CS0136 in the extra emission Inspector; retain third and fourth HDR emission rendering and validation.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.75.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "51ab053135d31cb2504c38f2b743649648fecc84c4fe5699d73b5e33981564e0"
         }
       }
     }
