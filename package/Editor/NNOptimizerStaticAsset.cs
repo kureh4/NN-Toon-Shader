@@ -29,7 +29,7 @@ namespace NekoNeko.NNToon
         internal const string StaticShader="Hidden/NNToonOptimizerNoRGBANormal";
         internal const string UnusedShader="Hidden/NNToonOptimizerUnusedProfile";
         internal static string TargetShader(bool profile)=>profile?UnusedShader:StaticShader;
-        internal static readonly string[] ProfileSwitches={"_NNPoiRGBATextureEnabled","_NNPoiRGBAEmissionEnabled","_NNPoiRGBAPBREnabled","_NNGlobalMaskEnabled"};
+        internal static readonly string[] ProfileSwitches={"_NNPoiRGBATextureEnabled","_NNPoiRGBAEmissionEnabled","_NNPoiRGBAPBREnabled","_NNGlobalMaskEnabled","_NNEmission3rdEnabled","_NNEmission4thEnabled"};
         internal static string StaticStateError(Material m,bool profile=false)
         {
             if(!m || !m.shader || m.shader.name!=NNGlobalMaskArrayBuilder.OriginalShader)return "通常Opaqueのみ対応";
