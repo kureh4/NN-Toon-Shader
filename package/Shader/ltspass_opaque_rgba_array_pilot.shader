@@ -11,6 +11,14 @@ Shader "Hidden/NNToon_ltspass_opaque_rgba_array_pilot"
         _NNEmission2ndLightThreshold ("Second Emission Light Threshold", Range(0.01,2)) = 1
         _NNEmissionLightStart ("First Emission Light Range Start", Range(0,2)) = 0
         _NNEmission2ndLightStart ("Second Emission Light Range Start", Range(0,2)) = 0
+        [HideInInspector] _NNEmission3rdEnabled ("Extra Emission 3rd Enabled", Float) = 0
+        [HideInInspector][HDR] _NNEmission3rdColor ("Extra Emission 3rd HDR Color", Color) = (1,1,1,1)
+        [HideInInspector] _NNEmission3rdGain ("Extra Emission 3rd Gain", Range(0,20)) = 1
+        [HideInInspector] _NNGlobalMaskEmission3rdChannel ("Extra Emission 3rd Mask Channel", Range(0,16)) = 0
+        [HideInInspector] _NNEmission4thEnabled ("Extra Emission 4th Enabled", Float) = 0
+        [HideInInspector][HDR] _NNEmission4thColor ("Extra Emission 4th HDR Color", Color) = (1,1,1,1)
+        [HideInInspector] _NNEmission4thGain ("Extra Emission 4th Gain", Range(0,20)) = 1
+        [HideInInspector] _NNGlobalMaskEmission4thChannel ("Extra Emission 4th Mask Channel", Range(0,16)) = 0
         [Enum(Legacy RGBA,0,R,1,G,2,B,3,A,4)] _NNEmissionMaskChannel ("Emission Mask Channel", Float) = 0
         [ToggleUI] _NNEmissionMaskInvert ("Invert Selected Mask Channel", Float) = 0
         [Enum(Legacy RGBA,0,R,1,G,2,B,3,A,4)] _NNEmission2ndMaskChannel ("Second Emission Mask Channel", Float) = 0
