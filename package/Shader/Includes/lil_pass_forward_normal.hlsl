@@ -108,10 +108,7 @@
 // Shader
 #include "lil_common_vert.hlsl"
 #include "lil_common_frag.hlsl"
-#if defined(NN_GLOBAL_EMISSION_SHARED_CACHE) && !defined(LIL_PASS_FORWARDADD) && !defined(NN_OPT_NO_RGBA_NORMAL) && !defined(NN_OPT_NO_RGBA_EMISSION)
-    // Hidden diagnostic override: 0 keeps the optimized path, 1 forces independent sampling.
-    float _NNRGBAForceSeparateMask;
-#endif
+
 
 // NN alpha.34 pilot: VRChat camera and mirror modes. No texture or sampler bindings.
 #if defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP)
@@ -328,19 +325,17 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
 
         //------------------------------------------------------------------------------------------------------------------------------
         // Main Color
+        #if defined(NN_RGBA_PIPELINE_CACHE)
+            NNRGBAMaskCache nnRGBACache;
+            nnRGBACache.value = 0;
+            nnRGBACache.uv = 0;
+            nnRGBACache.valid = false;
+        #endif
         BEFORE_MAIN
         OVERRIDE_MAIN
 
         //------------------------------------------------------------------------------------------------------------------------------
         // Normal
-        // Cache the already-clamped RGBA mask only where both body effects exist.
-        // ForwardAdd, stripped profiles, outlines and other passes keep their original path.
-        #if defined(NN_GLOBAL_EMISSION_SHARED_CACHE) && !defined(LIL_PASS_FORWARDADD) && !defined(NN_OPT_NO_RGBA_NORMAL) && !defined(NN_OPT_NO_RGBA_EMISSION)
-            #define NN_RGBA_NORMAL_EMISSION_CACHE
-            float4 nnSharedRGBAMask = 0;
-            float2 nnSharedRGBAUV = 0;
-            bool nnSharedRGBAValid = false;
-        #endif
         #if defined(LIL_V2F_NORMAL_WS)
             #if defined(LIL_FEATURE_NORMAL_1ST) || defined(LIL_FEATURE_NORMAL_2ND)
                 float3 normalmap = float3(0.0,0.0,1.0);
@@ -365,12 +360,7 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
                     #endif
                     if (_NNPoiRGBAEnabled > 0.5 && _NNPoiRGBANormalEnabled > 0.5)
                     {
-                        float4 nnNormalMask = saturate(LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, fd.uvMain));
-                        #if defined(NN_RGBA_NORMAL_EMISSION_CACHE)
-                            nnSharedRGBAMask = nnNormalMask;
-                            nnSharedRGBAUV = fd.uvMain;
-                            nnSharedRGBAValid = true;
-                        #endif
+                        float4 nnNormalMask = saturate(NN_RGBA_READ_MASK(fd.uvMain));
                         float nnRWeight = nnNormalMask.r * max(0.0, _NNPoiRGBARNormalStrength);
                         if (nnRWeight > 0.0)
                         {
@@ -616,7 +606,7 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
                 #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER) && !defined(NN_OPT_NO_RGBA_PBR)
                     if (_NNPoiRGBAEnabled > 0.5 && _NNPoiRGBAPBREnabled > 0.5)
                     {
-                        float4 nnBlurMask = saturate(LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, fd.uvMain));
+                        float4 nnBlurMask = saturate(NN_RGBA_READ_MASK(fd.uvMain));
                         fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBARSmoothness), saturate(nnBlurMask.r * _NNPoiRGBARSmoothnessWeight));
                         fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBAGSmoothness), saturate(nnBlurMask.g * _NNPoiRGBAGSmoothnessWeight));
                         fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBABSmoothness), saturate(nnBlurMask.b * _NNPoiRGBABSmoothnessWeight));
@@ -699,16 +689,7 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
             #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER) && !defined(NN_OPT_NO_RGBA_EMISSION)
                 if (_NNPoiRGBAEnabled > 0.5 && _NNPoiRGBAEmissionEnabled > 0.5)
                 {
-                    #if defined(NN_RGBA_NORMAL_EMISSION_CACHE)
-                        float4 nnEmissionMask;
-                        UNITY_BRANCH
-                        if (_NNRGBAForceSeparateMask < 0.5 && nnSharedRGBAValid && all(nnSharedRGBAUV == fd.uvMain))
-                            nnEmissionMask = nnSharedRGBAMask;
-                        else
-                            nnEmissionMask = saturate(LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, fd.uvMain));
-                    #else
-                        float4 nnEmissionMask = saturate(LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, fd.uvMain));
-                    #endif
+                    float4 nnEmissionMask = saturate(NN_RGBA_READ_MASK(fd.uvMain));
                     fd.emissionColor += nnEmissionMask.r * _NNPoiRGBAREmissionColor.rgb * max(0.0, _NNPoiRGBAREmissionStrength);
                     fd.emissionColor += nnEmissionMask.g * _NNPoiRGBAGEmissionColor.rgb * max(0.0, _NNPoiRGBAGEmissionStrength);
                     fd.emissionColor += nnEmissionMask.b * _NNPoiRGBABEmissionColor.rgb * max(0.0, _NNPoiRGBABEmissionStrength);
