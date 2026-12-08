@@ -106,6 +106,10 @@ namespace NNToon
                     if(targets.All(t=>t is Material mt && mt.HasProperty(extraInvertProperty)) &&
                        (channel.hasMixedValue||channel.floatValue>0f))
                         m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,extraInvertProperty),label+" マスク反転");
+                    string extraStrengthProperty="_NNGlobalMaskEmission"+slot+"Strength";
+                    if(targets.All(t=>t is Material mt && mt.HasProperty(extraStrengthProperty)) &&
+                       (channel.hasMixedValue||channel.floatValue>0f))
+                        m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,extraStrengthProperty),label+" マスク強度");
                     if(channel.floatValue>12f||channel.hasMixedValue)
                         EditorGUILayout.HelpBox("Mask 4はGlobal Mask配列対応版のみ。通常版ではマスクなしになります。",MessageType.Warning);
                 }
