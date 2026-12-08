@@ -65,18 +65,18 @@ namespace NNToon
                 foreach(string slot in new[]{"3rd","4th"})
                 {
                     string prefix="_NNEmission"+slot, label=slot=="3rd"?"第3発光":"第4発光";
-                    var enabled=MaterialEditor.GetMaterialProperty(targets,prefix+"Enabled");
+                    var extraLayerEnabled=MaterialEditor.GetMaterialProperty(targets,prefix+"Enabled");
                     bool previous=EditorGUI.showMixedValue;
-                    EditorGUI.showMixedValue=enabled.hasMixedValue;
+                    EditorGUI.showMixedValue=extraLayerEnabled.hasMixedValue;
                     EditorGUI.BeginChangeCheck();
-                    bool next=EditorGUILayout.Toggle(label,enabled.floatValue>0.5f);
+                    bool next=EditorGUILayout.Toggle(label,extraLayerEnabled.floatValue>0.5f);
                     if(EditorGUI.EndChangeCheck())
                     {
                         m_MaterialEditor.RegisterPropertyChangeUndo(label);
-                        enabled.floatValue=next?1f:0f;
+                        extraLayerEnabled.floatValue=next?1f:0f;
                     }
                     EditorGUI.showMixedValue=previous;
-                    if(!enabled.hasMixedValue&&enabled.floatValue<=0.5f)continue;
+                    if(!extraLayerEnabled.hasMixedValue&&extraLayerEnabled.floatValue<=0.5f)continue;
                     m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,prefix+"Color"),label+" HDRカラー");
                     m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,prefix+"Gain"),label+" 強度");
                     var channel=MaterialEditor.GetMaterialProperty(targets,"_NNGlobalMaskEmission"+slot+"Channel");
