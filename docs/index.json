@@ -1379,6 +1379,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.79.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "720c18210a879176db18aef7a446a3509c26879683748b056caecb1360edc9c3"
+        },
+        "0.2.0-alpha.80": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.80",
+          "unity": "2022.3",
+          "description": "Add four-layer simultaneous additive emission composition validation against isolated native references and leave-one-out deltas for native and array materials.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.80.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "f53dd9cd55123073fcff325e4e533be9e22c16887b8a853f7638133bfc021d7e"
         }
       }
     }
