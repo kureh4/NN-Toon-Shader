@@ -1464,6 +1464,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.84.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "573ddf49da89ad373e95f228c1078087ad22d82d57fd3f20f036913106fea953"
+        },
+        "0.2.0-alpha.85": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.85",
+          "unity": "2022.3",
+          "description": "Fix Flipbook negative-frame test injection with exact readback, retaining normal property validation and unchanged shader code.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.85.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "ce2ad9c734844ac3810613423f4a668ce5c3155f7cb36c815e6688c02b8ce2cc"
         }
       }
     }
