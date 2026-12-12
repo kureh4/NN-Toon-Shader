@@ -1515,6 +1515,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.87.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "7549541c27e7d7c66d5a1da998614038d8acffcc87714e691bbe23591437301e"
+        },
+        "0.2.0-alpha.88": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.88",
+          "unity": "2022.3",
+          "description": "Optional straight-RGBA Flipbook frame interpolation with unchanged default discrete sampling, loop seam and manual clamping, and 32 reference checks.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.88.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "12539664cda3dae2fb8cbf282d0d6585ca24260f7d1b450dd316b3062c3b7adb"
         }
       }
     }

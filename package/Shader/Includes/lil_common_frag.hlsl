@@ -2227,7 +2227,7 @@
         fd.col.rgb += _NNPathColor.rgb * max(_NNPathGain,0.0) * saturate(_NNPathColor.a) * weight;
     }
     #if defined(NN_GLOBAL_MASK_ARRAY_PILOT)
-        float _NNFlipbookEnabled, _NNFlipbookFrameCount, _NNFlipbookMode, _NNFlipbookFrame, _NNFlipbookFPS, _NNFlipbookGain, _NNFlipbookBlendMode;
+        float _NNFlipbookEnabled, _NNFlipbookFrameCount, _NNFlipbookMode, _NNFlipbookFrame, _NNFlipbookFPS, _NNFlipbookGain, _NNFlipbookBlendMode, _NNFlipbookInterpolate;
         float4 _NNFlipbookColor, _NNFlipbookUV;
         // Stage 0: original additive emission. Stage 1: lit RGB decal before albedo copy.
         // Only the selected stage samples the array; opacity of the mesh is unchanged.
@@ -2236,15 +2236,33 @@
             UNITY_BRANCH
             if (_NNFlipbookEnabled <= 0.5 || _NNFlipbookFrameCount < 1.0 || _NNFlipbookGain <= 0.0 || _NNFlipbookColor.a <= 0.0 || (_NNFlipbookBlendMode > 0.5 ? 1.0 : 0.0) != stage) return;
             float count = clamp(floor(_NNFlipbookFrameCount), 1.0, 128.0);
-            float frame = floor(_NNFlipbookFrame);
+            bool interpolateFrames = _NNFlipbookInterpolate > 0.5;
+            float frame = interpolateFrames ? _NNFlipbookFrame : floor(_NNFlipbookFrame);
             if (_NNFlipbookMode > 0.5)
             {
-                frame += floor(LIL_TIME * _NNFlipbookFPS);
+                float elapsedFrames = LIL_TIME * _NNFlipbookFPS;
+                frame += interpolateFrames ? elapsedFrames : floor(elapsedFrames);
                 frame -= floor(frame / count) * count;
+                // Keep fractional positions in the last-to-first interval when enabled.
+                if (!interpolateFrames) frame = clamp(frame, 0.0, count - 1.0);
             }
-            frame = clamp(frame, 0.0, count - 1.0);
+            else frame = clamp(frame, 0.0, count - 1.0);
+            float first = clamp(floor(frame), 0.0, count - 1.0);
             float2 uv = fd.uv0 * _NNFlipbookUV.xy + _NNFlipbookUV.zw;
-            float4 sampleColor = LIL_SAMPLE_2D_ARRAY(_NNFlipbookArray, sampler_MainTex, uv, frame);
+            float4 sampleColor = LIL_SAMPLE_2D_ARRAY(_NNFlipbookArray, sampler_MainTex, uv, first);
+            UNITY_BRANCH
+            if (interpolateFrames && count > 1.0 && frac(frame) > 0.0)
+            {
+                float next = first + 1.0;
+                if (next >= count) next = _NNFlipbookMode > 0.5 ? 0.0 : first;
+                UNITY_BRANCH
+                if (next != first)
+                {
+                    float4 nextColor = LIL_SAMPLE_2D_ARRAY(_NNFlipbookArray, sampler_MainTex, uv, next);
+                    // Straight RGBA interpolation, before the original tint/alpha composition.
+                    sampleColor = lerp(sampleColor, nextColor, frac(frame));
+                }
+            }
             float3 rgb = sampleColor.rgb * _NNFlipbookColor.rgb * max(_NNFlipbookGain, 0.0);
             float alpha = saturate(sampleColor.a * _NNFlipbookColor.a);
             if (stage > 0.5) fd.col.rgb = lerp(fd.col.rgb, rgb, alpha);

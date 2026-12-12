@@ -154,7 +154,7 @@ namespace NNToon
                 }
                 EditorGUILayout.EndVertical();
             }
-            string[] flipProperties={"_NNFlipbookEnabled","_NNFlipbookArray","_NNFlipbookFrameCount","_NNFlipbookMode","_NNFlipbookFrame","_NNFlipbookFPS","_NNFlipbookColor","_NNFlipbookGain","_NNFlipbookUV","_NNFlipbookBlendMode"};
+            string[] flipProperties={"_NNFlipbookEnabled","_NNFlipbookArray","_NNFlipbookFrameCount","_NNFlipbookMode","_NNFlipbookFrame","_NNFlipbookFPS","_NNFlipbookColor","_NNFlipbookGain","_NNFlipbookUV","_NNFlipbookBlendMode","_NNFlipbookInterpolate"};
             if(targets.Length>0&&targets.All(t=>t is Material mt&&flipProperties.All(p=>mt.HasProperty(p))))
             {
                 EditorGUILayout.BeginVertical(boxOuter);
@@ -181,10 +181,10 @@ namespace NNToon
                     var flipCount=MaterialEditor.GetMaterialProperty(targets,flipProperties[2]);
                     EditorGUILayout.LabelField("フレーム数",flipCount.hasMixedValue?"複数":flipCount.floatValue.ToString("0"));
                     if(mismatch)EditorGUILayout.HelpBox("配列変更後はフレーム数を同期してください。",MessageType.Warning);
-                    string[] flipLabels={"再生モード","開始／手動フレーム（0始まり）","FPS（負数で逆再生）","HDRカラー","強度","UV Scale XY / Offset ZW","合成方式"};
+                    string[] flipLabels={"再生モード","開始／手動フレーム（0始まり）","FPS（負数で逆再生）","HDRカラー","強度","UV Scale XY / Offset ZW","合成方式","フレーム補間"};
                     for(int flipIndex=3;flipIndex<flipProperties.Length;flipIndex++)
                         m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,flipProperties[flipIndex]),flipLabels[flipIndex-3]);
-                    EditorGUILayout.HelpBox("通常OpaqueからGlobal Mask配列マテリアルを生成して使用します。連番画像はねこねこツールから配列化。MainTexのサンプラーを共有。加算発光または照明を受けるRGBデカールを選択できます。透明シェーダー・補間は未対応。",MessageType.Info);
+                    EditorGUILayout.HelpBox("通常OpaqueからGlobal Mask配列マテリアルを生成して使用します。連番画像はねこねこツールから配列化。MainTexのサンプラーを共有。加算発光または照明を受けるRGBデカールを選択できます。補間ON時は隣接フレームをRGBAで混合します（通常1サンプル、補間中2サンプル）。透明シェーダーは未対応。",MessageType.Info);
                 }
                 EditorGUILayout.EndVertical();
             }
