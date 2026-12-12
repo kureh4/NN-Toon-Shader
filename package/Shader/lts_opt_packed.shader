@@ -58,6 +58,7 @@ Shader "Hidden/NNToonOptimizerPackedNoRGBANormal"
         [HideInInspector] _NNFlipbookArray ("Flipbook Frames", 2DArray) = "" {}
         [HideInInspector] _NNFlipbookFrameCount ("Flipbook Frame Count", Range(0,128)) = 0
         [HideInInspector][Enum(Manual,0,Loop,1)] _NNFlipbookMode ("Flipbook Mode", Float) = 0
+        [HideInInspector][Enum(Emission,0,Lit Decal,1)] _NNFlipbookBlendMode ("Flipbook Surface Mode", Float) = 0
         [HideInInspector] _NNFlipbookFrame ("Flipbook Frame", Range(0,127)) = 0
         [HideInInspector] _NNFlipbookFPS ("Flipbook FPS", Range(-60,60)) = 12
         [HideInInspector][HDR] _NNFlipbookColor ("Flipbook HDR Color", Color) = (1,1,1,1)

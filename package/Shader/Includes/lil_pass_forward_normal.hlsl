@@ -533,6 +533,9 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
 
         //------------------------------------------------------------------------------------------------------------------------------
         // Copy
+        #if defined(NN_GLOBAL_EMISSION_SHARED_CACHE) && defined(NN_GLOBAL_MASK_ARRAY_PILOT)
+            NNFlipbook(fd, 1.0);
+        #endif
         fd.albedo = fd.col.rgb;
 
         //------------------------------------------------------------------------------------------------------------------------------
@@ -675,7 +678,7 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
                 NNExtraEmission(fd, _NNEmission4thEnabled, _NNEmission4thColor, _NNEmission4thGain, _NNGlobalMaskEmission4thChannel, _NNGlobalMaskEmission4thInvert, _NNGlobalMaskEmission4thStrength, _NNEmission4thLightMode, _NNEmission4thLightStart, _NNEmission4thLightThreshold, _NNEmission4thBlink, nnEmissionCache);
                 NNPathing(fd, nnEmissionCache);
                 #if defined(NN_GLOBAL_MASK_ARRAY_PILOT)
-                    NNFlipbook(fd);
+                    NNFlipbook(fd, 0.0);
                 #endif
             #endif
 
