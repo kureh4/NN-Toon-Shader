@@ -54,6 +54,15 @@ Shader "Hidden/NNToonOptimizerPackedNoRGBANormal"
         [Enum(Hide,0,Show,1)] _NNVisibilityScreenshot ("Screenshot", Float) = 1
         [Enum(Off,0,On,1)] _NNGlobalMaskEnabled ("NN Global Mask", Float) = 0
         [HideInInspector] _NNGlobalMaskArray ("NN Global Mask Array (pilot)", 2DArray) = "" {}
+        [HideInInspector][ToggleUI] _NNFlipbookEnabled ("Flipbook Enabled", Float) = 0
+        [HideInInspector] _NNFlipbookArray ("Flipbook Frames", 2DArray) = "" {}
+        [HideInInspector] _NNFlipbookFrameCount ("Flipbook Frame Count", Range(0,128)) = 0
+        [HideInInspector][Enum(Manual,0,Loop,1)] _NNFlipbookMode ("Flipbook Mode", Float) = 0
+        [HideInInspector] _NNFlipbookFrame ("Flipbook Frame", Range(0,127)) = 0
+        [HideInInspector] _NNFlipbookFPS ("Flipbook FPS", Range(-60,60)) = 12
+        [HideInInspector][HDR] _NNFlipbookColor ("Flipbook HDR Color", Color) = (1,1,1,1)
+        [HideInInspector] _NNFlipbookGain ("Flipbook Gain", Range(0,20)) = 1
+        [HideInInspector] _NNFlipbookUV ("Flipbook UV Scale XY Offset ZW", Vector) = (1,1,0,0)
         _NNGlobalMask0 ("Global Mask 1", 2D) = "white" {}
         _NNGlobalMask1 ("Global Mask 2", 2D) = "white" {}
         _NNGlobalMask2 ("Global Mask 3", 2D) = "white" {}
