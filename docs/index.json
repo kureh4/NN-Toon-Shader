@@ -1447,6 +1447,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.83.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "d6211885fd56a268e90421dd35b01e85dca09582fd42d3f0e63876b480ff2cae"
+        },
+        "0.2.0-alpha.84": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.84",
+          "unity": "2022.3",
+          "description": "Add additive Flipbook pilot for existing array variants, RGBA32 frame builder and 12 native texture reference comparisons.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.84.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "573ddf49da89ad373e95f228c1078087ad22d82d57fd3f20f036913106fea953"
         }
       }
     }
