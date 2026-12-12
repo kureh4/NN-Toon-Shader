@@ -154,6 +154,40 @@ namespace NNToon
                 }
                 EditorGUILayout.EndVertical();
             }
+            string[] flipProperties={"_NNFlipbookEnabled","_NNFlipbookArray","_NNFlipbookFrameCount","_NNFlipbookMode","_NNFlipbookFrame","_NNFlipbookFPS","_NNFlipbookColor","_NNFlipbookGain","_NNFlipbookUV"};
+            if(targets.Length>0&&targets.All(t=>t is Material mt&&flipProperties.All(p=>mt.HasProperty(p))))
+            {
+                EditorGUILayout.BeginVertical(boxOuter);
+                EditorGUILayout.LabelField("Flipbook / 連番画像（配列版・加算発光）",customToggleFont);
+                var flipEnabled=MaterialEditor.GetMaterialProperty(targets,flipProperties[0]);
+                m_MaterialEditor.ShaderProperty(flipEnabled,"Flipbook");
+                if(flipEnabled.hasMixedValue||flipEnabled.floatValue>0.5f)
+                {
+                    var flipTexture=MaterialEditor.GetMaterialProperty(targets,flipProperties[1]);
+                    EditorGUI.BeginChangeCheck();
+                    m_MaterialEditor.ShaderProperty(flipTexture,"連番画像配列");
+                    bool textureChanged=EditorGUI.EndChangeCheck();
+                    bool mismatch=targets.Any(t=>t is Material mt&&mt.GetFloat(flipProperties[2])!=((mt.GetTexture(flipProperties[1]) is Texture2DArray a&&a.depth<=128)?a.depth:0));
+                    if(textureChanged || (mismatch&&GUILayout.Button("配列のフレーム数を同期")))
+                    {
+                        m_MaterialEditor.RegisterPropertyChangeUndo("Flipbook フレーム数");
+                        foreach(var t in targets)
+                        {
+                            var mt=(Material)t;
+                            mt.SetFloat(flipProperties[2],mt.GetTexture(flipProperties[1]) is Texture2DArray a&&a.depth<=128?a.depth:0);
+                            EditorUtility.SetDirty(mt);
+                        }
+                    }
+                    var flipCount=MaterialEditor.GetMaterialProperty(targets,flipProperties[2]);
+                    EditorGUILayout.LabelField("フレーム数",flipCount.hasMixedValue?"複数":flipCount.floatValue.ToString("0"));
+                    if(mismatch)EditorGUILayout.HelpBox("配列変更後はフレーム数を同期してください。",MessageType.Warning);
+                    string[] flipLabels={"再生モード","開始／手動フレーム（0始まり）","FPS（負数で逆再生）","HDRカラー","発光強度","UV Scale XY / Offset ZW"};
+                    for(int flipIndex=3;flipIndex<flipProperties.Length;flipIndex++)
+                        m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,flipProperties[flipIndex]),flipLabels[flipIndex-3]);
+                    EditorGUILayout.HelpBox("通常OpaqueからGlobal Mask配列マテリアルを生成して使用します。連番画像はねこねこツールから配列化。MainTexのサンプラーを共有。透明・デカール合成・補間は未対応。",MessageType.Info);
+                }
+                EditorGUILayout.EndVertical();
+            }
             string[] names = { "_NNVisibilityEnabled", "_NNVisibilityNormal", "_NNVisibilityMirrorVR",
                 "_NNVisibilityMirrorDesktop", "_NNVisibilityCameraVR", "_NNVisibilityCameraDesktop", "_NNVisibilityScreenshot" };
             if(targets.Length == 0 || !targets.All(t => t is Material mt && names.All(p => mt.HasProperty(p)))) return;
