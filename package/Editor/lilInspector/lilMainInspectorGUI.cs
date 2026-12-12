@@ -117,6 +117,43 @@ namespace NNToon
                 }
                 EditorGUILayout.EndVertical();
             }
+            string[] pathProperties={"_NNPathEnabled","_NNPathSource","_NNGlobalMaskPathGradient","_NNGlobalMaskPathMask","_NNPathColor","_NNPathGain","_NNPathWidth","_NNPathSoftness","_NNPathSpeed","_NNPathPhase"};
+            if(targets.Length>0 && targets.All(t=>t is Material mt && mt.shader.name!="Hidden/NNToonOptimizerUnusedProfile" && pathProperties.All(p=>mt.HasProperty(p))))
+            {
+                EditorGUILayout.BeginVertical(boxOuter);
+                EditorGUILayout.LabelField("Pathing / 流れる発光（Opaque本体）",customToggleFont);
+                var pathEnabled=MaterialEditor.GetMaterialProperty(targets,pathProperties[0]);
+                m_MaterialEditor.ShaderProperty(pathEnabled,"Pathing");
+                if(pathEnabled.hasMixedValue||pathEnabled.floatValue>0.5f)
+                {
+                    var pathSource=MaterialEditor.GetMaterialProperty(targets,pathProperties[1]);
+                    m_MaterialEditor.ShaderProperty(pathSource,"経路入力");
+                    string[] pathChoices={"Off","1R","1G","1B","1A","2R","2G","2B","2A","3R","3G","3B","3A","4R","4G","4B","4A"};
+                    for(int pathIndex=2;pathIndex<=3;pathIndex++)
+                    {
+                        if(pathIndex==2&&!pathSource.hasMixedValue&&pathSource.floatValue!=2f)continue;
+                        var pathChannel=MaterialEditor.GetMaterialProperty(targets,pathProperties[pathIndex]);
+                        string pathLabel=pathIndex==2?"経路グラデーション":"表示範囲マスク";
+                        bool oldMixed=EditorGUI.showMixedValue;
+                        EditorGUI.showMixedValue=pathChannel.hasMixedValue;
+                        EditorGUI.BeginChangeCheck();
+                        int pathChoice=EditorGUILayout.Popup(pathLabel,Mathf.Clamp(Mathf.RoundToInt(pathChannel.floatValue),0,16),pathChoices);
+                        if(EditorGUI.EndChangeCheck()&&pathChoice>=0)
+                        {
+                            m_MaterialEditor.RegisterPropertyChangeUndo(pathLabel);
+                            pathChannel.floatValue=pathChoice;
+                        }
+                        EditorGUI.showMixedValue=oldMixed;
+                        if(pathChannel.floatValue>12f||pathChannel.hasMixedValue)
+                            EditorGUILayout.HelpBox("Mask 4は配列版のみ対応。無効な経路グラデーションは発光しません。",MessageType.Warning);
+                    }
+                    string[] pathLabels={"HDRカラー","発光強度","幅","境界の柔らかさ","速度（周/秒）","位相"};
+                    for(int pathIndex=4;pathIndex<pathProperties.Length;pathIndex++)
+                        m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,pathProperties[pathIndex]),pathLabels[pathIndex-4]);
+                    EditorGUILayout.HelpBox("UV0のX/YまたはGlobal Maskの線形グラデーションでループします。速度0で位相を手動制御。経路用マスクはGlobal Maskを有効にしてください。透明・輪郭線は未対応。",MessageType.Info);
+                }
+                EditorGUILayout.EndVertical();
+            }
             string[] names = { "_NNVisibilityEnabled", "_NNVisibilityNormal", "_NNVisibilityMirrorVR",
                 "_NNVisibilityMirrorDesktop", "_NNVisibilityCameraVR", "_NNVisibilityCameraDesktop", "_NNVisibilityScreenshot" };
             if(targets.Length == 0 || !targets.All(t => t is Material mt && names.All(p => mt.HasProperty(p)))) return;

@@ -2197,6 +2197,35 @@
     float _NNEmission4thEnabled, _NNEmission4thGain, _NNGlobalMaskEmission4thChannel, _NNGlobalMaskEmission4thInvert, _NNGlobalMaskEmission4thStrength;
     float4 _NNEmission3rdColor, _NNEmission4thColor;
     float4 _NNEmission3rdBlink, _NNEmission4thBlink;
+    float _NNPathEnabled, _NNPathSource, _NNGlobalMaskPathGradient, _NNGlobalMaskPathMask;
+    float4 _NNPathColor;
+    float _NNPathGain, _NNPathWidth, _NNPathSoftness, _NNPathSpeed, _NNPathPhase;
+    // Independent NN looping path: one coordinate, one optional area mask, additive HDR.
+    void NNPathing(inout lilFragData fd, inout NNGlobalEmissionCache cache)
+    {
+        UNITY_BRANCH
+        if (_NNPathEnabled <= 0.5 || _NNPathGain <= 0.0 || _NNPathColor.a <= 0.0 || _NNPathWidth <= 0.0) return;
+        float coord = fd.uv0.x;
+        if (_NNPathSource == 1.0) coord = fd.uv0.y;
+        else if (_NNPathSource == 2.0)
+        {
+            // A missing gradient is not a valid authored path.
+            if (_NNGlobalMaskEnabled <= 0.5 || NNGlobalSelector(_NNGlobalMaskPathGradient) == 0) return;
+            coord = NNGlobalEmissionWeightCached(1.0, fd.uv0, _NNGlobalMaskPathGradient, 2.0, cache);
+        }
+        else if (_NNPathSource != 0.0) return;
+        float phase = frac(LIL_TIME * _NNPathSpeed + _NNPathPhase);
+        float dist = abs(frac(coord - phase + 0.5) - 0.5);
+        float halfWidth = saturate(_NNPathWidth) * 0.5;
+        float edge = halfWidth * saturate(_NNPathSoftness);
+        float weight = 1.0;
+        if (_NNPathWidth < 1.0)
+            weight = edge > 0.00001 ? 1.0 - smoothstep(halfWidth-edge, halfWidth, dist) : step(dist, halfWidth);
+        UNITY_BRANCH
+        if (weight <= 0.0) return;
+        weight *= NNGlobalEmissionWeightCached(1.0, fd.uv0, _NNGlobalMaskPathMask, 2.0, cache);
+        fd.col.rgb += _NNPathColor.rgb * max(_NNPathGain,0.0) * saturate(_NNPathColor.a) * weight;
+    }
     float _NNEmission3rdLightMode, _NNEmission3rdLightStart, _NNEmission3rdLightThreshold;
     float _NNEmission4thLightMode, _NNEmission4thLightStart, _NNEmission4thLightThreshold;
     void NNExtraEmission(inout lilFragData fd, float enabled, float4 color, float gain, float channel, float invertMask, float maskStrength, float lightMode, float lightStart, float lightThreshold, float4 blink, inout NNGlobalEmissionCache cache)

@@ -31,6 +31,16 @@ Shader "Hidden/NNToonOptimizerPackedNoRGBANormal"
         [HideInInspector] _NNEmission4thLightStart ("Extra Emission 4th Light Range Start", Range(0,2)) = 0
         [HideInInspector] _NNEmission4thLightThreshold ("Extra Emission 4th Light Range End", Range(0.01,2)) = 1
         [HideInInspector][NNlilBlink] _NNEmission4thBlink ("sBlinkSettings", Vector) = (0,0,3.141593,0)
+        [HideInInspector][ToggleUI] _NNPathEnabled ("Pathing Enabled", Float) = 0
+        [HideInInspector][Enum(UV X,0,UV Y,1,Global Gradient,2)] _NNPathSource ("Path Source", Float) = 0
+        [HideInInspector] _NNGlobalMaskPathGradient ("Path Gradient Channel", Range(0,16)) = 0
+        [HideInInspector] _NNGlobalMaskPathMask ("Path Area Mask Channel", Range(0,16)) = 0
+        [HideInInspector][HDR] _NNPathColor ("Path HDR Color", Color) = (1,1,1,1)
+        [HideInInspector] _NNPathGain ("Path Gain", Range(0,20)) = 1
+        [HideInInspector] _NNPathWidth ("Path Width", Range(0,1)) = 0.2
+        [HideInInspector] _NNPathSoftness ("Path Edge Softness", Range(0,1)) = 0.25
+        [HideInInspector] _NNPathSpeed ("Path Cycles Per Second", Range(-5,5)) = 0.5
+        [HideInInspector] _NNPathPhase ("Path Phase", Range(0,1)) = 0
         [Enum(Legacy RGBA,0,R,1,G,2,B,3,A,4)] _NNEmissionMaskChannel ("Emission Mask Channel", Float) = 0
         [ToggleUI] _NNEmissionMaskInvert ("Invert Selected Mask Channel", Float) = 0
         [Enum(Legacy RGBA,0,R,1,G,2,B,3,A,4)] _NNEmission2ndMaskChannel ("Second Emission Mask Channel", Float) = 0
