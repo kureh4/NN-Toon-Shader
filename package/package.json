@@ -1,9 +1,9 @@
 {
   "name": "jp.nekoneko.nntoon",
   "displayName": "NN - Toon Shader (Foundation Alpha)",
-  "version": "0.2.0-alpha.82",
+  "version": "0.2.0-alpha.83",
   "unity": "2022.3",
-  "description": "Add opt-in single-loop HDR Pathing using UV0 or shared Global Mask gradient and area mask; independent fixed-phase and spatial smoke tests.",
+  "description": "Add native and array spatial Pathing plus four-layer emission composition tests with isolated native remap and leave-one-out comparisons. No shader calculation changes.",
   "author": {
     "name": "ねこねこ",
     "url": "https://github.com/kureh4"
@@ -11,6 +11,6 @@
   "license": "MIT",
   "vpmDependencies": {},
   "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
-  "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.82.zip",
+  "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.83.zip",
   "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html"
 }
