@@ -60,6 +60,7 @@ namespace NekoNeko.NNToon
             if (GUILayout.Button("NN第3・第4発光・配列検証")) ExtraEmissionArrayFixture();
             if (GUILayout.Button("NN4層同時発光検証")) FourEmissionFixture();
             if (GUILayout.Button("NN第3・第4発光 点滅検証")) ExtraEmissionBlinkFixture();
+            if (GUILayout.Button("NN Pathing 検証")) PathingFixture();
             if (GUILayout.Button("NN発光・Global Mask配列検証")) GlobalEmissionArrayFixture();
             if (GUILayout.Button("NN RGBA法線・発光共有検証")) RGBANormalEmissionFixture();
             if (GUILayout.Button("第1・第2発光 双方向専用テスト")) DualEmissionFixture();
@@ -110,6 +111,8 @@ namespace NekoNeko.NNToon
         {
             RequireOpaque(source);
             // The subset converter has no mapping for extra layers, including same-family copies.
+            if(source.HasProperty("_NNPathEnabled")&&Number(source,"_NNPathEnabled")!=0)
+                throw new InvalidOperationException("NN Pathingは比較用相互変換未対応");
             foreach(string extraSlot in new[]{"3rd","4th"})
             {
                 string enabled="_NNEmission"+extraSlot+"Enabled";
@@ -325,7 +328,7 @@ namespace NekoNeko.NNToon
 
         private void ComparisonPrefab()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.81 / comparison prefab\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.82 / comparison prefab\n");
             Material copy = null; GameObject root = null; string folder = null;
             try
             {
@@ -610,7 +613,7 @@ namespace NekoNeko.NNToon
         }
         private void SemanticFixture()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.81 / semantic fixture\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.82 / semantic fixture\n");
             string folder = null;
             Texture2D scratch = null;
             try
@@ -1303,7 +1306,7 @@ namespace NekoNeko.NNToon
 
         private void DualEmissionFixture()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.81 / dual additive emission fixture\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.82 / dual additive emission fixture\n");
             string folder=null;
             try
             {
@@ -1442,7 +1445,7 @@ namespace NekoNeko.NNToon
 
         private void RGBANormalEmissionFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.81 / RGBA normal and emission cache fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.82 / RGBA normal and emission cache fixture\n");
             string folder=null;int passed=0;
             Texture2D mask=null,normal=null;
             try
@@ -1548,7 +1551,7 @@ namespace NekoNeko.NNToon
         // Actual production array builder: RGBA32 linear, distinct spatial patterns and ST per slot.
         private void GlobalEmissionArrayFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.81 / global emission array fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.82 / global emission array fixture\n");
             string folder=null;
             var masks=new Texture2D[4];
             Texture2DArray array=null;
@@ -1692,9 +1695,134 @@ namespace NekoNeko.NNToon
             Finish(log);
         }
 
+        private void PathingFixture()
+        {
+            var log=new StringBuilder("NN Toon / alpha.82 / Pathing pilot fixture\n");
+            string folder=null;
+            Texture2D mask=null;
+            int passed=0,spatialPassed=0;
+            try
+            {
+                if(GraphicsSettings.currentRenderPipeline!=null||SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null)
+                    throw new InvalidOperationException("Built-in GPU required");
+                if(!CaptureControl(log))throw new InvalidOperationException("Control failed");
+                folder=NewFolder("PathingFixture");
+                var g=new Color(.25f,.65f,.95f,.8f);
+                mask=MakeMaskFixture(new[]{g,g,g,g});
+                var rot=Quaternion.Euler(35,-35,0);
+                // Fixed speed 0: expected weights independently specified.
+                float[] phases={.25f,.25f,.75f,.325f,.02f,.2f,.25f,.25f,.25f,.75f,.5f,.5f};
+                float[] weights={0,1,0,.5f,1,0,0,0,.65f,0,1,1};
+                for(int mode=0;mode<phases.Length;mode++)
+                {
+                    Material source=null,reference=null,off=null;
+                    Texture2D a=null,b=null,repeat=null,baseline=null;
+                    try
+                    {
+                        source=new Material(Resolve(NN));
+                        SetProbeFeature(source,"Shadow",null);
+                        SetNumber(source,"_UseEmission",0,true);
+                        SetNumber(source,"_UseEmission2nd",0,true);
+                        if(Number(source,"_NNPathEnabled")!=0)throw new InvalidOperationException("Path default mismatch");
+                        off=new Material(source);reference=new Material(source);
+                        var color=new Color(.25f,.45f,.75f,.8f);
+                        SetNumber(source,"_NNPathEnabled",mode==0?0:1,true);
+                        SetNumber(source,"_NNPathSource",mode==10?0:mode==11?1:2,true);
+                        SetNumber(source,"_NNGlobalMaskEnabled",mode==7?0:1,true);
+                        source.SetTexture("_NNGlobalMask0",mask);
+                        SetNumber(source,"_NNGlobalMaskPathGradient",mode==6?13:mode==4||mode==5?3:1,true);
+                        SetNumber(source,"_NNGlobalMaskPathMask",mode==8?2:0,true);
+                        SetNumber(source,"_NNPathGain",2,false);
+                        source.SetColor("_NNPathColor",color);
+                        SetNumber(source,"_NNPathSpeed",0,false);
+                        SetNumber(source,"_NNPathPhase",phases[mode],false);
+                        SetNumber(source,"_NNPathWidth",mode==9?0:mode>=10?1:.2f,false);
+                        SetNumber(source,"_NNPathSoftness",mode==3?.5f:0,false);
+                        SetNumber(reference,"_UseEmission",1,true);
+                        SetNumber(reference,"_EmissionBlendMode",1,true);
+                        SetNumber(reference,"_EmissionBlend",weights[mode],false);
+                        SetNumber(reference,"_NNEmissionGain",2,false);
+                        reference.SetColor("_EmissionColor",color);
+                        reference.SetTexture("_EmissionMap",Texture2D.whiteTexture);
+                        reference.SetTexture("_EmissionBlendMask",Texture2D.whiteTexture);
+                        a=CaptureMaterial(source,rot);repeat=CaptureMaterial(source,rot);
+                        b=CaptureMaterial(reference,rot);baseline=CaptureMaterial(off,rot);
+                        log.AppendLine("PATH CASE "+mode+" / phase="+F(phases[mode])+" / expected weight="+F(weights[mode]));
+                        bool usable=CompareCapture(a,repeat,b,folder+"/Path"+mode+".png",log);
+                        var pixels=a.GetPixels();var basePixels=baseline.GetPixels();double sum=0;int count=0,invalid=0;
+                        for(int pixel=0;pixel<pixels.Length;pixel++)if(Inner(pixel))
+                        {
+                            if(!Finite(pixels[pixel])||!Finite(basePixels[pixel])||IsCyan(pixels[pixel])||IsCyan(basePixels[pixel])){invalid++;continue;}
+                            sum+=Delta(pixels[pixel],basePixels[pixel]);count++;
+                        }
+                        double response=sum/Math.Max(1,count);
+                        bool ok=usable&&DualPixelParity(a,b)&&count>0&&invalid==0&&Math.Abs(response-1.2*weights[mode])<=.008;
+                        log.AppendLine("PATH "+(ok?"PASS":"HOLD")+" / response="+F(response)+" / expected="+F(1.2*weights[mode])+" / invalid="+invalid);
+                        if(ok)passed++;
+                    }
+                    catch(Exception e){log.AppendLine("PATH HOLD: "+e.Message);}
+                    finally
+                    {
+                        if(source)DestroyImmediate(source);if(reference)DestroyImmediate(reference);if(off)DestroyImmediate(off);
+                        if(a)DestroyImmediate(a);if(b)DestroyImmediate(b);if(repeat)DestroyImmediate(repeat);if(baseline)DestroyImmediate(baseline);
+                    }
+                }
+                // Spatial smoke test: distinct phases must move the UV band on the sphere.
+                // This is not a full per-pixel independent UV reference.
+                foreach(int axis in new[]{0,1})
+                {
+                    Material source=null,off=null;
+                    Texture2D a=null,b=null,repeat=null,baseline=null;
+                    try
+                    {
+                        source=new Material(Resolve(NN));
+                        SetProbeFeature(source,"Shadow",null);
+                        SetNumber(source,"_UseEmission",0,true);SetNumber(source,"_UseEmission2nd",0,true);
+                        off=new Material(source);
+                        SetNumber(source,"_NNPathEnabled",1,true);SetNumber(source,"_NNPathSource",axis,true);
+                        source.SetColor("_NNPathColor",new Color(.25f,.45f,.75f,.8f));
+                        SetNumber(source,"_NNPathGain",2,false);SetNumber(source,"_NNPathSpeed",0,false);
+                        SetNumber(source,"_NNPathWidth",.4f,false);SetNumber(source,"_NNPathSoftness",.25f,false);
+                        SetNumber(source,"_NNPathPhase",.25f,false);
+                        a=CaptureMaterial(source,rot);repeat=CaptureMaterial(source,rot);
+                        SetNumber(source,"_NNPathPhase",.75f,false);b=CaptureMaterial(source,rot);
+                        baseline=CaptureMaterial(off,rot);
+                        var aa=a.GetPixels();var bb=b.GetPixels();var basePixels=baseline.GetPixels();
+                        float minA=float.MaxValue,maxA=0,minB=float.MaxValue,maxB=0;
+                        int count=0,invalid=0;double moved=0;
+                        for(int pixel=0;pixel<aa.Length;pixel++)if(Inner(pixel))
+                        {
+                            if(!Finite(aa[pixel])||!Finite(bb[pixel])||!Finite(basePixels[pixel])||IsCyan(aa[pixel])||IsCyan(bb[pixel])||IsCyan(basePixels[pixel])){invalid++;continue;}
+                            float da=Delta(aa[pixel],basePixels[pixel]),db=Delta(bb[pixel],basePixels[pixel]);
+                            minA=Mathf.Min(minA,da);maxA=Mathf.Max(maxA,da);minB=Mathf.Min(minB,db);maxB=Mathf.Max(maxB,db);
+                            moved+=Delta(aa[pixel],bb[pixel]);count++;
+                        }
+                        // A visible hemisphere may not contain both bands; require one spatial band and phase movement.
+                        bool ok=DualPixelParity(a,repeat)&&count>0&&invalid==0&&Mathf.Max(maxA-minA,maxB-minB)>.01f&&moved/Math.Max(1,count)>.002;
+                        log.AppendLine("PATH SPATIAL UV"+(axis==0?"X":"Y")+" "+(ok?"PASS":"HOLD")+" / spread A="+F(maxA-minA)+" / spread B="+F(maxB-minB)+" / movement="+F(moved/Math.Max(1,count))+" / invalid="+invalid);
+                        if(ok)spatialPassed++;
+                    }
+                    catch(Exception e){log.AppendLine("PATH SPATIAL HOLD: "+e.Message);}
+                    finally
+                    {
+                        if(source)DestroyImmediate(source);if(off)DestroyImmediate(off);
+                        if(a)DestroyImmediate(a);if(b)DestroyImmediate(b);if(repeat)DestroyImmediate(repeat);if(baseline)DestroyImmediate(baseline);
+                    }
+                }
+            }
+            catch(Exception e){log.AppendLine("BLOCK: "+e.Message);}
+            finally
+            {
+                if(mask)DestroyImmediate(mask);
+                log.AppendLine("PATHING PASS "+passed+"/12 / UV spatial "+spatialPassed+"/2 / fixed phase, opaque additive pilot, no array/live timing/GPU timing validation.");
+                if(folder!=null){System.IO.File.WriteAllText(folder+"/Report.txt",log.ToString());AssetDatabase.Refresh();}
+            }
+            Finish(log);
+        }
+
         private void ExtraEmissionBlinkFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.81 / extra emission blink fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.82 / extra emission blink fixture\n");
             int passed=0,attempted=0;
             string folder=null;
             Texture2D mask=null;
@@ -1791,7 +1919,7 @@ namespace NekoNeko.NNToon
 
         private void FourEmissionFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.81 / four layer emission composition fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.82 / four layer emission composition fixture\n");
             string folder=null;
             var masks=new Texture2D[4];
             Texture2DArray array=null;
@@ -1977,7 +2105,7 @@ namespace NekoNeko.NNToon
 
         private void ExtraEmissionArrayFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.81 / extra emission spatial array fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.82 / extra emission spatial array fixture\n");
             string folder=null;
             var masks=new Texture2D[4];
             Texture2DArray array=null;
@@ -2091,7 +2219,7 @@ namespace NekoNeko.NNToon
 
         private void ExtraEmissionFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.81 / third and fourth additive emission fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.82 / third and fourth additive emission fixture\n");
             string folder=null;Texture2D mask=null;int passed=0;
             try
             {
@@ -2200,7 +2328,7 @@ namespace NekoNeko.NNToon
 
         private void LightEmissionFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.81 / light dependent emission fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.82 / light dependent emission fixture\n");
             int passed=0;
             try
             {
@@ -2302,7 +2430,7 @@ namespace NekoNeko.NNToon
 
         private void GlobalEmissionFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.81 / global emission mask fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.82 / global emission mask fixture\n");
             string folder=null;
             Texture2D globalMask=null,localMask=null;
             int passed=0,total=0;
@@ -2370,7 +2498,7 @@ namespace NekoNeko.NNToon
 
         private void EmissionMaskChannelFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.81 / emission mask channel fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.82 / emission mask channel fixture\n");
             string folder=null;
             int uniformPassed=0,spatialPassed=0,total=0;
             try
@@ -2482,7 +2610,7 @@ namespace NekoNeko.NNToon
 
         private void NativeGainVariantFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.81 / native HDR gain render-mode fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.82 / native HDR gain render-mode fixture\n");
             string folder=null;
             try
             {
@@ -2549,7 +2677,7 @@ namespace NekoNeko.NNToon
 
         private void NativeGainAndOptimizerTest()
         {
-            var log=new StringBuilder("NN Toon / alpha.81 / native HDR gain and optimizer fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.82 / native HDR gain and optimizer fixture\n");
             string folder=null;
             Material source=null,folded=null,copy=null;
             Texture2D a=null,b=null,repeat=null;
@@ -2614,7 +2742,7 @@ namespace NekoNeko.NNToon
 
         private void RenderLatestFixture()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.81 / HDR isolated measurement\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.82 / HDR isolated measurement\n");
             string output=null;
             try
             {
@@ -2687,7 +2815,7 @@ namespace NekoNeko.NNToon
         }
         private void FeatureToggleDiagnostics()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.81 / synchronous feature diagnostics\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.82 / synchronous feature diagnostics\n");
             string folder=null;
             try
             {
@@ -2793,7 +2921,7 @@ namespace NekoNeko.NNToon
 
         private void ShadowFixture()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.81 / multilayer shadow fixture\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.82 / multilayer shadow fixture\n");
             int passed=0;
             foreach(string dst in new[]{Lil,NN})
             {
@@ -2824,7 +2952,7 @@ namespace NekoNeko.NNToon
 
         private void OptimizerRenderProbe()
         {
-            var log=new StringBuilder("NN Optimizer / alpha.81 / isolated comparison\n");
+            var log=new StringBuilder("NN Optimizer / alpha.82 / isolated comparison\n");
             Material copy=null;Texture2D a=null,b=null,repeat=null;
             try
             {
@@ -2867,7 +2995,7 @@ namespace NekoNeko.NNToon
 
         private void Generate()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.81 / PARTIAL ONLY\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.82 / PARTIAL ONLY\n");
             int generated = 0, held = 0, same = 0;
             try
             {
@@ -2911,7 +3039,7 @@ namespace NekoNeko.NNToon
 
         private void Fixture()
         {
-            var log = new StringBuilder("NN Poiyomi fixture / alpha.81\n");
+            var log = new StringBuilder("NN Poiyomi fixture / alpha.82\n");
             Material m = null; Texture2D tex = null; string folder = null;
             try
             {
@@ -2946,7 +3074,7 @@ namespace NekoNeko.NNToon
 
         private void SelfTest()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.81 / self-test\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.82 / self-test\n");
             int passed = 0, held = 0, switchHeld = 0, switchPassed = 0;
             var tex = new Texture2D(2, 2);
             try
