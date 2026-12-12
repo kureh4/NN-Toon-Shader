@@ -358,5 +358,70 @@ namespace NekoNeko.NNToon
             }
         }
     }
+    internal static class NNFlipbookBuilder
+    {
+        // Preserve exact RGBA bytes, alpha, color space and authored mip levels.
+        internal static Texture2DArray Build(Texture2D[] frames)
+        {
+            if(frames==null||frames.Length<1||frames.Length>128||frames.Any(t=>!t))
+                throw new InvalidOperationException("1～128枚の画像が必要です。");
+            if(!SystemInfo.supports2DArrayTextures||!SystemInfo.SupportsTextureFormat(TextureFormat.RGBA32))
+                throw new InvalidOperationException("Texture2DArray / RGBA32非対応です。");
+            var first=frames[0];
+            bool linear=!GraphicsFormatUtility.IsSRGBFormat(first.graphicsFormat);
+            if(frames.Any(t=>!t.isReadable||t.format!=TextureFormat.RGBA32||
+                t.width!=first.width||t.height!=first.height||t.mipmapCount!=first.mipmapCount||
+                t.graphicsFormat!=first.graphicsFormat))
+                throw new InvalidOperationException("全画像を同じサイズ・色空間・MipMap数の読み取り可能なRGBA32にしてください。元画像は変更しません。");
+            long bytes=0;
+            for(int mip=0;mip<first.mipmapCount;mip++)
+                bytes+=(long)Mathf.Max(1,first.width>>mip)*Mathf.Max(1,first.height>>mip)*4*frames.Length;
+            if(bytes>128L*1024*1024)throw new InvalidOperationException("配列の非圧縮データが128MiBを超えます。画像サイズまたは枚数を減らしてください。");
+            var array=new Texture2DArray(first.width,first.height,frames.Length,TextureFormat.RGBA32,first.mipmapCount>1,linear);
+            try
+            {
+                if(array.graphicsFormat!=first.graphicsFormat||array.mipmapCount!=first.mipmapCount)
+                    throw new InvalidOperationException("色空間・MipMapを保持できません。");
+                array.filterMode=first.filterMode;array.wrapModeU=first.wrapModeU;array.wrapModeV=first.wrapModeV;
+                array.anisoLevel=first.anisoLevel;array.mipMapBias=first.mipMapBias;
+                for(int mip=0;mip<first.mipmapCount;mip++)
+                for(int frame=0;frame<frames.Length;frame++)
+                {
+                    var data=frames[frame].GetPixelData<Color32>(mip);
+                    if(data.Length!=Mathf.Max(1,first.width>>mip)*Mathf.Max(1,first.height>>mip))
+                        throw new InvalidOperationException("RGBA32データ長不一致。");
+                    array.SetPixelData(data,mip,frame);
+                }
+                array.Apply(false,false);
+                return array;
+            }
+            catch{Object.DestroyImmediate(array);throw;}
+        }
+
+        [MenuItem("ねこねこツール/NN - Toon Shader/Flipbook 連番画像から配列生成")]
+        private static void BuildSelected()
+        {
+            var frames=Selection.objects.OfType<Texture2D>().Where(t=>AssetDatabase.Contains(t))
+                .OrderBy(t=>AssetDatabase.GetAssetPath(t),StringComparer.Ordinal).ThenBy(t=>t.name,StringComparer.Ordinal).ToArray();
+            if(frames.Length<1){EditorUtility.DisplayDialog("Flipbook","Projectで連番画像を選択してください（ファイル名順・0001等のゼロ埋め推奨）。","OK");return;}
+            if(!EditorUtility.DisplayDialog("Flipbook","ファイルパスの文字列順で "+frames.Length+" 枚を配列化します。\n最初: "+frames[0].name+"\n最後: "+frames[frames.Length-1].name+"\n元画像は変更しません。","生成","キャンセル"))return;
+            string path=EditorUtility.SaveFilePanelInProject("Flipbook配列保存","NN_Flipbook","asset","新規配列を保存します。");
+            if(string.IsNullOrEmpty(path))return;
+            if(AssetDatabase.LoadMainAssetAtPath(path)){EditorUtility.DisplayDialog("Flipbook","既存アセットには上書きしません。","OK");return;}
+            Texture2DArray array=null;
+            try
+            {
+                array=Build(frames);
+                AssetDatabase.CreateAsset(array,path);
+                AssetDatabase.SaveAssets();Selection.activeObject=array;EditorGUIUtility.PingObject(array);
+            }
+            catch(Exception e)
+            {
+                if(array&&!AssetDatabase.Contains(array))Object.DestroyImmediate(array);
+                Debug.LogException(e);EditorUtility.DisplayDialog("Flipbook生成失敗",e.Message,"OK");
+            }
+        }
+    }
+
 }
 #endif

@@ -2226,6 +2226,27 @@
         weight *= NNGlobalEmissionWeightCached(1.0, fd.uv0, _NNGlobalMaskPathMask, 2.0, cache);
         fd.col.rgb += _NNPathColor.rgb * max(_NNPathGain,0.0) * saturate(_NNPathColor.a) * weight;
     }
+    #if defined(NN_GLOBAL_MASK_ARRAY_PILOT)
+        float _NNFlipbookEnabled, _NNFlipbookFrameCount, _NNFlipbookMode, _NNFlipbookFrame, _NNFlipbookFPS, _NNFlipbookGain;
+        float4 _NNFlipbookColor, _NNFlipbookUV;
+        // One array sample; no additional sampler. Additive opaque-body pilot.
+        void NNFlipbook(inout lilFragData fd)
+        {
+            UNITY_BRANCH
+            if (_NNFlipbookEnabled <= 0.5 || _NNFlipbookFrameCount < 1.0 || _NNFlipbookGain <= 0.0 || _NNFlipbookColor.a <= 0.0) return;
+            float count = clamp(floor(_NNFlipbookFrameCount), 1.0, 128.0);
+            float frame = floor(_NNFlipbookFrame);
+            if (_NNFlipbookMode > 0.5)
+            {
+                frame += floor(LIL_TIME * _NNFlipbookFPS);
+                frame -= floor(frame / count) * count;
+            }
+            frame = clamp(frame, 0.0, count - 1.0);
+            float2 uv = fd.uv0 * _NNFlipbookUV.xy + _NNFlipbookUV.zw;
+            float4 sampleColor = LIL_SAMPLE_2D_ARRAY(_NNFlipbookArray, sampler_MainTex, uv, frame);
+            fd.col.rgb += sampleColor.rgb * _NNFlipbookColor.rgb * max(_NNFlipbookGain, 0.0) * saturate(sampleColor.a * _NNFlipbookColor.a);
+        }
+    #endif
     float _NNEmission3rdLightMode, _NNEmission3rdLightStart, _NNEmission3rdLightThreshold;
     float _NNEmission4thLightMode, _NNEmission4thLightStart, _NNEmission4thLightThreshold;
     void NNExtraEmission(inout lilFragData fd, float enabled, float4 color, float gain, float channel, float invertMask, float maskStrength, float lightMode, float lightStart, float lightThreshold, float4 blink, inout NNGlobalEmissionCache cache)

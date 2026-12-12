@@ -1072,6 +1072,7 @@ uint _UdonForceSceneLighting;
 #if defined(NN_GLOBAL_MASK_COLOR_SUPPORTED)
     #if defined(NN_GLOBAL_MASK_ARRAY_PILOT)
         TEXTURE2D_ARRAY(_NNGlobalMaskArray);
+        TEXTURE2D_ARRAY(_NNFlipbookArray);
     #else
         TEXTURE2D(_NNGlobalMask0);
         TEXTURE2D(_NNGlobalMask1);
