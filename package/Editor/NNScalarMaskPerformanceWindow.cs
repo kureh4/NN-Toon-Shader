@@ -95,24 +95,29 @@ namespace NekoNeko.NNToon
         CommandBuffer commands;
         CustomSampler markerA,markerB;
         Recorder recA,recB;
-        bool running;
+        bool running,profilerChanged,oldProfilerEnabled,oldGpuArea;
         int frames,lastFrame;
         double deadline;
-        string status="ProfilerのGPU Usageを有効にして、検証開始を押してください。";
+        string status="空の検証用シーンでPlay Modeに入り、検証開始を押してください。";
         readonly List<double> samplesA=new List<double>(),samplesB=new List<double>();
         string failure;
 
         void OnGUI()
         {
             EditorGUILayout.LabelField("Scalar mask GPU / DX11",EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("合成ベンチマークのみ。実アバターFPSではありません。GPU Usage有効、Deep Profile無効を推奨。",MessageType.Info);
+            EditorGUILayout.HelpBox("空の検証用シーンでPlay Modeに入ってください。Profilerの対象はPlaymode、Deep ProfileはOFF。GPU記録は検証中のみ自動有効化します。実アバターFPSではありません。",MessageType.Info);
             EditorGUILayout.LabelField(status,EditorStyles.wordWrappedLabel);
             if(running)
             {
                 if(GUILayout.Button("中断"))Stop("SCALAR MASK GPU HOLD / cancelled");
                 if(rt)GUILayout.Label(rt,GUILayout.Width(256),GUILayout.Height(256));
             }
-            else if(GUILayout.Button("検証開始"))StartTest();
+            else
+            {
+                if(!EditorApplication.isPlaying)EditorGUILayout.HelpBox("Unity上部のPlay (▶) を押してから開始してください。",MessageType.Warning);
+                using(new EditorGUI.DisabledScope(!EditorApplication.isPlaying || EditorApplication.isPaused))
+                    if(GUILayout.Button("検証開始"))StartTest();
+            }
         }
 
         void StartTest()
@@ -122,8 +127,10 @@ namespace NekoNeko.NNToon
             {
                 RequireDX11();
                 if(!SystemInfo.supportsGpuRecorder)throw new InvalidOperationException("GPU Recorder unsupported");
-                if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Edit mode required");
-                if(!Profiler.enabled)throw new InvalidOperationException("Enable recording in Unity Profiler with GPU Usage first");
+                if(!EditorApplication.isPlaying || EditorApplication.isPaused)throw new InvalidOperationException("Unpaused Play Mode required");
+                if(PlayerSettings.graphicsJobs)throw new InvalidOperationException("GPU profiling unsupported with Graphics Jobs enabled");
+                oldProfilerEnabled=Profiler.enabled;oldGpuArea=Profiler.GetAreaEnabled(ProfilerArea.GPU);profilerChanged=true;
+                Profiler.SetAreaEnabled(ProfilerArea.GPU,true);Profiler.enabled=true;
                 samplesA.Clear();samplesB.Clear();frames=0;lastFrame=-1;failure=null;
                 Application.logMessageReceived+=OnLog;
                 scene=EditorSceneManager.NewPreviewScene();
@@ -182,7 +189,7 @@ namespace NekoNeko.NNToon
                 if(failure!=null)throw new InvalidOperationException(failure);
                 recA.enabled=true;recB.enabled=true;
                 deadline=EditorApplication.timeSinceStartup+45;
-                running=true;EditorApplication.update+=Tick;status="Warmup / "+SystemInfo.graphicsDeviceName;
+                running=true;EditorApplication.update+=Tick;EditorApplication.playModeStateChanged+=OnPlayModeChange;status="Warmup / "+SystemInfo.graphicsDeviceName;
             }
             catch(Exception e){Stop("SCALAR MASK GPU HOLD / "+e.Message);}
         }
@@ -206,9 +213,9 @@ namespace NekoNeko.NNToon
             try
             {
                 if(failure!=null)throw new InvalidOperationException(failure);
-                if(EditorApplication.isPlayingOrWillChangePlaymode||!Profiler.enabled)throw new InvalidOperationException("Editor mode or Profiler changed");
-                if(EditorApplication.timeSinceStartup>deadline){Stop("SCALAR MASK GPU HOLD / insufficient valid paired samples "+samplesA.Count);return;}
-                int frame=Time.renderedFrameCount;
+                if(!EditorApplication.isPlaying||EditorApplication.isPaused||!Profiler.enabled||!Profiler.GetAreaEnabled(ProfilerArea.GPU))throw new InvalidOperationException("Play Mode paused/stopped or GPU recording changed");
+                if(EditorApplication.timeSinceStartup>deadline){Stop("SCALAR MASK GPU HOLD / insufficient valid paired samples "+samplesA.Count+" / frames="+frames+" / GPU area="+Profiler.GetAreaEnabled(ProfilerArea.GPU)+" / last block counts="+recA.gpuSampleBlockCount+","+recB.gpuSampleBlockCount+" / last ns="+recA.gpuElapsedNanoseconds+","+recB.gpuElapsedNanoseconds+" / check Profiler target Playmode");return;}
+                int frame=Time.frameCount;
                 if(frame!=lastFrame)
                 {
                     lastFrame=frame;
@@ -243,7 +250,7 @@ namespace NekoNeko.NNToon
 
         void Stop(string message)
         {
-            running=false;EditorApplication.update-=Tick;Application.logMessageReceived-=OnLog;
+            running=false;EditorApplication.update-=Tick;EditorApplication.playModeStateChanged-=OnPlayModeChange;Application.logMessageReceived-=OnLog;
             if(recA!=null)recA.enabled=false;if(recB!=null)recB.enabled=false;recA=recB=null;
             if(camera){if(commands!=null)camera.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque,commands);camera.targetTexture=null;}
             if(commands!=null){commands.Release();commands=null;}
@@ -252,9 +259,11 @@ namespace NekoNeko.NNToon
             foreach(var m in new[]{original,candidate})if(m)Object.DestroyImmediate(m);original=candidate=null;
             if(masks!=null)foreach(var t in masks)if(t)Object.DestroyImmediate(t);masks=null;
             if(packed)Object.DestroyImmediate(packed);packed=null;
+            if(profilerChanged){profilerChanged=false;Profiler.SetAreaEnabled(ProfilerArea.GPU,oldGpuArea);Profiler.enabled=oldProfilerEnabled;}
             status=message;Debug.Log(message);Repaint();
         }
-        void OnDisable(){if(running||scene.IsValid())Stop("SCALAR MASK GPU HOLD / window closed");}
+        void OnPlayModeChange(PlayModeStateChange state){if(state==PlayModeStateChange.ExitingPlayMode && running)Stop("SCALAR MASK GPU HOLD / exited Play Mode");}
+        void OnDisable(){if(running||scene.IsValid()||profilerChanged)Stop("SCALAR MASK GPU HOLD / window closed");}
     }
 }
 #endif
