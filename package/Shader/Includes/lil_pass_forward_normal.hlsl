@@ -649,6 +649,10 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
         #endif
 
         //------------------------------------------------------------------------------------------------------------------------------
+        #if defined(NN_DEPTH_RIM_SUPPORTED)
+            NNDepthRim(fd);
+        #endif
+
         // Glitter
         BEFORE_GLITTER
         #if defined(LIL_FEATURE_GLITTER)
