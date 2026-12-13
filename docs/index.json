@@ -1583,6 +1583,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.91.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "d9927db0a8479712df2b8210a5dd5b55540c9dfa2842d125f82987ce70c15a6f"
+        },
+        "0.2.0-alpha.92": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.92",
+          "unity": "2022.3",
+          "description": "Consolidate validation into latest, regression and selected optimizer comparison. Share emission composition implementation; retire obsolete standalone Poiyomi fixture generator. Runtime shaders unchanged.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.92.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "536034d66025f1c82006705605d6f3ba602adcc4de1ea815bafebacf58391adf"
         }
       }
     }
