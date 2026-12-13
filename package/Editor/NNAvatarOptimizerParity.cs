@@ -42,7 +42,7 @@ namespace NekoNeko.NNToon
             string n=m.shader.name;
             return n=="Hidden/NNToonOutline"||n=="Hidden/NNToonTransparent"||n=="Hidden/NNToonTwoPassTransparentOutline"||n==NNGlobalMaskArrayBuilder.OriginalShader;
         }
-        static Transform GeometryTransform(Transform source,Scene scene,Dictionary<Transform,Transform> transforms)
+        internal static Transform GeometryTransform(Transform source,Scene scene,Dictionary<Transform,Transform> transforms)
         {
             if(transforms.TryGetValue(source,out var existing))return existing;
             var go=new GameObject("NN Geometry "+source.name);

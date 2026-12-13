@@ -32,7 +32,10 @@ namespace NekoNeko.NNToon
             scroll=EditorGUILayout.BeginScrollView(scroll);
             if(tab==0)
             {
-                EditorGUILayout.LabelField("保存・復元（今回の検証）",EditorStyles.boldLabel);
+                EditorGUILayout.LabelField("GPU負荷（今回の検証）",EditorStyles.boldLabel);
+                Run("実アバター GPU負荷比較",NNAvatarOptimizerGPU.Open);
+                EditorGUILayout.Space();
+                EditorGUILayout.LabelField("保存・復元",EditorStyles.boldLabel);
                 Run("保存・再読み込み・Undo検証",NNOptimizerPersistenceFixture.Run,edit&&selected);
                 Run("再起動後の保存データ確認",NNOptimizerPersistenceFixture.VerifyRestart,edit);
                 EditorGUILayout.Space();
