@@ -8,12 +8,12 @@
   "packages": {
     "jp.nekoneko.nntoon": {
       "versions": {
-        "0.2.0-alpha.101": {
+        "0.2.0-alpha.102": {
           "name": "jp.nekoneko.nntoon",
           "displayName": "NN - Toon Shader (EXPERIMENTAL TEST)",
-          "version": "0.2.0-alpha.101",
+          "version": "0.2.0-alpha.102",
           "unity": "2022.3",
-          "description": "Experimental scalar mask packing: GPU AA control, reverse-order and resolution repeat tests; read-only conservative avatar material compatibility audit. No automatic conversion.",
+          "description": "Experimental scalar mask packing: replace biased paired GPU markers with independent single-marker phases and AA gate; add read-only texture inventory across avatar materials. No shader changes.",
           "author": {
             "name": "ねこねこ",
             "url": "https://github.com/kureh4"
@@ -21,9 +21,9 @@
           "license": "MIT",
           "vpmDependencies": {},
           "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
-          "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.101.zip",
+          "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.102.zip",
           "changelogUrl": "https://github.com/kureh4/NN-Toon-Shader/blob/dev/alpha96-scalar-mask-packing/docs/scalar-mask-packing-candidate.md",
-          "zipSHA256": "2584115e8111cee81682e9438359de831478398ae5897eb59d6c532473e3667c"
+          "zipSHA256": "9b3f7b050b878ed8873e96534ba2096b0276735bea877b06a328cef27cc7289c"
         }
       }
     }
