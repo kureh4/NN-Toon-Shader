@@ -13,6 +13,33 @@ namespace NekoNeko.NNToon
     {
         static readonly string[] Names=NNScalarMaskPackingCandidate.Properties;
         const string Menu="ねこねこツール/NN - Toon Shader/開発専用/マスク統合 アバター適合性調査";
+        [MenuItem("ねこねこツール/NN - Toon Shader/開発専用/テクスチャ統合候補調査")]
+        static void Inventory()
+        {
+            var root=Selection.activeGameObject;
+            if(!root){Debug.LogWarning("NN TEXTURE INVENTORY HOLD / select avatar root");return;}
+            var mats=root.GetComponentsInChildren<Renderer>(true).SelectMany(r=>r.sharedMaterials).Where(m=>m&&m.shader).Distinct().ToArray();
+            foreach(var m in mats)
+            {
+                var props=Enumerable.Range(0,m.shader.GetPropertyCount()).Where(i=>m.shader.GetPropertyType(i)==ShaderPropertyType.Texture)
+                    .Select(i=>m.shader.GetPropertyName(i)).ToArray();
+                var assigned=props.Where(p=>m.GetTexture(p)).ToArray();
+                var maskProps=props.Where(p=>p.IndexOf("mask",StringComparison.OrdinalIgnoreCase)>=0).ToArray();
+                Debug.Log("NN TEXTURE INVENTORY / "+m.name+" / shader="+m.shader.name+" / assigned="+assigned.Length+"/"+props.Length+
+                    " / mask properties="+maskProps.Length+" / assigned masks="+string.Join(", ",maskProps.Where(p=>m.GetTexture(p)))+
+                    " / unassigned masks="+string.Join(", ",maskProps.Where(p=>!m.GetTexture(p))),m);
+                foreach(string p in assigned)
+                {
+                    var t=m.GetTexture(p);
+                    if(t is Texture2D t2)Debug.Log("NN TEXTURE DETAIL / "+m.name+" / "+p+" / "+t2.name+" / "+t2.width+"x"+t2.height+" / "+t2.graphicsFormat+
+                        " / mips="+t2.mipmapCount+" / readable="+t2.isReadable+" / filter="+t2.filterMode+" / wrap="+t2.wrapModeU+","+t2.wrapModeV+
+                        " / ST="+m.GetTextureScale(p)+","+m.GetTextureOffset(p),m);
+                    else Debug.Log("NN TEXTURE DETAIL / "+m.name+" / "+p+" / "+t.dimension,m);
+                }
+            }
+            Debug.Log("NN TEXTURE INVENTORY COMPLETE / materials="+mats.Length+" / READ ONLY / assigned properties are not compiled bindings");
+        }
+
         [MenuItem(Menu)]
         static void Audit()
         {
@@ -37,7 +64,7 @@ namespace NekoNeko.NNToon
                 int eligible=0,hold=0,skip=0;
                 foreach(var mat in mats)
                 {
-                    if(!mat.shader || mat.shader.name!=NNGlobalMaskArrayBuilder.OriginalShader){skip++;continue;}
+                    if(!mat.shader || mat.shader.name!=NNGlobalMaskArrayBuilder.OriginalShader){skip++;Debug.Log("SCALAR MASK OTHER / "+mat.name+" / shader="+(mat.shader?mat.shader.name:"missing"),mat);continue;}
                     var reasons=new List<string>();
                     if(mat.GetTag("RenderType",false)!="Opaque"||mat.renderQueue>(int)RenderQueue.GeometryLast)reasons.Add("not opaque");
                     if(renderers.Any(r=>r.sharedMaterials.Contains(mat)&&r.HasPropertyBlock()))reasons.Add("renderer property block");
@@ -59,6 +86,7 @@ namespace NekoNeko.NNToon
                         if(!first)first=t;
                     }
                     if(assigned<2)reasons.Add("fewer than two assigned masks; no proven texture memory benefit");
+                    if(assigned==0)Debug.Log("SCALAR MASK UNUSED PROFILE RESEARCH / "+mat.name+" / all four masks unassigned / possible constant-white specialization; animation and other shader passes not validated",mat);
                     if(risks.Count>0)reasons.Add("project-wide possible material/texture animation; requires manual scope review");
                     bool ok=reasons.Count==0;
                     if(ok)eligible++;else hold++;
