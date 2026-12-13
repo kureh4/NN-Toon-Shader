@@ -92,7 +92,9 @@ namespace NekoNeko.NNToon
         {
             foreach(var e in entries)e.Preview.sharedMaterials=e.Originals;
         }
-        internal static void Run()
+        internal static void Run()=>RunInternal(false);
+        internal static void RunShadow()=>RunInternal(true);
+        static void RunInternal(bool shadows)
         {
             var root=Selection.activeGameObject;
             if(!root||EditorUtility.IsPersistent(root)||EditorApplication.isPlayingOrWillChangePlaymode||
@@ -100,6 +102,8 @@ namespace NekoNeko.NNToon
             {Debug.LogWarning("NN AVATAR PARITY HOLD / select scene avatar in Edit Mode / Built-in DX11");return;}
             if(!EditorUtility.DisplayDialog("NN 実アバター描画比較","選択アバターの現在のメッシュを一時プレビューに再構築します。元アバターは変更しません。透明・アウトラインを含む静止状態の比較です。","比較開始","キャンセル"))return;
             Scene scene=default;
+            Material groundMaterial=null;Light shadowLight=null;
+            var oldShadows=QualitySettings.shadows;float oldDistance=QualitySettings.shadowDistance;
             var meshes=new List<Mesh>();var candidates=new Dictionary<Material,Material>();var entries=new List<Entry>();
             var errors=new List<string>();RenderTexture rt=null;Texture2D readback=null;
             Application.LogCallback callback=(msg,trace,type)=>{if(type==LogType.Error||type==LogType.Assert||type==LogType.Exception||
@@ -152,7 +156,7 @@ namespace NekoNeko.NNToon
                     var dst=go.AddComponent<MeshRenderer>();
                     dst.sharedMaterials=r.sharedMaterials;dst.sortingLayerID=r.sortingLayerID;dst.sortingOrder=r.sortingOrder;
                     dst.lightProbeUsage=LightProbeUsage.Off;dst.reflectionProbeUsage=ReflectionProbeUsage.Off;
-                    dst.shadowCastingMode=ShadowCastingMode.Off;dst.receiveShadows=false;
+                    dst.shadowCastingMode=shadows?r.shadowCastingMode:ShadowCastingMode.Off;dst.receiveShadows=shadows&&r.receiveShadows;
                     entries.Add(new Entry{Preview=dst,Originals=r.sharedMaterials});
                     if(!haveBounds){bounds=dst.bounds;haveBounds=true;}else bounds.Encapsulate(dst.bounds);
                 }
@@ -166,22 +170,40 @@ namespace NekoNeko.NNToon
                 cam.orthographicSize=radius*1.12f;cam.nearClipPlane=.01f;cam.farClipPlane=radius*8+1;
                 cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=new Color(.035f,.045f,.06f,1);
                 cam.renderingPath=RenderingPath.Forward;cam.allowHDR=true;cam.allowMSAA=false;
+                if(shadows)
+                {
+                    QualitySettings.shadows=ShadowQuality.All;QualitySettings.shadowDistance=radius*8+1;
+                    var ground=GameObject.CreatePrimitive(PrimitiveType.Plane);SceneManager.MoveGameObjectToScene(ground,scene);
+                    ground.transform.position=new Vector3(bounds.center.x,bounds.min.y-.02f,bounds.center.z);
+                    ground.transform.localScale=Vector3.one*(radius*.35f);
+                    var standard=Shader.Find("Standard");if(!standard||!standard.isSupported)throw new InvalidOperationException("ground shader unavailable");
+                    groundMaterial=new Material(standard);groundMaterial.color=new Color(.5f,.5f,.5f,1);
+                    var gr=ground.GetComponent<Renderer>();gr.sharedMaterial=groundMaterial;gr.receiveShadows=true;gr.shadowCastingMode=ShadowCastingMode.Off;
+                }
                 for(int i=0;i<2;i++)
                 {
                     var go=new GameObject("NN Avatar Light",typeof(Light));SceneManager.MoveGameObjectToScene(go,scene);
                     var l=go.GetComponent<Light>();l.type=LightType.Directional;l.intensity=i==0?.8f:.15f;l.renderMode=LightRenderMode.ForcePixel;l.shadows=LightShadows.None;
-                    go.transform.rotation=Quaternion.Euler(i==0?30:15,i==0?-40:140,0);
+                    go.transform.rotation=Quaternion.Euler(i==0?(shadows?55:30):15,i==0?-40:140,0);
+                    if(shadows&&i==0){shadowLight=l;l.shadows=LightShadows.Hard;l.shadowStrength=1;}
                 }
                 rt=new RenderTexture(512,512,24,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear);
                 rt.antiAliasing=1;rt.useMipMap=false;if(!rt.Create())throw new InvalidOperationException("HDR RT unavailable");
                 cam.targetTexture=rt;readback=new Texture2D(512,512,TextureFormat.RGBAFloat,false,true);
-                int passed=0,total=0;
+                int passed=0,total=0,shadowControls=0;
                 foreach(float yaw in new[]{0f,90f,180f,270f})
                 {
                     var dir=Quaternion.Euler(0,yaw,0)*root.transform.forward;
-                    cam.transform.position=bounds.center+dir*(radius*3+0.1f);cam.transform.LookAt(bounds.center,Vector3.up);
+                    cam.transform.position=bounds.center+dir*(radius*3+0.1f)+(shadows?Vector3.up*radius*.8f:Vector3.zero);cam.transform.LookAt(bounds.center,Vector3.up);
                     Restore(entries);
                     var original=Render(cam,rt,readback);var repeat=Render(cam,rt,readback);
+                    if(shadows)
+                    {
+                        shadowLight.shadows=LightShadows.None;var off=Render(cam,rt,readback);shadowLight.shadows=LightShadows.Hard;
+                        int effect=original.Zip(off,(a,b)=>Diff(a,b)>.01f?1:0).Sum();
+                        if(effect>20)shadowControls++;
+                        Debug.Log("NN AVATAR SHADOW CONTROL / yaw="+yaw+" / changed="+effect);
+                    }
                     Apply(entries,candidates);var optimized=Render(cam,rt,readback);
                     total++;if(Compare(original,optimized,repeat,"all / yaw="+yaw,errors.Count))passed++;
                     Restore(entries);
@@ -189,7 +211,7 @@ namespace NekoNeko.NNToon
                 // Per-material isolation: only that material's slots are drawn, using the same avatar geometry.
                 // Use a temporary single-subject capture by disabling other renderer objects; mixed slots remain
                 // visible, but only one candidate is substituted per comparison.
-                foreach(var pair in candidates)
+                if(!shadows)foreach(var pair in candidates)
                 {
                     int local=0,visibleViews=0;
                     foreach(float yaw in new[]{0f,90f,180f,270f})
@@ -208,18 +230,20 @@ namespace NekoNeko.NNToon
                     Debug.Log("NN AVATAR MATERIAL VIEWS / "+pair.Key.name+" / "+local+"/4 / visible renderer views="+visibleViews+" / mixed material slots may occlude target");
                     foreach(var e in entries)e.Preview.enabled=true;
                 }
-                Debug.Log("NN AVATAR PARITY COMPLETE "+(passed==total&&held==0&&omitted==0&&errors.Count==0?"PASS":"HOLD")+
+                Debug.Log((shadows?"NN AVATAR SHADOW PARITY COMPLETE ":"NN AVATAR PARITY COMPLETE ")+(passed==total&&held==0&&omitted==0&&errors.Count==0&&(!shadows||shadowControls==4)?"PASS":"HOLD")+
                     " / views="+passed+"/"+total+" / candidates="+candidates.Count+" / held="+held+" / preview renderers="+entries.Count+
                     " / inactive or non-mesh excluded="+excluded.Length+" / unsupported active mesh omitted="+omitted+
-                    " / clips="+clips.Length+" / errors="+errors.Count+" / static snapshot only; no shadows, probes, FX, runtime or build parity / no source edits");
+                    " / clips="+clips.Length+" / errors="+errors.Count+" / shadow controls="+shadowControls+"/4 / static snapshot only; "+(shadows?"combined hard shadow scene":"no shadows")+"; no META, probes, FX, runtime or build parity / no source edits");
             }
             catch(Exception e){Debug.LogError("NN AVATAR PARITY HOLD / "+e);}
             finally
             {
                 Application.logMessageReceived-=callback;
+                if(shadows){QualitySettings.shadows=oldShadows;QualitySettings.shadowDistance=oldDistance;}
                 if(scene.IsValid())EditorSceneManager.ClosePreviewScene(scene);
                 if(rt){rt.Release();Object.DestroyImmediate(rt);}
                 if(readback)Object.DestroyImmediate(readback);
+                if(groundMaterial)Object.DestroyImmediate(groundMaterial);
                 foreach(var m in candidates.Values)if(m)Object.DestroyImmediate(m);
                 foreach(var m in meshes)if(m)Object.DestroyImmediate(m);
             }

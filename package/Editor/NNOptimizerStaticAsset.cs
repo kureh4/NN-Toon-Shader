@@ -477,7 +477,7 @@ namespace NekoNeko.NNToon
             report=log.ToString();Debug.Log(report);
         }
 
-        private static int MapSlots(Material[] materials,Dictionary<Material,Material> map)
+        internal static int MapSlots(Material[] materials,Dictionary<Material,Material> map)
         {
             int count=0;
             for(int i=0;i<materials.Length;i++)
