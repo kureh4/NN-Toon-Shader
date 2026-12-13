@@ -1,0 +1,47 @@
+name: Alpha 96 isolated test VCC package
+on:
+  push:
+    branches: [dev/alpha96-scalar-mask-packing]
+    paths:
+      - 'package/**'
+      - '.github/workflows/build-alpha96-isolated.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build isolated listing and immutable test ZIP
+        run: |
+          python - <<'PY'
+          import hashlib,json,zipfile
+          from pathlib import Path
+          m=json.loads(Path('package/package.json').read_text())
+          assert m['version']=='0.2.0-alpha.96'
+          assert m['name']=='jp.nekoneko.nntoon'
+          p=Path('docs/packages')/(m['name']+'-'+m['version']+'.zip')
+          assert not p.exists(), 'Test ZIP is immutable'
+          with zipfile.ZipFile(p,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
+              for f in sorted(Path('package').rglob('*')):
+                  if f.is_file(): z.write(f,f.relative_to('package').as_posix())
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              assert json.loads(z.read('package.json'))==m
+          entry=dict(m,zipSHA256=hashlib.sha256(p.read_bytes()).hexdigest())
+          data={'name':'NN Toon - Experimental Test Only','id':'jp.nekoneko.nntoon.experimental','url':'https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/experimental-index.json','author':{'name':'ねこねこ'},'packages':{m['name']:{'versions':{m['version']:entry}}}}
+          Path('docs/experimental-index.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
+          print('ZIP verified; Unity NOT tested',entry['zipSHA256'])
+          PY
+      - name: Commit test listing to isolated branch only
+        if: github.ref == 'refs/heads/dev/alpha96-scalar-mask-packing'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f docs/experimental-index.json docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.96.zip
+          git commit -m "Build isolated alpha.96 test VCC package (Unity unverified)"
+          git push origin HEAD:refs/heads/dev/alpha96-scalar-mask-packing
