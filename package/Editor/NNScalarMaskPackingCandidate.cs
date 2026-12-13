@@ -20,7 +20,7 @@ namespace NekoNeko.NNToon
             if(layers==null || layers.Length!=4) throw new ArgumentException("Four masks required");
             var first=layers.FirstOrDefault(t=>t);
             int w=first?first.width:1, h=first?first.height:1, mips=first?first.mipmapCount:1;
-            if(QualitySettings.masterTextureLimit!=0) throw new InvalidOperationException("Mipmap limit must be zero for this experiment");
+            if(QualitySettings.globalTextureMipmapLimit!=0) throw new InvalidOperationException("Mipmap limit must be zero for this experiment");
             foreach(var t in layers)
             {
                 if(!t)continue;

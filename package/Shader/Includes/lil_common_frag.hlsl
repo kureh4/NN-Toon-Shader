@@ -307,6 +307,19 @@
 
 //------------------------------------------------------------------------------------------------------------------------------
 // Main Texture
+// Unreleased scalar-mask profile. Original UV/sampler and equations are unchanged.
+#if defined(NN_PACKED_SCALAR_MASKS)
+    #define NN_SAMPLE_ADJUST_MASK(s,uv) LIL_SAMPLE_2D(_NNPackedScalarMasks,s,uv).r
+    #define NN_SAMPLE_MAIN2_MASK(s,uv) LIL_SAMPLE_2D(_NNPackedScalarMasks,s,uv).g
+    #define NN_SAMPLE_MAIN3_MASK(s,uv) LIL_SAMPLE_2D(_NNPackedScalarMasks,s,uv).b
+    #define NN_SAMPLE_RIMSHADE_MASK(s,uv) LIL_SAMPLE_2D(_NNPackedScalarMasks,s,uv).a
+#else
+    #define NN_SAMPLE_ADJUST_MASK(s,uv) LIL_SAMPLE_2D(_MainColorAdjustMask,s,uv).r
+    #define NN_SAMPLE_MAIN2_MASK(s,uv) LIL_SAMPLE_2D(_Main2ndBlendMask,s,uv).r
+    #define NN_SAMPLE_MAIN3_MASK(s,uv) LIL_SAMPLE_2D(_Main3rdBlendMask,s,uv).r
+    #define NN_SAMPLE_RIMSHADE_MASK(s,uv) LIL_SAMPLE_2D(_RimShadeMask,s,uv).r
+#endif
+
 #if defined(LIL_PASS_FORWARD_NORMAL_INCLUDED)
     #define LIL_GET_MAIN_TEX \
         fd.col = LIL_SAMPLE_2D_POM(_MainTex, sampler_MainTex, fd.uvMain, fd.ddxMain, fd.ddyMain);
@@ -327,18 +340,6 @@
         #define LIL_MAIN_GRADATION_MAP
     #endif
 
-    // Unreleased scalar-mask profile. Original UV/sampler and equations are unchanged.
-#if defined(NN_PACKED_SCALAR_MASKS)
-    #define NN_SAMPLE_ADJUST_MASK(s,uv) LIL_SAMPLE_2D(_NNPackedScalarMasks,s,uv).r
-    #define NN_SAMPLE_MAIN2_MASK(s,uv) LIL_SAMPLE_2D(_NNPackedScalarMasks,s,uv).g
-    #define NN_SAMPLE_MAIN3_MASK(s,uv) LIL_SAMPLE_2D(_NNPackedScalarMasks,s,uv).b
-    #define NN_SAMPLE_RIMSHADE_MASK(s,uv) LIL_SAMPLE_2D(_NNPackedScalarMasks,s,uv).a
-#else
-    #define NN_SAMPLE_ADJUST_MASK(s,uv) LIL_SAMPLE_2D(_MainColorAdjustMask,s,uv).r
-    #define NN_SAMPLE_MAIN2_MASK(s,uv) LIL_SAMPLE_2D(_Main2ndBlendMask,s,uv).r
-    #define NN_SAMPLE_MAIN3_MASK(s,uv) LIL_SAMPLE_2D(_Main3rdBlendMask,s,uv).r
-    #define NN_SAMPLE_RIMSHADE_MASK(s,uv) LIL_SAMPLE_2D(_RimShadeMask,s,uv).r
-#endif
 
 #if defined(LIL_FEATURE_MainColorAdjustMask)
         #define LIL_SAMPLE_MainColorAdjustMask colorAdjustMask = NN_SAMPLE_ADJUST_MASK(sampler_MainTex, fd.uvMain)
