@@ -1,9 +1,9 @@
 {
   "name": "jp.nekoneko.nntoon",
   "displayName": "NN - Toon Shader (EXPERIMENTAL TEST)",
-  "version": "0.2.0-alpha.106",
+  "version": "0.2.0-alpha.107",
   "unity": "2022.3",
-  "description": "Experimental validation center consolidates eleven development commands and fixes transparent candidate switch checks; no shader changes.",
+  "description": "Experimental static avatar geometry HDR parity checks using temporary preview-scene meshes and candidate materials; no source modifications or production conversion.",
   "author": {
     "name": "ねこねこ",
     "url": "https://github.com/kureh4"
@@ -11,6 +11,6 @@
   "license": "MIT",
   "vpmDependencies": {},
   "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
-  "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.106.zip",
+  "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.107.zip",
   "changelogUrl": "https://github.com/kureh4/NN-Toon-Shader/blob/dev/alpha96-scalar-mask-packing/docs/scalar-mask-packing-candidate.md"
 }

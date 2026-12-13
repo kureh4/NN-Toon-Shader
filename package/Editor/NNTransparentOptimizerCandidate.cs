@@ -41,7 +41,7 @@ namespace NekoNeko.NNToon
             if(Passes(profile).Any(p=>m.FindPass(p)<0))return "source pass missing";
             return null;
         }
-        static Material Copy(Material m,Shader target,int profile)
+        internal static Material Copy(Material m,Shader target,int profile)
         {
             string error=CheckStatic(m,target,profile);if(error!=null)throw new InvalidOperationException(error);
             var copy=NNGlobalMaskArrayBuilder.CopyTyped(m,target);

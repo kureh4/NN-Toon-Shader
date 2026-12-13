@@ -32,7 +32,10 @@ namespace NekoNeko.NNToon
             scroll=EditorGUILayout.BeginScrollView(scroll);
             if(tab==0)
             {
-                EditorGUILayout.LabelField("透明描画（今回の検証）",EditorStyles.boldLabel);
+                EditorGUILayout.LabelField("実アバター比較（今回の検証）",EditorStyles.boldLabel);
+                Run("実アバター描画比較",NNAvatarOptimizerParity.Run,edit&&selected);
+                EditorGUILayout.Space();
+                EditorGUILayout.LabelField("透明描画",EditorStyles.boldLabel);
                 Run("透明描画検証",NNTransparentOptimizerCandidate.Validate,edit);
                 Run("透明描画適合性調査",NNTransparentOptimizerCandidate.Audit,edit&&selected);
                 EditorGUILayout.Space();
