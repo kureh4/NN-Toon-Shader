@@ -1906,9 +1906,9 @@
 #endif
 
 //------------------------------------------------------------------------------------------------------------------------------
-// NN depth rim: suspended in alpha.95 recovery. Keep saved material properties,
-// but compile no depth-rim code or sampling into any shipping variant.
-#if 0 // Recovery: observed 65/64 texture parameters in desktop opaque FORWARD DIRECTIONAL
+// UNRELEASED budget candidate: only packed color/global masks + stripped RGBA normal.
+// Never enable camera-depth sampling in the baseline opaque shader.
+#if defined(LIL_PASS_FORWARD_NORMAL_INCLUDED) && defined(NN_GLOBAL_MASK_COLOR_SUPPORTED) && defined(NN_GLOBAL_MASK_ARRAY_PILOT) && defined(NN_RGBA_ALBEDO_ARRAY_PILOT) && defined(NN_OPT_NO_RGBA_NORMAL) && defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP) && !defined(LIL_OUTLINE) && !defined(LIL_PASS_FORWARDADD) && LIL_RENDER == 0
     #define NN_DEPTH_RIM_SUPPORTED
     float _NNDepthRimEnabled, _NNDepthRimWidth, _NNDepthRimThreshold, _NNDepthRimSoftness, _NNDepthRimGain;
     float4 _NNDepthRimColor;
