@@ -1838,6 +1838,23 @@
           "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.107.zip",
           "changelogUrl": "https://github.com/kureh4/NN-Toon-Shader/blob/dev/alpha96-scalar-mask-packing/docs/scalar-mask-packing-candidate.md",
           "zipSHA256": "dc6959709cf5e28ae8359a80cd60adbcd5fd73a8b7bf4420882c1cf41a71acd6"
+        },
+        "0.2.0-alpha.108": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (EXPERIMENTAL TEST)",
+          "version": "0.2.0-alpha.108",
+          "unity": "2022.3",
+          "description": "Opt-in optimizer integration for opaque outline and supported transparent profiles; typed copy, existing metadata restoration, temporary material slot roundtrip.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.108.zip",
+          "changelogUrl": "https://github.com/kureh4/NN-Toon-Shader/blob/dev/alpha96-scalar-mask-packing/docs/scalar-mask-packing-candidate.md",
+          "zipSHA256": "2bdbe098e026f06002692c1fd47779b22335ffb8c045a5e58526af939b96e29f"
         }
       }
     }
