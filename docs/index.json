@@ -1821,6 +1821,23 @@
           "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.106.zip",
           "changelogUrl": "https://github.com/kureh4/NN-Toon-Shader/blob/dev/alpha96-scalar-mask-packing/docs/scalar-mask-packing-candidate.md",
           "zipSHA256": "0aaeb5c7208e220a353b577b33f176c5cdc5fa249cb354a8e0203c1cb9b8997d"
+        },
+        "0.2.0-alpha.107": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (EXPERIMENTAL TEST)",
+          "version": "0.2.0-alpha.107",
+          "unity": "2022.3",
+          "description": "Experimental static avatar geometry HDR parity checks using temporary preview-scene meshes and candidate materials; no source modifications or production conversion.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.107.zip",
+          "changelogUrl": "https://github.com/kureh4/NN-Toon-Shader/blob/dev/alpha96-scalar-mask-packing/docs/scalar-mask-packing-candidate.md",
+          "zipSHA256": "dc6959709cf5e28ae8359a80cd60adbcd5fd73a8b7bf4420882c1cf41a71acd6"
         }
       }
     }
