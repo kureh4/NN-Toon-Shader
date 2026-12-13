@@ -816,7 +816,7 @@ namespace NekoNeko.NNToon
 
 
         private const int CaptureSize = 256;
-        private static Texture2D CaptureMaterial(Material m, Quaternion rotation, float mainIntensity=.8f, float fillIntensity=.05f, bool depthFixture=false, bool depthEnabled=false, bool perspective=false)
+        internal static Texture2D CaptureMaterial(Material m, Quaternion rotation, float mainIntensity=.8f, float fillIntensity=.05f, bool depthFixture=false, bool depthEnabled=false, bool perspective=false)
         {
             if(!SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat) ||
                !SystemInfo.SupportsTextureFormat(TextureFormat.RGBAFloat))
