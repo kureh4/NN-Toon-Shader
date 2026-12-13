@@ -63,6 +63,7 @@ namespace NekoNeko.NNToon
             if (GUILayout.Button("NN Pathing 検証")) PathingFixture();
             if (GUILayout.Button("NN Pathing・4層発光 配列検証")) PathingCompositionFixture();
             if (GUILayout.Button("NN Flipbook 検証")) FlipbookFixture();
+            if (GUILayout.Button("NN 逆光・厚みマスク検証")) BacklightThicknessFixture();
             if (GUILayout.Button("NN発光・Global Mask配列検証")) GlobalEmissionArrayFixture();
             if (GUILayout.Button("NN RGBA法線・発光共有検証")) RGBANormalEmissionFixture();
             if (GUILayout.Button("第1・第2発光 双方向専用テスト")) DualEmissionFixture();
@@ -113,6 +114,8 @@ namespace NekoNeko.NNToon
         {
             RequireOpaque(source);
             // The subset converter has no mapping for extra layers, including same-family copies.
+            if(source.HasProperty("_NNGlobalMaskBacklightChannel")&&Number(source,"_NNGlobalMaskBacklightChannel")!=0)
+                throw new InvalidOperationException("NN逆光厚みマスクは比較用相互変換未対応");
             if(source.HasProperty("_NNFlipbookEnabled")&&Number(source,"_NNFlipbookEnabled")!=0)
                 throw new InvalidOperationException("NN Flipbookは比較用相互変換未対応");
             if(source.HasProperty("_NNPathEnabled")&&Number(source,"_NNPathEnabled")!=0)
@@ -332,7 +335,7 @@ namespace NekoNeko.NNToon
 
         private void ComparisonPrefab()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.88 / comparison prefab\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.89 / comparison prefab\n");
             Material copy = null; GameObject root = null; string folder = null;
             try
             {
@@ -617,7 +620,7 @@ namespace NekoNeko.NNToon
         }
         private void SemanticFixture()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.88 / semantic fixture\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.89 / semantic fixture\n");
             string folder = null;
             Texture2D scratch = null;
             try
@@ -1311,7 +1314,7 @@ namespace NekoNeko.NNToon
 
         private void DualEmissionFixture()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.88 / dual additive emission fixture\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.89 / dual additive emission fixture\n");
             string folder=null;
             try
             {
@@ -1450,7 +1453,7 @@ namespace NekoNeko.NNToon
 
         private void RGBANormalEmissionFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.88 / RGBA normal and emission cache fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.89 / RGBA normal and emission cache fixture\n");
             string folder=null;int passed=0;
             Texture2D mask=null,normal=null;
             try
@@ -1556,7 +1559,7 @@ namespace NekoNeko.NNToon
         // Actual production array builder: RGBA32 linear, distinct spatial patterns and ST per slot.
         private void GlobalEmissionArrayFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.88 / global emission array fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.89 / global emission array fixture\n");
             string folder=null;
             var masks=new Texture2D[4];
             Texture2DArray array=null;
@@ -1700,9 +1703,97 @@ namespace NekoNeko.NNToon
             Finish(log);
         }
 
+        private void BacklightThicknessFixture()
+        {
+            var log=new StringBuilder("NN Toon / alpha.89 / backlight thickness fixture\n");
+            string folder=null;
+            Material source=null;
+            Texture2D mask=null;
+            Texture2DArray array=null;
+            int passed=0,attempted=0;
+            try
+            {
+                if(GraphicsSettings.currentRenderPipeline!=null||SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null)
+                    throw new InvalidOperationException("Built-in GPU required");
+                if(!CaptureControl(log))throw new InvalidOperationException("Control failed");
+                folder=NewFolder("BacklightThicknessFixture");
+                var g=new Color(.25f,.65f,.95f,.8f);
+                mask=MakeMaskFixture(new[]{g,g,g,g});
+                source=new Material(Resolve(NN));
+                SetProbeFeature(source,"Shadow",null);
+                SetNumber(source,"_UseBacklight",1,true);
+                SetNumber(source,"_BacklightDirectivity",1,false);
+                SetNumber(source,"_BacklightBorder",0,false);
+                SetNumber(source,"_BacklightBlur",.1f,false);
+                SetNumber(source,"_BacklightViewStrength",.25f,false);
+                SetNumber(source,"_BacklightReceiveShadow",0,true);
+                SetNumber(source,"_BacklightMainStrength",0,false);
+                source.SetColor("_BacklightColor",new Color(.85f,.8f,.7f,.8f));
+                source.SetTexture("_BacklightColorTex",Texture2D.whiteTexture);
+                source.SetTexture("_NNGlobalMask0",mask);
+                source.SetTexture("_NNGlobalMask3",mask);
+                array=NNGlobalMaskArrayBuilder.BuildArray(source);
+                var rot=Quaternion.Euler(15,145,0);
+                float[] weights={1,.25f,.75f,.45f,0,.625f,1,1};
+                foreach(bool packedMode in new[]{false,true})
+                for(int mode=0;mode<weights.Length;mode++)
+                {
+                    attempted++;
+                    Material actual=null,reference=null,off=null,full=null;
+                    Texture2D a=null,b=null,repeat=null,baseline=null,unmasked=null;
+                    try
+                    {
+                        actual=packedMode?NNGlobalMaskArrayBuilder.BuildMaterial(source,array):new Material(source);
+                        reference=new Material(source);off=new Material(source);full=new Material(source);
+                        if(Number(actual,"_NNGlobalMaskBacklightChannel")!=0||Number(actual,"_NNBacklightMaskStrength")!=1f)
+                            throw new InvalidOperationException("Backlight extension default mismatch");
+                        SetNumber(actual,"_NNGlobalMaskEnabled",mode==7?0:1,true);
+                        SetNumber(actual,"_NNGlobalMaskBacklightChannel",mode==0?0:packedMode?13:1,true);
+                        SetNumber(actual,"_NNBacklightInvert",mode==2?1:0,true);
+                        SetNumber(actual,"_NNBacklightBias",mode==3?.2f:mode==4?-.5f:0,false);
+                        SetNumber(actual,"_NNBacklightMaskStrength",mode==5?.5f:mode==6?0f:1f,false);
+                        var tint=reference.GetColor("_BacklightColor");
+                        tint.a*=weights[mode];reference.SetColor("_BacklightColor",tint);
+                        SetNumber(off,"_UseBacklight",0,true);
+                        a=CaptureMaterial(actual,rot);repeat=CaptureMaterial(actual,rot);
+                        b=CaptureMaterial(reference,rot);baseline=CaptureMaterial(off,rot);unmasked=CaptureMaterial(full,rot);
+                        log.AppendLine("BACKLIGHT THICKNESS CASE "+mode+" / array="+packedMode+" / expected="+F(weights[mode]));
+                        bool usable=CompareCapture(a,repeat,b,folder+"/Backlight"+packedMode+"_"+mode+".png",log);
+                        var ap=a.GetPixels();var bp=baseline.GetPixels();var fp=unmasked.GetPixels();
+                        double response=0,fullResponse=0,maxResidual=0;int count=0,invalid=0;
+                        for(int pixel=0;pixel<ap.Length;pixel++)if(Inner(pixel))
+                        {
+                            if(!Finite(ap[pixel])||!Finite(bp[pixel])||!Finite(fp[pixel])||IsCyan(ap[pixel])||IsCyan(bp[pixel])||IsCyan(fp[pixel])){invalid++;continue;}
+                            response+=Delta(ap[pixel],bp[pixel]);fullResponse+=Delta(fp[pixel],bp[pixel]);
+                            maxResidual=Math.Max(maxResidual,Delta(ap[pixel],bp[pixel]+(fp[pixel]-bp[pixel])*weights[mode]));
+                            count++;
+                        }
+                        double mean=response/Math.Max(1,count),fullMean=fullResponse/Math.Max(1,count);
+                        bool ok=usable&&DualPixelParity(a,b)&&count>0&&invalid==0&&fullMean>.002&&maxResidual<=.008;
+                        log.AppendLine("BACKLIGHT THICKNESS "+(ok?"PASS":"HOLD")+" / response="+F(mean)+" / unmasked="+F(fullMean)+" / max residual="+F(maxResidual)+" / invalid="+invalid);
+                        if(ok)passed++;
+                    }
+                    catch(Exception e){log.AppendLine("BACKLIGHT THICKNESS HOLD / case="+mode+": "+e.Message);}
+                    finally
+                    {
+                        if(actual)DestroyImmediate(actual);if(reference)DestroyImmediate(reference);if(off)DestroyImmediate(off);if(full)DestroyImmediate(full);
+                        if(a)DestroyImmediate(a);if(b)DestroyImmediate(b);if(repeat)DestroyImmediate(repeat);if(baseline)DestroyImmediate(baseline);if(unmasked)DestroyImmediate(unmasked);
+                    }
+                }
+            }
+            catch(Exception e){log.AppendLine("BLOCK: "+e.Message);}
+            finally
+            {
+                if(source)DestroyImmediate(source);if(mask)DestroyImmediate(mask);if(array)DestroyImmediate(array);
+                log.AppendLine("BACKLIGHT THICKNESS PASS "+passed+"/16 / attempted="+attempted+" / independent alpha-scaled backlight and pixel delta; native and array; uniform mask, inversion, bias, strength, disabled fallback; no independent SSS or GPU timing.");
+                if(folder!=null){System.IO.File.WriteAllText(folder+"/Report.txt",log.ToString());AssetDatabase.Refresh();}
+            }
+            Finish(log);
+        }
+
         private void FlipbookFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.88 / Flipbook array fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.89 / Flipbook array fixture\n");
             string folder=null;
             var frames=new Texture2D[4];
             Texture2DArray animation=null,maskArray=null;
@@ -1897,7 +1988,7 @@ namespace NekoNeko.NNToon
 
         private void PathingFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.88 / Pathing pilot fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.89 / Pathing pilot fixture\n");
             string folder=null;
             Texture2D mask=null;
             int passed=0,spatialPassed=0;
@@ -2022,7 +2113,7 @@ namespace NekoNeko.NNToon
 
         private void ExtraEmissionBlinkFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.88 / extra emission blink fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.89 / extra emission blink fixture\n");
             int passed=0,attempted=0;
             string folder=null;
             Texture2D mask=null;
@@ -2119,7 +2210,7 @@ namespace NekoNeko.NNToon
 
         private void PathingCompositionFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.88 / Pathing and four emission composition fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.89 / Pathing and four emission composition fixture\n");
             string folder=null;
             var masks=new Texture2D[4];
             Texture2DArray array=null;
@@ -2331,7 +2422,7 @@ namespace NekoNeko.NNToon
 
         private void FourEmissionFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.88 / four layer emission composition fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.89 / four layer emission composition fixture\n");
             string folder=null;
             var masks=new Texture2D[4];
             Texture2DArray array=null;
@@ -2517,7 +2608,7 @@ namespace NekoNeko.NNToon
 
         private void ExtraEmissionArrayFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.88 / extra emission spatial array fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.89 / extra emission spatial array fixture\n");
             string folder=null;
             var masks=new Texture2D[4];
             Texture2DArray array=null;
@@ -2631,7 +2722,7 @@ namespace NekoNeko.NNToon
 
         private void ExtraEmissionFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.88 / third and fourth additive emission fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.89 / third and fourth additive emission fixture\n");
             string folder=null;Texture2D mask=null;int passed=0;
             try
             {
@@ -2740,7 +2831,7 @@ namespace NekoNeko.NNToon
 
         private void LightEmissionFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.88 / light dependent emission fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.89 / light dependent emission fixture\n");
             int passed=0;
             try
             {
@@ -2842,7 +2933,7 @@ namespace NekoNeko.NNToon
 
         private void GlobalEmissionFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.88 / global emission mask fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.89 / global emission mask fixture\n");
             string folder=null;
             Texture2D globalMask=null,localMask=null;
             int passed=0,total=0;
@@ -2910,7 +3001,7 @@ namespace NekoNeko.NNToon
 
         private void EmissionMaskChannelFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.88 / emission mask channel fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.89 / emission mask channel fixture\n");
             string folder=null;
             int uniformPassed=0,spatialPassed=0,total=0;
             try
@@ -3022,7 +3113,7 @@ namespace NekoNeko.NNToon
 
         private void NativeGainVariantFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.88 / native HDR gain render-mode fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.89 / native HDR gain render-mode fixture\n");
             string folder=null;
             try
             {
@@ -3089,7 +3180,7 @@ namespace NekoNeko.NNToon
 
         private void NativeGainAndOptimizerTest()
         {
-            var log=new StringBuilder("NN Toon / alpha.88 / native HDR gain and optimizer fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.89 / native HDR gain and optimizer fixture\n");
             string folder=null;
             Material source=null,folded=null,copy=null;
             Texture2D a=null,b=null,repeat=null;
@@ -3154,7 +3245,7 @@ namespace NekoNeko.NNToon
 
         private void RenderLatestFixture()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.88 / HDR isolated measurement\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.89 / HDR isolated measurement\n");
             string output=null;
             try
             {
@@ -3227,7 +3318,7 @@ namespace NekoNeko.NNToon
         }
         private void FeatureToggleDiagnostics()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.88 / synchronous feature diagnostics\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.89 / synchronous feature diagnostics\n");
             string folder=null;
             try
             {
@@ -3333,7 +3424,7 @@ namespace NekoNeko.NNToon
 
         private void ShadowFixture()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.88 / multilayer shadow fixture\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.89 / multilayer shadow fixture\n");
             int passed=0;
             foreach(string dst in new[]{Lil,NN})
             {
@@ -3364,7 +3455,7 @@ namespace NekoNeko.NNToon
 
         private void OptimizerRenderProbe()
         {
-            var log=new StringBuilder("NN Optimizer / alpha.88 / isolated comparison\n");
+            var log=new StringBuilder("NN Optimizer / alpha.89 / isolated comparison\n");
             Material copy=null;Texture2D a=null,b=null,repeat=null;
             try
             {
@@ -3407,7 +3498,7 @@ namespace NekoNeko.NNToon
 
         private void Generate()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.88 / PARTIAL ONLY\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.89 / PARTIAL ONLY\n");
             int generated = 0, held = 0, same = 0;
             try
             {
@@ -3451,7 +3542,7 @@ namespace NekoNeko.NNToon
 
         private void Fixture()
         {
-            var log = new StringBuilder("NN Poiyomi fixture / alpha.88\n");
+            var log = new StringBuilder("NN Poiyomi fixture / alpha.89\n");
             Material m = null; Texture2D tex = null; string folder = null;
             try
             {
@@ -3486,7 +3577,7 @@ namespace NekoNeko.NNToon
 
         private void SelfTest()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.88 / self-test\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.89 / self-test\n");
             int passed = 0, held = 0, switchHeld = 0, switchPassed = 0;
             var tex = new Texture2D(2, 2);
             try

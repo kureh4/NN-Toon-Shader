@@ -1,9 +1,9 @@
 {
   "name": "jp.nekoneko.nntoon",
   "displayName": "NN - Toon Shader (Foundation Alpha)",
-  "version": "0.2.0-alpha.88",
+  "version": "0.2.0-alpha.89",
   "unity": "2022.3",
-  "description": "Optional straight-RGBA Flipbook frame interpolation with unchanged default discrete sampling, loop seam and manual clamping, and 32 reference checks.",
+  "description": "Add opt-in Global Mask thickness/transmission control to existing opaque backlight, with inversion, bias, strength and 16 independent reference cases. Not standalone SSS.",
   "author": {
     "name": "ねこねこ",
     "url": "https://github.com/kureh4"
@@ -11,6 +11,6 @@
   "license": "MIT",
   "vpmDependencies": {},
   "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
-  "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.88.zip",
+  "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.89.zip",
   "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html"
 }
