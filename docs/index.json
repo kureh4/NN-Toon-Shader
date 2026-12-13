@@ -1634,6 +1634,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.94.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "fd4e5dab563a6943ddfb32fc787344bbe4d5429592428ace21193b17b067af1c"
+        },
+        "0.2.0-alpha.95": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.95",
+          "unity": "2022.3",
+          "description": "Recovery hotfix: compile out experimental depth rim after reported 65/64 texture parameter overflow; preserve material properties and suspend cross-preview render tests. Read-only avatar audit.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.95.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "95bfe454406cc99823398a446ccb290e4c05dc3828d9e06817c68982652012a6"
         }
       }
     }
