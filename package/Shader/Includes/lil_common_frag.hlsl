@@ -1338,6 +1338,9 @@
 //------------------------------------------------------------------------------------------------------------------------------
 // Backlight
 #if defined(LIL_FEATURE_BACKLIGHT) && !defined(LIL_LITE) && !defined(LIL_GEM)
+    #if defined(NN_GLOBAL_MASK_COLOR_SUPPORTED) && defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP) && !defined(LIL_OUTLINE) && LIL_RENDER == 0
+        float _NNGlobalMaskBacklightChannel, _NNBacklightInvert, _NNBacklightBias, _NNBacklightMaskStrength;
+    #endif
     void lilBacklight(inout lilFragData fd LIL_SAMP_IN_FUNC(samp))
     {
         if(_UseBacklight)
@@ -1364,6 +1367,17 @@
             float backlight = saturate(backlightFactor * backlightLN);
             backlight = fd.facing < (_BacklightBackfaceMask-1.0) ? 0.0 : backlight;
 
+            #if defined(NN_GLOBAL_MASK_COLOR_SUPPORTED) && defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP) && !defined(LIL_OUTLINE) && LIL_RENDER == 0
+                // Thickness/transmission extension of the existing backlight, not a second lighting model.
+                UNITY_BRANCH
+                if (_NNGlobalMaskEnabled > 0.5 && _NNBacklightMaskStrength > 0.0 && NNGlobalSelector(_NNGlobalMaskBacklightChannel) != 0)
+                {
+                    float transmission = NNGlobalEmissionWeight(1.0, fd.uv0, _NNGlobalMaskBacklightChannel, 2.0);
+                    if (_NNBacklightInvert > 0.5) transmission = 1.0 - transmission;
+                    transmission = saturate(transmission + _NNBacklightBias);
+                    backlight *= lerp(1.0, transmission, saturate(_NNBacklightMaskStrength));
+                }
+            #endif
             // Blend
             backlightColor.rgb = lerp(backlightColor.rgb, backlightColor.rgb * fd.albedo, _BacklightMainStrength);
             fd.col.rgb += backlight * backlightColor.a * backlightColor.rgb * fd.lightColor;

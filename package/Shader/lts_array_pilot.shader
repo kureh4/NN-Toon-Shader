@@ -41,6 +41,10 @@ Shader "Hidden/NNToonGlobalMaskArrayPilot"
         [HideInInspector] _NNPathSoftness ("Path Edge Softness", Range(0,1)) = 0.25
         [HideInInspector] _NNPathSpeed ("Path Cycles Per Second", Range(-5,5)) = 0.5
         [HideInInspector] _NNPathPhase ("Path Phase", Range(0,1)) = 0
+        [HideInInspector] _NNGlobalMaskBacklightChannel ("Backlight Transmission Channel", Range(0,16)) = 0
+        [HideInInspector][ToggleUI] _NNBacklightInvert ("Backlight Thickness Invert", Float) = 0
+        [HideInInspector] _NNBacklightBias ("Backlight Transmission Bias", Range(-1,1)) = 0
+        [HideInInspector] _NNBacklightMaskStrength ("Backlight Mask Strength", Range(0,1)) = 1
         [Enum(Legacy RGBA,0,R,1,G,2,B,3,A,4)] _NNEmissionMaskChannel ("Emission Mask Channel", Float) = 0
         [ToggleUI] _NNEmissionMaskInvert ("Invert Selected Mask Channel", Float) = 0
         [Enum(Legacy RGBA,0,R,1,G,2,B,3,A,4)] _NNEmission2ndMaskChannel ("Second Emission Mask Channel", Float) = 0
