@@ -1924,8 +1924,8 @@
     }
     void NNDepthRim(inout lilFragData fd)
     {
-        // Stereo and mirrors are intentionally excluded until separately validated.
-        #if !defined(UNITY_SINGLE_PASS_STEREO) && !defined(UNITY_STEREO_INSTANCING_ENABLED) && !defined(UNITY_STEREO_MULTIVIEW_ENABLED)
+        // Exclude known stereo variants and stereo-matrix contexts until XR render validation.
+        #if !defined(USING_STEREO_MATRICES) && !defined(UNITY_SINGLE_PASS_STEREO) && !defined(UNITY_STEREO_INSTANCING_ENABLED) && !defined(UNITY_STEREO_MULTIVIEW_ENABLED)
             UNITY_BRANCH
             if (_NNDepthRimEnabled <= 0.5 || _NNDepthRimGain <= 0.0 || _NNDepthRimColor.a <= 0.0) return;
             UNITY_BRANCH

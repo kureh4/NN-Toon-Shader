@@ -129,7 +129,7 @@ namespace NNToon
                     string[] depthRimLabels={"HDRカラー","幅（px）","深度差（m）","柔らかさ（m）","強度"};
                     for(int depthRimIndex=1;depthRimIndex<depthRimProperties.Length;depthRimIndex++)
                         m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,depthRimProperties[depthRimIndex]),depthRimLabels[depthRimIndex-1]);
-                    EditorGUILayout.HelpBox("PCのOpaque本体用試験版。カメラ深度が必要です。ミラー・単一パスステレオ・斜め投影は無効化。VR実機は未認証。深度を生成するライトを自動追加しません。",MessageType.Warning);
+                    EditorGUILayout.HelpBox("PCのOpaque本体用試験版。カメラ深度が必要です。ミラー・既知のステレオ描画バリアント・斜め投影は無効化。VRマルチパスを含む実機は未認証。深度を生成するライトを自動追加しません。",MessageType.Warning);
                 }
                 EditorGUILayout.EndVertical();
             }
