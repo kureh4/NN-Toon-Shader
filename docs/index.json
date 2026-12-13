@@ -1600,6 +1600,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.92.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "536034d66025f1c82006705605d6f3ba602adcc4de1ea815bafebacf58391adf"
+        },
+        "0.2.0-alpha.93": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.93",
+          "unity": "2022.3",
+          "description": "Opt-in opaque desktop depth rim pilot, camera-depth silhouette sampling, independent geometry reference checks; no added validation buttons.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.93.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "2c007fd01804840586952981a18d5434188f5c7f6c27f5f277d728eaab694d72"
         }
       }
     }

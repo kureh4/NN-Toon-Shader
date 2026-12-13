@@ -1906,6 +1906,53 @@
 #endif
 
 //------------------------------------------------------------------------------------------------------------------------------
+// NN depth rim: desktop, non-oblique opaque ForwardBase pilot.
+#if defined(LIL_PASS_FORWARD_NORMAL_INCLUDED) && defined(NN_GLOBAL_MASK_COLOR_SUPPORTED) && defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP) && !defined(LIL_OUTLINE) && !defined(LIL_PASS_FORWARDADD) && LIL_RENDER == 0
+    #define NN_DEPTH_RIM_SUPPORTED
+    float _NNDepthRimEnabled, _NNDepthRimWidth, _NNDepthRimThreshold, _NNDepthRimSoftness, _NNDepthRimGain;
+    float4 _NNDepthRimColor;
+    float NNDepthRimEye(float raw, float2 pos)
+    {
+        if (unity_OrthoParams.w > 0.5)
+        {
+            #if defined(UNITY_REVERSED_Z)
+                raw = 1.0 - raw;
+            #endif
+            return lerp(_ProjectionParams.y, _ProjectionParams.z, raw);
+        }
+        return LIL_TO_LINEARDEPTH(raw, pos);
+    }
+    void NNDepthRim(inout lilFragData fd)
+    {
+        // Stereo and mirrors are intentionally excluded until separately validated.
+        #if !defined(UNITY_SINGLE_PASS_STEREO) && !defined(UNITY_STEREO_INSTANCING_ENABLED) && !defined(UNITY_STEREO_MULTIVIEW_ENABLED)
+            UNITY_BRANCH
+            if (_NNDepthRimEnabled <= 0.5 || _NNDepthRimGain <= 0.0 || _NNDepthRimColor.a <= 0.0) return;
+            UNITY_BRANCH
+            if (LIL_IS_MIRROR || abs(LIL_MATRIX_P._m20) + abs(LIL_MATRIX_P._m21) > 0.0001 || !LIL_ENABLED_DEPTH_TEX) return;
+            float width = clamp(floor(_NNDepthRimWidth + 0.5), 1.0, 12.0);
+            float2 pos = floor(fd.positionCS.xy) + 0.5;
+            if (any(pos < width + 0.5) || any(pos >= LIL_SCREENPARAMS.xy - width - 0.5)) return;
+            float center = NNDepthRimEye(LIL_GET_DEPTH_TEX_CS(pos), pos);
+            float surface = NNDepthRimEye(fd.positionCS.z, pos);
+            // Require the visible surface to exist in the current depth image.
+            // This also suppresses most missing or stale depth bindings.
+            if (!(center > 0.0 && surface > 0.0 && abs(center - surface) <= max(0.005, surface * 0.002))) return;
+            float2 px = float2(width, 0.0);
+            float2 py = float2(0.0, width);
+            float d0 = NNDepthRimEye(LIL_GET_DEPTH_TEX_CS(pos + px), pos + px);
+            float d1 = NNDepthRimEye(LIL_GET_DEPTH_TEX_CS(pos - px), pos - px);
+            float d2 = NNDepthRimEye(LIL_GET_DEPTH_TEX_CS(pos + py), pos + py);
+            float d3 = NNDepthRimEye(LIL_GET_DEPTH_TEX_CS(pos - py), pos - py);
+            float gap = max(max(d0,d1),max(d2,d3)) - center;
+            float threshold = max(0.005, _NNDepthRimThreshold);
+            float weight = smoothstep(threshold, threshold + max(0.001,_NNDepthRimSoftness), gap);
+            fd.col.rgb += _NNDepthRimColor.rgb * saturate(_NNDepthRimColor.a) * max(0.0,_NNDepthRimGain) * weight;
+        #endif
+    }
+#endif
+
+//------------------------------------------------------------------------------------------------------------------------------
 // Glitter
 #if defined(LIL_FEATURE_GLITTER) && !defined(LIL_LITE)
     void lilGlitter(inout lilFragData fd LIL_SAMP_IN_FUNC(samp))

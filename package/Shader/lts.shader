@@ -45,6 +45,12 @@ Shader "NN/NNToon Shader"
         [HideInInspector][ToggleUI] _NNBacklightInvert ("Backlight Thickness Invert", Float) = 0
         [HideInInspector] _NNBacklightBias ("Backlight Transmission Bias", Range(-1,1)) = 0
         [HideInInspector] _NNBacklightMaskStrength ("Backlight Mask Strength", Range(0,1)) = 1
+        [HideInInspector][ToggleUI] _NNDepthRimEnabled ("Depth Rim Enabled", Float) = 0
+        [HideInInspector][HDR] _NNDepthRimColor ("Depth Rim HDR Color", Color) = (1,1,1,1)
+        [HideInInspector] _NNDepthRimWidth ("Depth Rim Width Pixels", Range(1,12)) = 3
+        [HideInInspector] _NNDepthRimThreshold ("Depth Rim Depth Gap", Range(0.005,1)) = 0.05
+        [HideInInspector] _NNDepthRimSoftness ("Depth Rim Softness Meters", Range(0.001,1)) = 0.05
+        [HideInInspector] _NNDepthRimGain ("Depth Rim Gain", Range(0,5)) = 1
         [Enum(Legacy RGBA,0,R,1,G,2,B,3,A,4)] _NNEmissionMaskChannel ("Emission Mask Channel", Float) = 0
         [ToggleUI] _NNEmissionMaskInvert ("Invert Selected Mask Channel", Float) = 0
         [Enum(Legacy RGBA,0,R,1,G,2,B,3,A,4)] _NNEmission2ndMaskChannel ("Second Emission Mask Channel", Float) = 0

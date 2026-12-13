@@ -117,6 +117,22 @@ namespace NNToon
                 }
                 EditorGUILayout.EndVertical();
             }
+            string[] depthRimProperties={"_NNDepthRimEnabled","_NNDepthRimColor","_NNDepthRimWidth","_NNDepthRimThreshold","_NNDepthRimSoftness","_NNDepthRimGain"};
+            if(targets.Length>0&&targets.All(t=>t is Material mt&&mt.shader.name!="Hidden/NNToonOptimizerUnusedProfile"&&depthRimProperties.All(p=>mt.HasProperty(p))))
+            {
+                EditorGUILayout.BeginVertical(boxOuter);
+                EditorGUILayout.LabelField("Depth Rim / 深度リム（試験版）",customToggleFont);
+                var depthRimEnabled=MaterialEditor.GetMaterialProperty(targets,depthRimProperties[0]);
+                m_MaterialEditor.ShaderProperty(depthRimEnabled,"深度リム");
+                if(depthRimEnabled.hasMixedValue||depthRimEnabled.floatValue>.5f)
+                {
+                    string[] depthRimLabels={"HDRカラー","幅（px）","深度差（m）","柔らかさ（m）","強度"};
+                    for(int depthRimIndex=1;depthRimIndex<depthRimProperties.Length;depthRimIndex++)
+                        m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,depthRimProperties[depthRimIndex]),depthRimLabels[depthRimIndex-1]);
+                    EditorGUILayout.HelpBox("PCのOpaque本体用試験版。カメラ深度が必要です。ミラー・単一パスステレオ・斜め投影は無効化。VR実機は未認証。深度を生成するライトを自動追加しません。",MessageType.Warning);
+                }
+                EditorGUILayout.EndVertical();
+            }
             string[] backlightProperties={"_NNGlobalMaskBacklightChannel","_NNBacklightInvert","_NNBacklightBias","_NNBacklightMaskStrength"};
             if(targets.Length>0 && targets.All(t=>t is Material mt && mt.shader.name!="Hidden/NNToonOptimizerUnusedProfile" && backlightProperties.All(p=>mt.HasProperty(p)) && mt.HasProperty("_UseBacklight")))
             {

@@ -29,7 +29,7 @@ namespace NekoNeko.NNToon
         internal const string StaticShader="Hidden/NNToonOptimizerNoRGBANormal";
         internal const string UnusedShader="Hidden/NNToonOptimizerUnusedProfile";
         internal static string TargetShader(bool profile)=>profile?UnusedShader:StaticShader;
-        internal static readonly string[] ProfileSwitches={"_NNPoiRGBATextureEnabled","_NNPoiRGBAEmissionEnabled","_NNPoiRGBAPBREnabled","_NNGlobalMaskEnabled","_NNEmission3rdEnabled","_NNEmission4thEnabled","_NNPathEnabled"};
+        internal static readonly string[] ProfileSwitches={"_NNPoiRGBATextureEnabled","_NNPoiRGBAEmissionEnabled","_NNPoiRGBAPBREnabled","_NNGlobalMaskEnabled","_NNEmission3rdEnabled","_NNEmission4thEnabled","_NNPathEnabled","_NNDepthRimEnabled"};
         internal static string StaticStateError(Material m,bool profile=false)
         {
             if(!m || !m.shader || m.shader.name!=NNGlobalMaskArrayBuilder.OriginalShader)return "通常Opaqueのみ対応";
@@ -74,7 +74,7 @@ namespace NekoNeko.NNToon
         internal static bool ProfileBinding(EditorCurveBinding b)
         {
             string p=b.propertyName??"";
-            if(ProfileSwitches.Any(n=>p.IndexOf(n,StringComparison.Ordinal)>=0) || p.IndexOf("_NNGlobalMask",StringComparison.Ordinal)>=0 || p.IndexOf("_NNPath",StringComparison.Ordinal)>=0)return true;
+            if(ProfileSwitches.Any(n=>p.IndexOf(n,StringComparison.Ordinal)>=0) || p.IndexOf("_NNGlobalMask",StringComparison.Ordinal)>=0 || p.IndexOf("_NNPath",StringComparison.Ordinal)>=0 || p.IndexOf("_NNDepthRim",StringComparison.Ordinal)>=0)return true;
             return "RGBA".Any(c=>new[]{"AlbedoTex","TextureWeight","EmissionColor","EmissionStrength","Metallic","Smoothness"}.Any(s=>p.IndexOf("_NNPoiRGBA"+c+s,StringComparison.Ordinal)>=0));
         }
         // Scope: serialized AnimationClip assets discoverable by AssetDatabase, not runtime or build-generated curves.
