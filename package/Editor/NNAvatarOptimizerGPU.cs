@@ -15,7 +15,9 @@ namespace NekoNeko.NNToon
     // Whole-camera geometry interval, not CPU timing, not a VRChat FPS benchmark.
     internal sealed class NNAvatarOptimizerGPU : EditorWindow
     {
-        const int Warmup=60, Samples=64;
+        const int Warmup=60, Samples=64, MaxMeasuredFrames=600;
+        const double InactivityLimit=60, PhaseLimit=300;
+        const int ReferenceDraws=8;
         sealed class Entry
         {
             public MeshRenderer Renderer;
@@ -27,9 +29,9 @@ namespace NekoNeko.NNToon
             public Block(int size,string mode,string label){Size=size;Mode=mode;Label=label;}
         }
         static readonly Block[] Blocks={
-            new Block(512,"E","empty"),new Block(512,"A","AA1"),new Block(512,"A","AA2"),
+            new Block(512,"R","reference"),new Block(512,"A","AA1"),new Block(512,"A","AA2"),
             new Block(512,"A","ABBA A1"),new Block(512,"B","ABBA B1"),new Block(512,"B","ABBA B2"),new Block(512,"A","ABBA A2"),
-            new Block(1024,"E","empty"),new Block(1024,"A","AA1"),new Block(1024,"A","AA2"),
+            new Block(1024,"R","reference"),new Block(1024,"A","AA1"),new Block(1024,"A","AA2"),
             new Block(1024,"B","BAAB B1"),new Block(1024,"A","BAAB A1"),new Block(1024,"A","BAAB A2"),new Block(1024,"B","BAAB B2")
         };
         readonly List<Entry> entries=new List<Entry>();
@@ -40,12 +42,20 @@ namespace NekoNeko.NNToon
         Camera cam;
         RenderTexture rt;
         CommandBuffer begin,end;
+        Material referenceMaterial;
+        Mesh referenceMesh;
+        Matrix4x4 referenceMatrix;
+        CustomSampler referenceMarker;
+        Recorder referenceRecorder;
         CustomSampler marker;
         Recorder recorder;
         GameObject root;
         bool running,profilerChanged,oldProfiler,oldArea;
-        int phase,frames,lastFrame,slots;
-        double deadline;
+        int phase,frames,lastFrame,slots,zeroNs,wrongCount,referenceInvalid,submitted;
+        double deadline,lastValid;
+        readonly List<double> referenceSamples=new List<double>();
+        readonly List<double> referenceMedians=new List<double>();
+        readonly List<double> acceptedRates=new List<double>();
         string failure,status="Play Modeでアバターを選択して開始してください。";
         internal static void Open()
         {
@@ -77,7 +87,7 @@ namespace NekoNeko.NNToon
                 Need(GraphicsSettings.currentRenderPipeline==null&&SystemInfo.graphicsDeviceType==GraphicsDeviceType.Direct3D11,"Built-in DX11 required");
                 Need(SystemInfo.supportsGpuRecorder&&!PlayerSettings.graphicsJobs,"GPU recorder unsupported or Graphics Jobs enabled");
                 Need(SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat),"HDR render target unsupported");
-                failure=null;phase=0;slots=0;medians.Clear();spreads.Clear();
+                failure=null;phase=0;slots=0;medians.Clear();spreads.Clear();referenceMedians.Clear();acceptedRates.Clear();
                 Application.logMessageReceived+=OnLog;
                 var all=root.GetComponentsInChildren<Renderer>(true);
                 var active=all.Where(r=>r.enabled&&r.gameObject.activeInHierarchy).ToArray();
@@ -157,18 +167,52 @@ namespace NekoNeko.NNToon
                 }
                 oldProfiler=Profiler.enabled;oldArea=Profiler.GetAreaEnabled(ProfilerArea.GPU);profilerChanged=true;
                 Profiler.SetAreaEnabled(ProfilerArea.GPU,true);Profiler.enabled=true;
-                marker=CustomSampler.Create("NN Avatar GPU Camera Interval",true);
+                // A small, always-present corner reference draw is identical in R/A/B.
+                // It is outside the avatar bounding sphere in this orthographic view.
+                // Keep the empty visibility control above, but do not time an empty interval.
+                var refShader=Shader.Find("Unlit/Color");
+                Need(refShader&&refShader.isSupported,"reference shader unavailable");
+                referenceMaterial=new Material(refShader);referenceMaterial.SetColor("_Color",new Color(.18f,.35f,.65f,1));
+                referenceMesh=new Mesh{name="NN GPU Reference Quad"};
+                referenceMesh.vertices=new[]{new Vector3(-1,-1,0),new Vector3(-1,1,0),new Vector3(1,1,0),new Vector3(1,-1,0)};
+                referenceMesh.triangles=new[]{0,1,2,0,2,3};referenceMesh.RecalculateBounds();referenceMesh.RecalculateNormals();
+                float s=cam.orthographicSize;
+                var referencePosition=cam.transform.position+cam.transform.forward*(radius*.4f+.1f)+
+                    (cam.transform.right+cam.transform.up)*(s*.85f);
+                referenceMatrix=Matrix4x4.TRS(referencePosition,cam.transform.rotation,Vector3.one*(s*.10f));
+                marker=CustomSampler.Create("NN Avatar GPU Camera Interval 111",true);
+                referenceMarker=CustomSampler.Create("NN Avatar GPU Reference Draw 111",true);
+                referenceRecorder=referenceMarker.GetRecorder();Need(referenceRecorder.isValid,"reference GPU marker invalid");
                 recorder=marker.GetRecorder();Need(recorder.isValid,"GPU marker invalid");
                 // Native camera renders opaque, outline, additive and transparent passes between these events.
                 // Cross-buffer GPU scope is backend-dependent: sample count, empty controls and repeat gates
                 // must pass; never replace missing GPU time with CPU or wall clock time.
                 begin=new CommandBuffer{name="NN Avatar GPU Begin"};begin.BeginSample(marker);
+                begin.BeginSample(referenceMarker);
+                for(int i=0;i<ReferenceDraws;i++)begin.DrawMesh(referenceMesh,referenceMatrix,referenceMaterial,0,0);
+                begin.EndSample(referenceMarker);
                 end=new CommandBuffer{name="NN Avatar GPU End"};end.EndSample(marker);
                 cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque,begin);
                 cam.AddCommandBuffer(CameraEvent.AfterForwardAlpha,end);
                 Debug.Log("NN AVATAR GPU START / "+SystemInfo.graphicsDeviceName+" / candidates="+copies.Count+" / slots="+slots+
                     " / renderers="+entries.Count+" / active nonmesh excluded="+(active.Length-renderers.Length)+" / clips="+clips.Length+
                     " / single camera forward interval / static mesh / no shadows");
+                // Verify the timed reference is actually visible and does not change A/B parity.
+                foreach(int size in new[]{512,1024})
+                {
+                    MakeRT(size);SetMode("R");var withReference=Capture();SetMode("E");
+                    cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque,begin);cam.RemoveCommandBuffer(CameraEvent.AfterForwardAlpha,end);
+                    Color[] withoutReference;
+                    try{withoutReference=Capture();}
+                    finally{cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque,begin);cam.AddCommandBuffer(CameraEvent.AfterForwardAlpha,end);}
+                    int changed=withReference.Zip(withoutReference,(x,y)=>Diff(x,y)>.02f?1:0).Sum();
+                    SetMode("A");var a=Capture();SetMode("B");var b=Capture();
+                    float max=0;int invalid=0;
+                    for(int i=0;i<a.Length;i++) {if(!Finite(a[i])||!Finite(b[i]))invalid++;else max=Mathf.Max(max,Diff(a[i],b[i]));}
+                    bool ok=changed>20&&invalid==0&&max<=.001f&&failure==null;
+                    Debug.Log("NN AVATAR GPU REFERENCE CONTROL "+(ok?"PASS":"HOLD")+" / "+size+" / changed="+changed+" / timed parity max="+max.ToString("F6"));
+                    Need(ok,"fixed reference visibility or timed parity failed");
+                }
                 BeginPhase();running=true;EditorApplication.update+=Tick;EditorApplication.playModeStateChanged+=PlayChanged;
             }
             catch(Exception ex){Stop("NN AVATAR GPU HOLD / "+ex.Message);}
@@ -195,13 +239,14 @@ namespace NekoNeko.NNToon
         }
         void SetMode(string mode)
         {
-            foreach(var e in entries){e.Renderer.enabled=mode!="E";e.Renderer.sharedMaterials=mode=="B"?e.Optimized:e.Original;}
+            foreach(var e in entries){e.Renderer.enabled=mode!="E"&&mode!="R";e.Renderer.sharedMaterials=mode=="B"?e.Optimized:e.Original;}
         }
         void BeginPhase()
         {
-            recorder.enabled=false;MakeRT(Blocks[phase].Size);SetMode(Blocks[phase].Mode);
-            samples.Clear();frames=0;lastFrame=Time.frameCount;deadline=EditorApplication.timeSinceStartup+90;
-            recorder.enabled=true;
+            recorder.enabled=false;referenceRecorder.enabled=false;MakeRT(Blocks[phase].Size);SetMode(Blocks[phase].Mode);
+            samples.Clear();referenceSamples.Clear();frames=zeroNs=wrongCount=referenceInvalid=submitted=0;lastFrame=Time.frameCount;
+            lastValid=EditorApplication.timeSinceStartup;deadline=lastValid+PhaseLimit;
+            recorder.enabled=true;referenceRecorder.enabled=true;
         }
         void OnLog(string msg,string stack,LogType type)
         {
@@ -215,16 +260,33 @@ namespace NekoNeko.NNToon
             {
                 Need(failure==null,failure);
                 Need(EditorApplication.isPlaying&&!EditorApplication.isPaused&&Profiler.enabled&&Profiler.GetAreaEnabled(ProfilerArea.GPU),"Play/GPU profiling stopped");
-                Need(EditorApplication.timeSinceStartup<deadline,"GPU sample timeout / phase="+Blocks[phase].Label+" / count="+recorder.gpuSampleBlockCount+" / ns="+recorder.gpuElapsedNanoseconds+" / samples="+samples.Count);
+                double now=EditorApplication.timeSinceStartup;
+                Need(now<deadline&&now-lastValid<InactivityLimit&&frames<Warmup+MaxMeasuredFrames,
+                    "GPU sample limit / phase="+Blocks[phase].Label+" / frames="+frames+" / submitted="+submitted+
+                    " / valid="+samples.Count+" / zero ns="+zeroNs+" / wrong count="+wrongCount+" / reference invalid="+referenceInvalid+
+                    " / interval count="+recorder.gpuSampleBlockCount+" / interval ns="+recorder.gpuElapsedNanoseconds+
+                    " / reference count="+referenceRecorder.gpuSampleBlockCount+" / reference ns="+referenceRecorder.gpuElapsedNanoseconds);
                 if(Time.frameCount!=lastFrame)
                 {
                     lastFrame=Time.frameCount;frames++;
-                    if(frames>Warmup&&recorder.gpuSampleBlockCount==1&&recorder.gpuElapsedNanoseconds>0)
-                        samples.Add(recorder.gpuElapsedNanoseconds/1000000.0);
+                    if(frames>Warmup)
+                    {
+                        long ns=recorder.gpuElapsedNanoseconds,rns=referenceRecorder.gpuElapsedNanoseconds;
+                        bool intervalOK=recorder.gpuSampleBlockCount==1&&ns>0;
+                        bool referenceOK=referenceRecorder.gpuSampleBlockCount==1&&rns>0;
+                        if(recorder.gpuSampleBlockCount!=1)wrongCount++;
+                        else if(ns<=0)zeroNs++;
+                        if(!referenceOK)referenceInvalid++;
+                        // Both scopes are mandatory; the inner reference must not exceed the enclosing interval.
+                        if(intervalOK&&referenceOK&&rns<=ns)
+                        {samples.Add(ns/1000000.0);referenceSamples.Add(rns/1000000.0);lastValid=now;}
+                        else if(intervalOK&&referenceOK)referenceInvalid++;
+                    }
+                    else lastValid=now;
                     if(samples.Count>=Samples){Report();return;}
-                    cam.Render();
+                    cam.Render();submitted++;
                 }
-                status="測定 "+(phase+1)+"/"+Blocks.Length+" / "+Blocks[phase].Size+" "+Blocks[phase].Label+" / "+samples.Count+"/"+Samples+" samples";
+                status="測定 "+(phase+1)+"/"+Blocks.Length+" / "+Blocks[phase].Size+" "+Blocks[phase].Label+" / "+samples.Count+"/"+Samples+" samples / zero="+zeroNs+" / count="+wrongCount+" / ref invalid="+referenceInvalid;
                 EditorApplication.QueuePlayerLoopUpdate();Repaint();
             }
             catch(Exception e){Stop("NN AVATAR GPU HOLD / "+e.Message);}
@@ -234,9 +296,11 @@ namespace NekoNeko.NNToon
         void Report()
         {
             var a=samples.OrderBy(x=>x).ToArray();double m=Median(a),spread=100*(a[57]-a[6])/Math.Max(.000001,m);
-            medians.Add(m);spreads.Add(spread);
+            medians.Add(m);spreads.Add(spread);referenceMedians.Add(Median(referenceSamples));
+            double accepted=100.0*samples.Count/Math.Max(1,frames-Warmup);acceptedRates.Add(accepted);
             Debug.Log("NN AVATAR GPU BLOCK / "+Blocks[phase].Size+" / "+Blocks[phase].Label+" / samples="+a.Length+
-                " / median ms="+m.ToString("F6")+" / p10="+a[6].ToString("F6")+" / p90="+a[57].ToString("F6")+" / spread="+spread.ToString("F2")+"%");
+                " / median ms="+m.ToString("F6")+" / p10="+a[6].ToString("F6")+" / p90="+a[57].ToString("F6")+" / spread="+spread.ToString("F2")+"% / valid rate="+accepted.ToString("F2")+"% / frames="+frames+" / zero ns="+zeroNs+
+                " / wrong count="+wrongCount+" / reference invalid="+referenceInvalid+" / reference median ms="+referenceMedians.Last().ToString("F6"));
             if(++phase<Blocks.Length){BeginPhase();return;}
             bool valid=true,improved=true;
             for(int i=0;i<2;i++)
@@ -247,15 +311,17 @@ namespace NekoNeko.NNToon
                 double am=(a1+a2)*.5,bm=(b1+b2)*.5;
                 double baseline=(medians[o+1]+medians[o+2])*.5;
                 double drift=Math.Max(Drift(a1,a2),Drift(b1,b2)),baseDrift=Drift(am,baseline);
-                double empty=medians[o],control=100*(baseline-empty)/Math.Max(.000001,baseline);
+                double reference=medians[o],control=100*(baseline-reference)/Math.Max(.000001,baseline);
+                double referenceDrift=100*(referenceMedians.Skip(o).Take(7).Max()-referenceMedians.Skip(o).Take(7).Min())/Math.Max(.000001,Median(referenceMedians.Skip(o).Take(7)));
+                double minAccepted=acceptedRates.Skip(o).Take(7).Min();
                 double spreadMax=spreads.Skip(o+1).Take(6).Max();
                 double gain=100*(am-bm)/am;
                 double noise=Math.Max(2,Math.Max(aa,Math.Max(drift,Math.Max(baseDrift,spreadMax))));
-                bool ok=aa<=10&&drift<=10&&baseDrift<=10&&spreadMax<=20&&control>=20&&baseline-empty>=.02;
+                bool ok=aa<=10&&drift<=10&&baseDrift<=10&&spreadMax<=20&&control>=20&&baseline-reference>=.02&&referenceDrift<=20&&minAccepted>=70;
                 bool gainClear=ok&&gain>noise;valid&=ok;improved&=gainClear;
                 Debug.Log("NN AVATAR GPU RESULT "+(ok?"MEASURED":"HOLD")+" / "+(i==0?512:1024)+" / A ms="+am.ToString("F6")+" / B ms="+bm.ToString("F6")+
                     " / reduction="+gain.ToString("F2")+"% / AA drift="+aa.ToString("F2")+"% / repeat drift="+drift.ToString("F2")+
-                    "% / baseline drift="+baseDrift.ToString("F2")+"% / spread="+spreadMax.ToString("F2")+"% / empty control="+control.ToString("F2")+
+                    "% / baseline drift="+baseDrift.ToString("F2")+"% / spread="+spreadMax.ToString("F2")+"% / fixed reference control="+control.ToString("F2")+"% / reference drift="+referenceDrift.ToString("F2")+"% / min valid rate="+minAccepted.ToString("F2")+
                     "% / conservative noise gate="+noise.ToString("F2")+"% / improvement beyond gate="+gainClear);
             }
             Stop("NN AVATAR GPU COMPLETE "+(!valid?"HOLD":improved?"MEASURED IMPROVEMENT":"MEASURED NO CLEAR IMPROVEMENT")+
@@ -265,10 +331,13 @@ namespace NekoNeko.NNToon
         {
             running=false;EditorApplication.update-=Tick;EditorApplication.playModeStateChanged-=PlayChanged;Application.logMessageReceived-=OnLog;
             if(recorder!=null)recorder.enabled=false;recorder=null;
+            if(referenceRecorder!=null)referenceRecorder.enabled=false;referenceRecorder=null;
             if(cam){if(begin!=null)cam.RemoveCommandBuffer(CameraEvent.BeforeForwardOpaque,begin);if(end!=null)cam.RemoveCommandBuffer(CameraEvent.AfterForwardAlpha,end);cam.targetTexture=null;}
             if(begin!=null){begin.Release();begin=null;}if(end!=null){end.Release();end=null;}
             if(scene.IsValid())EditorSceneManager.ClosePreviewScene(scene);scene=default;cam=null;
             if(rt){rt.Release();Object.DestroyImmediate(rt);}rt=null;
+            if(referenceMaterial)Object.DestroyImmediate(referenceMaterial);referenceMaterial=null;
+            if(referenceMesh)Object.DestroyImmediate(referenceMesh);referenceMesh=null;
             foreach(var m in copies.Values)if(m)Object.DestroyImmediate(m);copies.Clear();
             foreach(var m in meshes)if(m)Object.DestroyImmediate(m);meshes.Clear();entries.Clear();
             if(profilerChanged){profilerChanged=false;Profiler.SetAreaEnabled(ProfilerArea.GPU,oldArea);Profiler.enabled=oldProfiler;}
