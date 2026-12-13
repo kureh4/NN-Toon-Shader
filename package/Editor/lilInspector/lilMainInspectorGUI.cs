@@ -117,6 +117,36 @@ namespace NNToon
                 }
                 EditorGUILayout.EndVertical();
             }
+            string[] backlightProperties={"_NNGlobalMaskBacklightChannel","_NNBacklightInvert","_NNBacklightBias","_NNBacklightMaskStrength"};
+            if(targets.Length>0 && targets.All(t=>t is Material mt && mt.shader.name!="Hidden/NNToonOptimizerUnusedProfile" && backlightProperties.All(p=>mt.HasProperty(p)) && mt.HasProperty("_UseBacklight")))
+            {
+                var backlightEnabled=MaterialEditor.GetMaterialProperty(targets,"_UseBacklight");
+                if(backlightEnabled.hasMixedValue||backlightEnabled.floatValue>0.5f)
+                {
+                    EditorGUILayout.BeginVertical(boxOuter);
+                    EditorGUILayout.LabelField("逆光拡張 / 厚みマスク（Opaque本体）",customToggleFont);
+                    var transmissionChannel=MaterialEditor.GetMaterialProperty(targets,backlightProperties[0]);
+                    string[] transmissionChoices={"Off","1R","1G","1B","1A","2R","2G","2B","2A","3R","3G","3B","3A","4R","4G","4B","4A"};
+                    bool previousMixed=EditorGUI.showMixedValue;
+                    EditorGUI.showMixedValue=transmissionChannel.hasMixedValue;
+                    EditorGUI.BeginChangeCheck();
+                    int transmissionChoice=EditorGUILayout.Popup("透過マスク",Mathf.Clamp(Mathf.RoundToInt(transmissionChannel.floatValue),0,16),transmissionChoices);
+                    if(EditorGUI.EndChangeCheck()&&transmissionChoice>=0)
+                    {
+                        m_MaterialEditor.RegisterPropertyChangeUndo("逆光透過マスク");
+                        transmissionChannel.floatValue=transmissionChoice;
+                    }
+                    EditorGUI.showMixedValue=previousMixed;
+                    if(transmissionChannel.hasMixedValue||transmissionChannel.floatValue>0)
+                    {
+                        m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,backlightProperties[1]),"マスク反転");
+                        m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,backlightProperties[2]),"透過量補正");
+                        m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,backlightProperties[3]),"マスク強度");
+                    }
+                    EditorGUILayout.HelpBox("Global Maskの白い部分ほど逆光を通します。厚い部分が白いマップは反転してください。Global Maskが無効、またはOffの場合は従来の逆光になります。Mask 4は配列版のみ。独立したSSSではありません。",MessageType.Info);
+                    EditorGUILayout.EndVertical();
+                }
+            }
             string[] pathProperties={"_NNPathEnabled","_NNPathSource","_NNGlobalMaskPathGradient","_NNGlobalMaskPathMask","_NNPathColor","_NNPathGain","_NNPathWidth","_NNPathSoftness","_NNPathSpeed","_NNPathPhase"};
             if(targets.Length>0 && targets.All(t=>t is Material mt && mt.shader.name!="Hidden/NNToonOptimizerUnusedProfile" && pathProperties.All(p=>mt.HasProperty(p))))
             {
