@@ -8,12 +8,12 @@
   "packages": {
     "jp.nekoneko.nntoon": {
       "versions": {
-        "0.2.0-alpha.99": {
+        "0.2.0-alpha.100": {
           "name": "jp.nekoneko.nntoon",
           "displayName": "NN - Toon Shader (EXPERIMENTAL TEST)",
-          "version": "0.2.0-alpha.99",
+          "version": "0.2.0-alpha.100",
           "unity": "2022.3",
-          "description": "Experimental scalar mask packing: alpha.98 CPU and DX11 six-case parity reported PASS; add compiled binding audit and isolated synthetic GPU timing. No production optimizer changes.",
+          "description": "Experimental scalar mask packing: alpha.99 selected DX11 compiled fragment binding audit PASS 2/2 (62->59,53->50); GPU benchmark now runs in Play Mode with temporary profiler enable and cleanup. GPU measurement pending.",
           "author": {
             "name": "ねこねこ",
             "url": "https://github.com/kureh4"
@@ -21,9 +21,9 @@
           "license": "MIT",
           "vpmDependencies": {},
           "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
-          "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.99.zip",
+          "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.100.zip",
           "changelogUrl": "https://github.com/kureh4/NN-Toon-Shader/blob/dev/alpha96-scalar-mask-packing/docs/scalar-mask-packing-candidate.md",
-          "zipSHA256": "2e0a875ce76debc15e6a9b2f5690e45a3e2f157a6c93bce3f11728a0eb36038a"
+          "zipSHA256": "0b5bf8bdc5876e5bbed57929b6541150977ab7a56e1ecb3ecf7e3797a69e88b1"
         }
       }
     }
