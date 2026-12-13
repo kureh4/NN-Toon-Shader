@@ -327,8 +327,21 @@
         #define LIL_MAIN_GRADATION_MAP
     #endif
 
-    #if defined(LIL_FEATURE_MainColorAdjustMask)
-        #define LIL_SAMPLE_MainColorAdjustMask colorAdjustMask = LIL_SAMPLE_2D(_MainColorAdjustMask, sampler_MainTex, fd.uvMain).r
+    // Unreleased scalar-mask profile. Original UV/sampler and equations are unchanged.
+#if defined(NN_PACKED_SCALAR_MASKS)
+    #define NN_SAMPLE_ADJUST_MASK(s,uv) LIL_SAMPLE_2D(_NNPackedScalarMasks,s,uv).r
+    #define NN_SAMPLE_MAIN2_MASK(s,uv) LIL_SAMPLE_2D(_NNPackedScalarMasks,s,uv).g
+    #define NN_SAMPLE_MAIN3_MASK(s,uv) LIL_SAMPLE_2D(_NNPackedScalarMasks,s,uv).b
+    #define NN_SAMPLE_RIMSHADE_MASK(s,uv) LIL_SAMPLE_2D(_NNPackedScalarMasks,s,uv).a
+#else
+    #define NN_SAMPLE_ADJUST_MASK(s,uv) LIL_SAMPLE_2D(_MainColorAdjustMask,s,uv).r
+    #define NN_SAMPLE_MAIN2_MASK(s,uv) LIL_SAMPLE_2D(_Main2ndBlendMask,s,uv).r
+    #define NN_SAMPLE_MAIN3_MASK(s,uv) LIL_SAMPLE_2D(_Main3rdBlendMask,s,uv).r
+    #define NN_SAMPLE_RIMSHADE_MASK(s,uv) LIL_SAMPLE_2D(_RimShadeMask,s,uv).r
+#endif
+
+#if defined(LIL_FEATURE_MainColorAdjustMask)
+        #define LIL_SAMPLE_MainColorAdjustMask colorAdjustMask = NN_SAMPLE_ADJUST_MASK(sampler_MainTex, fd.uvMain)
     #else
         #define LIL_SAMPLE_MainColorAdjustMask
     #endif
@@ -856,7 +869,7 @@
                 color2nd *= LIL_GET_SUBTEX(_Main2ndTex, uv2nd);
             #endif
             #if defined(LIL_FEATURE_Main2ndBlendMask)
-                color2nd.a *= LIL_SAMPLE_2D(_Main2ndBlendMask, samp, fd.uvMain).r;
+                color2nd.a *= NN_SAMPLE_MAIN2_MASK(samp, fd.uvMain);
             #endif
 
             #if defined(LIL_FEATURE_Main2ndDissolveMask)
@@ -952,7 +965,7 @@
                 color3rd *= LIL_GET_SUBTEX(_Main3rdTex, uv3rd);
             #endif
             #if defined(LIL_FEATURE_Main3rdBlendMask)
-                color3rd.a *= LIL_SAMPLE_2D(_Main3rdBlendMask, samp, fd.uvMain).r;
+                color3rd.a *= NN_SAMPLE_MAIN3_MASK(samp, fd.uvMain);
             #endif
 
             #if defined(LIL_FEATURE_Main3rdDissolveMask)
@@ -1318,7 +1331,7 @@
             rim = NNTooningScale(_AAStrength, rim, _RimShadeBorder, _RimShadeBlur);
             rim *= _RimShadeColor.a;
             #if defined(LIL_FEATURE_RimShadeMask)
-                rim *= LIL_SAMPLE_2D(_RimShadeMask, samp, fd.uvMain).r;
+                rim *= NN_SAMPLE_RIMSHADE_MASK(samp, fd.uvMain);
             #endif
             fd.col.rgb = lerp(fd.col.rgb, fd.col.rgb * _RimShadeColor.rgb, rim);
         }

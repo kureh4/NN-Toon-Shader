@@ -1031,6 +1031,9 @@ uint _UdonForceSceneLighting;
 
 //------------------------------------------------------------------------------------------------------------------------------
 // Custom properties
+#if defined(NN_PACKED_SCALAR_MASKS)
+    TEXTURE2D(_NNPackedScalarMasks);
+#endif
 #if defined(LIL_BAKER)
     TEXTURE2D(_NNPoiRGBAMask);
     TEXTURE2D(_NNPoiRGBARAlbedoTex);

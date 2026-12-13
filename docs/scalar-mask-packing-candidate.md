@@ -1,0 +1,7 @@
+# Unreleased scalar mask packing candidate
+
+Main and VCC remain alpha.95. No new package version or public ZIP. This branch is independent of the previous depth rim candidate. Depth rim remains suspended. Four native single-red-channel masks use the same main UV and sampler in the audited Forward fragment code. A separate shader/pass profile binds one RGBA texture, while retaining original material property names and original shader paths. No production optimizer integration or automatic application.
+
+R = _MainColorAdjustMask, G = _Main2ndBlendMask, B = _Main3rdBlendMask, A = _RimShadeMask. Pack raw red bytes per authored mip; missing masks white. Accept readable linear RGBA32 with matching resolution, mip count and sampler settings only. Reject streaming and nonzero global mip limit. Do not resample or change source textures. sRGB, compressed, different resolution or sampling, animated/swapped masks and unsupported shader passes require further work or no conversion.
+
+The source-level candidate replaces four resource references with one in the audited pass; the expected three-slot saving is not a compiled resource measurement. No GPU speed or VRAM claim. CPU fixture is written but not run in Unity. Next gates: full shader variant compilation and actual binding count, native-vs-candidate spatial HDR comparisons for each mask and all together, default masks, custom mips, animated properties and texture swap guards, avatar compatibility in a duplicate project. No VCC publication until verified.
