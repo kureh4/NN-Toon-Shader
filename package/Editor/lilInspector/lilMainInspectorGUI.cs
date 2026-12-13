@@ -123,13 +123,13 @@ namespace NNToon
                 EditorGUILayout.BeginVertical(boxOuter);
                 EditorGUILayout.LabelField("Depth Rim / 深度リム（試験版）",customToggleFont);
                 var depthRimEnabled=MaterialEditor.GetMaterialProperty(targets,depthRimProperties[0]);
-                m_MaterialEditor.ShaderProperty(depthRimEnabled,"深度リム");
+                using(new EditorGUI.DisabledScope(true)) m_MaterialEditor.ShaderProperty(depthRimEnabled,"深度リム（描画停止中）");
                 if(depthRimEnabled.hasMixedValue||depthRimEnabled.floatValue>.5f)
                 {
                     string[] depthRimLabels={"HDRカラー","幅（px）","深度差（m）","柔らかさ（m）","強度"};
                     for(int depthRimIndex=1;depthRimIndex<depthRimProperties.Length;depthRimIndex++)
                         m_MaterialEditor.ShaderProperty(MaterialEditor.GetMaterialProperty(targets,depthRimProperties[depthRimIndex]),depthRimLabels[depthRimIndex-1]);
-                    EditorGUILayout.HelpBox("PCのOpaque本体用試験版。カメラ深度が必要です。ミラー・既知のステレオ描画バリアント・斜め投影は無効化。VRマルチパスを含む実機は未認証。深度を生成するライトを自動追加しません。",MessageType.Warning);
+                    EditorGUILayout.HelpBox("alpha.95 復旧版：テクスチャ参照上限超過のため深度リム描画を一時停止中。設定値は保持されます。",MessageType.Warning);
                 }
                 EditorGUILayout.EndVertical();
             }

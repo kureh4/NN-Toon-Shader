@@ -50,15 +50,13 @@ namespace NekoNeko.NNToon
                 if (GUILayout.Button("双方向変換コピーを生成（Opaque）")) Generate();
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("検証ツール", EditorStyles.boldLabel);
-            if (GUILayout.Button("最新機能の検証")) RunValidationSuite("Latest", LatestValidationSteps());
-            if (GUILayout.Button("全機能の一括検証"))
+            if (GUILayout.Button("最新機能の検証（復旧診断のみ）")) RecoveryAudit();
+            using (new EditorGUI.DisabledScope(true))
             {
-                if(EditorUtility.DisplayDialog("NN 一括検証","現時点の既存検証を順に実行します。多数の比較画像・ログが生成されます。各検証の間で中止できます。lilToon / 対応Poiyomiが未導入の場合は変換診断をHOLDとして記録します。元マテリアルは変更しません。","実行","キャンセル"))
-                    RunValidationSuite("Regression", RegressionValidationSteps());
+                GUILayout.Button("全機能の一括検証");
+                GUILayout.Button("選択素材の最適化・描画比較");
             }
-            using (new EditorGUI.DisabledScope(!material || !confirmed))
-                if (GUILayout.Button("選択素材の最適化・描画比較")) OptimizerRenderProbe();
-            EditorGUILayout.HelpBox("最新機能は現在の開発対象のみ。一括検証は既存テストの回帰確認です。最適化比較は画質検証であり、GPU速度の測定ではありません。",MessageType.Info);
+            EditorGUILayout.HelpBox("alpha.95 復旧版：深度リム描画と比較レンダリング検証を停止中。最新機能の検証は選択アバターの情報を読み取るだけです。マテリアル・Renderer・シーンを変更しません。",MessageType.Warning);
             using (new EditorGUI.DisabledScope(!confirmed || !material))
                 if (GUILayout.Button("選択マテリアルの描画比較Prefabを生成")) ComparisonPrefab();
             if (string.IsNullOrEmpty(report)) return;
@@ -66,6 +64,37 @@ namespace NekoNeko.NNToon
             scroll = EditorGUILayout.BeginScrollView(scroll);
             EditorGUILayout.TextArea(report, GUILayout.ExpandHeight(true));
             EditorGUILayout.EndScrollView();
+        }
+
+        private void RecoveryAudit()
+        {
+            var log=new StringBuilder("NN Toon / alpha.95 / read-only recovery audit\n");
+            log.AppendLine("DEPTH RIM SUSPENDED / no rendering performed; not a PASS");
+            var materials=new HashSet<Material>();
+            int renderers=0,disabled=0,missing=0;
+            if(material)materials.Add(material);
+            if(avatar)
+                foreach(var renderer in avatar.GetComponentsInChildren<Renderer>(true))
+                {
+                    renderers++;
+                    if(!renderer.enabled||!renderer.gameObject.activeInHierarchy)disabled++;
+                    foreach(var m in renderer.sharedMaterials)
+                    {
+                        if(m)materials.Add(m);else missing++;
+                    }
+                }
+            log.AppendLine("RENDERERS="+renderers+" / disabled or inactive="+disabled+" / empty material slots="+missing+" / unique materials="+materials.Count);
+            foreach(var m in materials.OrderBy(x=>x.name))
+            {
+                var shader=m.shader;
+                log.AppendLine("MATERIAL "+m.name+" / shader="+(shader?shader.name:"MISSING")+" / queue="+m.renderQueue+
+                    " / visibility enabled="+(m.HasProperty("_NNVisibilityEnabled")?m.GetFloat("_NNVisibilityEnabled").ToString():"n/a")+
+                    " / visibility normal="+(m.HasProperty("_NNVisibilityNormal")?m.GetFloat("_NNVisibilityNormal").ToString():"n/a")+
+                    " / cutoff="+(m.HasProperty("_Cutoff")?m.GetFloat("_Cutoff").ToString():"n/a")+
+                    " / main alpha="+(m.HasProperty("_Color")?m.GetColor("_Color").a.ToString():"n/a"));
+            }
+            log.AppendLine("No material changes, shader switching, preview rendering, or asset refresh performed.");
+            Finish(log);
         }
 
         // One registry for routine validation; add future fixtures here, not to OnGUI.
@@ -116,7 +145,7 @@ namespace NekoNeko.NNToon
         private void RunValidationSuite(string label,ValidationStep[] steps)
         {
             if(runningValidationSuite)return;
-            var summary=new StringBuilder("NN Toon / alpha.94 / "+label+" validation suite\n");
+            var summary=new StringBuilder("NN Toon / alpha.95 / "+label+" validation suite\n");
             var details=new StringBuilder();
             int completed=0,passed=0,held=0,diagnostics=0;
             bool cancelled=false;
@@ -423,7 +452,7 @@ namespace NekoNeko.NNToon
 
         private void ComparisonPrefab()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.94 / comparison prefab\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.95 / comparison prefab\n");
             Material copy = null; GameObject root = null; string folder = null;
             try
             {
@@ -708,7 +737,7 @@ namespace NekoNeko.NNToon
         }
         private void SemanticFixture()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.94 / semantic fixture\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.95 / semantic fixture\n");
             string folder = null;
             Texture2D scratch = null;
             try
@@ -1405,7 +1434,7 @@ namespace NekoNeko.NNToon
 
         private void DualEmissionFixture()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.94 / dual additive emission fixture\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.95 / dual additive emission fixture\n");
             string folder=null;
             try
             {
@@ -1544,7 +1573,7 @@ namespace NekoNeko.NNToon
 
         private void RGBANormalEmissionFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.94 / RGBA normal and emission cache fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.95 / RGBA normal and emission cache fixture\n");
             string folder=null;int passed=0;
             Texture2D mask=null,normal=null;
             try
@@ -1650,7 +1679,7 @@ namespace NekoNeko.NNToon
         // Actual production array builder: RGBA32 linear, distinct spatial patterns and ST per slot.
         private void GlobalEmissionArrayFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.94 / global emission array fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.95 / global emission array fixture\n");
             string folder=null;
             var masks=new Texture2D[4];
             Texture2DArray array=null;
@@ -1796,7 +1825,7 @@ namespace NekoNeko.NNToon
 
         private void DepthRimFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.94 / depth rim fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.95 / depth rim fixture\n");
             string folder=null;
             Material source=null;
             Texture2DArray array=null,albedo=null;
@@ -1887,7 +1916,7 @@ namespace NekoNeko.NNToon
 
         private void DepthRimOptimizerFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.94 / depth rim optimizer safety\n");
+            var log=new StringBuilder("NN Toon / alpha.95 / depth rim optimizer safety\n");
             Material source=null,copy=null;
             Texture2D a=null,b=null;
             AnimationClip clip=null;
@@ -1964,7 +1993,7 @@ namespace NekoNeko.NNToon
 
         private void BacklightSpatialFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.94 / spatial backlight thickness fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.95 / spatial backlight thickness fixture\n");
             string folder=null;
             var masks=new Texture2D[4];
             Texture2DArray array=null;
@@ -2099,7 +2128,7 @@ namespace NekoNeko.NNToon
 
         private void BacklightThicknessFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.94 / backlight thickness fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.95 / backlight thickness fixture\n");
             string folder=null;
             Material source=null;
             Texture2D mask=null;
@@ -2200,7 +2229,7 @@ namespace NekoNeko.NNToon
 
         private void FlipbookFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.94 / Flipbook array fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.95 / Flipbook array fixture\n");
             string folder=null;
             var frames=new Texture2D[4];
             Texture2DArray animation=null,maskArray=null;
@@ -2395,7 +2424,7 @@ namespace NekoNeko.NNToon
 
         private void PathingFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.94 / Pathing pilot fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.95 / Pathing pilot fixture\n");
             string folder=null;
             Texture2D mask=null;
             int passed=0,spatialPassed=0;
@@ -2520,7 +2549,7 @@ namespace NekoNeko.NNToon
 
         private void ExtraEmissionBlinkFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.94 / extra emission blink fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.95 / extra emission blink fixture\n");
             int passed=0,attempted=0;
             string folder=null;
             Texture2D mask=null;
@@ -2617,7 +2646,7 @@ namespace NekoNeko.NNToon
 
         private void EmissionCompositionFixture(bool includePathing)
         {
-            var log=new StringBuilder("NN Toon / alpha.94 / "+(includePathing?"Pathing and four emission":"four layer emission")+" composition fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.95 / "+(includePathing?"Pathing and four emission":"four layer emission")+" composition fixture\n");
             string compositionLabel=includePathing?"PATH COMPOSITION":"FOUR COMPOSITION";
             string folder=null;
             var masks=new Texture2D[4];
@@ -2837,7 +2866,7 @@ namespace NekoNeko.NNToon
 
         private void ExtraEmissionArrayFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.94 / extra emission spatial array fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.95 / extra emission spatial array fixture\n");
             string folder=null;
             var masks=new Texture2D[4];
             Texture2DArray array=null;
@@ -2951,7 +2980,7 @@ namespace NekoNeko.NNToon
 
         private void ExtraEmissionFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.94 / third and fourth additive emission fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.95 / third and fourth additive emission fixture\n");
             string folder=null;Texture2D mask=null;int passed=0;
             try
             {
@@ -3060,7 +3089,7 @@ namespace NekoNeko.NNToon
 
         private void LightEmissionFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.94 / light dependent emission fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.95 / light dependent emission fixture\n");
             int passed=0;
             try
             {
@@ -3162,7 +3191,7 @@ namespace NekoNeko.NNToon
 
         private void GlobalEmissionFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.94 / global emission mask fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.95 / global emission mask fixture\n");
             string folder=null;
             Texture2D globalMask=null,localMask=null;
             int passed=0,total=0;
@@ -3230,7 +3259,7 @@ namespace NekoNeko.NNToon
 
         private void EmissionMaskChannelFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.94 / emission mask channel fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.95 / emission mask channel fixture\n");
             string folder=null;
             int uniformPassed=0,spatialPassed=0,total=0;
             try
@@ -3342,7 +3371,7 @@ namespace NekoNeko.NNToon
 
         private void NativeGainVariantFixture()
         {
-            var log=new StringBuilder("NN Toon / alpha.94 / native HDR gain render-mode fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.95 / native HDR gain render-mode fixture\n");
             string folder=null;
             try
             {
@@ -3409,7 +3438,7 @@ namespace NekoNeko.NNToon
 
         private void NativeGainAndOptimizerTest()
         {
-            var log=new StringBuilder("NN Toon / alpha.94 / native HDR gain and optimizer fixture\n");
+            var log=new StringBuilder("NN Toon / alpha.95 / native HDR gain and optimizer fixture\n");
             string folder=null;
             Material source=null,folded=null,copy=null;
             Texture2D a=null,b=null,repeat=null;
@@ -3474,7 +3503,7 @@ namespace NekoNeko.NNToon
 
         private void RenderLatestFixture()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.94 / HDR isolated measurement\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.95 / HDR isolated measurement\n");
             string output=null;
             try
             {
@@ -3547,7 +3576,7 @@ namespace NekoNeko.NNToon
         }
         private void FeatureToggleDiagnostics()
         {
-            var log=new StringBuilder("NN Cross Converter / alpha.94 / synchronous feature diagnostics\n");
+            var log=new StringBuilder("NN Cross Converter / alpha.95 / synchronous feature diagnostics\n");
             string folder=null;
             try
             {
@@ -3653,7 +3682,7 @@ namespace NekoNeko.NNToon
 
         private void ShadowFixture()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.94 / multilayer shadow fixture\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.95 / multilayer shadow fixture\n");
             int passed=0;
             foreach(string dst in new[]{Lil,NN})
             {
@@ -3684,7 +3713,7 @@ namespace NekoNeko.NNToon
 
         private void OptimizerRenderProbe()
         {
-            var log=new StringBuilder("NN Optimizer / alpha.94 / isolated comparison\n");
+            var log=new StringBuilder("NN Optimizer / alpha.95 / isolated comparison\n");
             Material copy=null;Texture2D a=null,b=null,repeat=null;
             try
             {
@@ -3727,7 +3756,7 @@ namespace NekoNeko.NNToon
 
         private void Generate()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.94 / PARTIAL ONLY\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.95 / PARTIAL ONLY\n");
             int generated = 0, held = 0, same = 0;
             try
             {
@@ -3772,7 +3801,7 @@ namespace NekoNeko.NNToon
 
         private void SelfTest()
         {
-            var log = new StringBuilder("NN Cross Converter / alpha.94 / self-test\n");
+            var log = new StringBuilder("NN Cross Converter / alpha.95 / self-test\n");
             int passed = 0, held = 0, switchHeld = 0, switchPassed = 0;
             var tex = new Texture2D(2, 2);
             try
