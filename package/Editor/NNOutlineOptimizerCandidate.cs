@@ -30,7 +30,7 @@ namespace NekoNeko.NNToon
             return t==ShaderPropertyType.Int?m.GetInteger(p)==0:
                 (t==ShaderPropertyType.Float||t==ShaderPropertyType.Range)&&m.GetFloat(p)==0;
         }
-        static string CheckStatic(Material m,Shader target)
+        internal static string CheckStatic(Material m,Shader target)
         {
             if(!m||!m.shader||m.shader.name!=Source||m.GetTag("RenderType",false)!="Opaque")return "outline opaque only";
             if(!target||!target.isSupported)return "candidate shader unsupported";

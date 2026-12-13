@@ -16,7 +16,7 @@ namespace NekoNeko.NNToon
         public bool unusedProfile;
         public bool IsCurrent()
         {
-            if(!source || !generated || !generated.shader || generated.shader.name!=NNOptimizerPlanner.TargetShader(unusedProfile) ||
+            if(!source || !generated || !generated.shader || generated.shader.name!=NNOptimizerPlanner.TargetShader(source,unusedProfile) ||
                 EditorUtility.IsDirty(source) || buildTarget!=EditorUserBuildSettings.activeBuildTarget.ToString())return false;
             string p=AssetDatabase.GetAssetPath(source);
             return !string.IsNullOrEmpty(p) && NNOptimizerPlanner.StaticStateError(source,unusedProfile)==null &&
@@ -29,10 +29,57 @@ namespace NekoNeko.NNToon
         internal const string StaticShader="Hidden/NNToonOptimizerNoRGBANormal";
         internal const string UnusedShader="Hidden/NNToonOptimizerUnusedProfile";
         internal static string TargetShader(bool profile)=>profile?UnusedShader:StaticShader;
+        internal static bool SupportsSource(Material m)=>m && m.shader && (m.shader.name==NNGlobalMaskArrayBuilder.OriginalShader ||
+            m.shader.name=="Hidden/NNToonOutline" || m.shader.name=="Hidden/NNToonTransparent" ||
+            m.shader.name=="Hidden/NNToonTwoPassTransparentOutline");
+        internal static string TargetShader(Material m,bool profile)
+        {
+            if(!SupportsSource(m))return null;
+            switch(m.shader.name)
+            {
+                case "Hidden/NNToonOutline":return profile?"Hidden/NNToonOptimizerOutlineCandidate":null;
+                case "Hidden/NNToonTransparent":return profile?"Hidden/NNToonOptimizerTransparentCandidate":null;
+                case "Hidden/NNToonTwoPassTransparentOutline":return profile?"Hidden/NNToonOptimizerTwoPassTransparentOutlineCandidate":null;
+                default:return TargetShader(profile);
+            }
+        }
+        internal static Material BuildCopy(Material m,bool profile)
+        {
+            string error=StaticStateError(m,profile);
+            if(error!=null)throw new InvalidOperationException(error);
+            var target=Shader.Find(TargetShader(m,profile));
+            Material copy=null;
+            try
+            {
+                switch(m.shader.name)
+                {
+                    case "Hidden/NNToonOutline":copy=NNOutlineOptimizerCandidate.Copy(m,target);break;
+                    case "Hidden/NNToonTransparent":copy=NNTransparentOptimizerCandidate.Copy(m,target,0);break;
+                    case "Hidden/NNToonTwoPassTransparentOutline":copy=NNTransparentOptimizerCandidate.Copy(m,target,1);break;
+                    default:copy=NNGlobalMaskArrayBuilder.CopyTyped(m,target);break;
+                }
+                copy.SetOverrideTag("RenderType",m.GetTag("RenderType",false));
+                for(int i=0;i<m.passCount;i++)
+                {
+                    string p=m.GetPassName(i);
+                    if(string.IsNullOrEmpty(p))continue;
+                    if(copy.FindPass(p)<0)throw new InvalidOperationException("描画パス非互換: "+p);
+                    copy.SetShaderPassEnabled(p,m.GetShaderPassEnabled(p));
+                }
+                return copy;
+            }
+            catch{if(copy)Object.DestroyImmediate(copy);throw;}
+        }
         internal static readonly string[] ProfileSwitches={"_NNPoiRGBATextureEnabled","_NNPoiRGBAEmissionEnabled","_NNPoiRGBAPBREnabled","_NNGlobalMaskEnabled","_NNEmission3rdEnabled","_NNEmission4thEnabled","_NNPathEnabled","_NNDepthRimEnabled"};
         internal static string StaticStateError(Material m,bool profile=false)
         {
-            if(!m || !m.shader || m.shader.name!=NNGlobalMaskArrayBuilder.OriginalShader)return "通常Opaqueのみ対応";
+            if(!SupportsSource(m))return "対象外シェーダー";
+            string targetName=TargetShader(m,profile);
+            if(string.IsNullOrEmpty(targetName))return "この描画方式は未使用機能除外プロファイルのみ対応";
+            var target=Shader.Find(targetName);
+            if(m.shader.name=="Hidden/NNToonOutline")return NNOutlineOptimizerCandidate.CheckStatic(m,target);
+            if(m.shader.name=="Hidden/NNToonTransparent")return NNTransparentOptimizerCandidate.CheckStatic(m,target,0);
+            if(m.shader.name=="Hidden/NNToonTwoPassTransparentOutline")return NNTransparentOptimizerCandidate.CheckStatic(m,target,1);
             if(m.GetTag("RenderType",false)!="Opaque")return "Opaque以外は対象外";
             var s=Shader.Find(TargetShader(profile));
             if(!s || !s.isSupported)return "最適化シェーダー非対応";
@@ -103,7 +150,7 @@ namespace NekoNeko.NNToon
             Material copy=null;NNOptimizerStaticAsset info=null;bool matSaved=false,infoSaved=false;
             try
             {
-                copy=NNGlobalMaskArrayBuilder.CopyTyped(source,Shader.Find(TargetShader(profile)));
+                copy=BuildCopy(source,profile);
                 info=ScriptableObject.CreateInstance<NNOptimizerStaticAsset>();
                 info.source=source;info.generated=copy;info.unusedProfile=profile;info.sourceHash=AssetDatabase.GetAssetDependencyHash(sourcePath).ToString();
                 info.buildTarget=EditorUserBuildSettings.activeBuildTarget.ToString();
@@ -151,6 +198,8 @@ namespace NekoNeko.NNToon
             EditorGUILayout.HelpBox("候補検査と一括生成は元データを変更しません。適用ボタンのみ選択アバターのRenderer参照を変更します。ビルド生成アニメーションや実描画は別途検証が必要です。", MessageType.Info);
             using (new EditorGUI.DisabledScope(!root))
                 if (GUILayout.Button("候補を検査")) Scan();
+            using (new EditorGUI.DisabledScope(!CanEditRoot()))
+                if (GUILayout.Button("コピー・復元の事前検証（元データ変更なし）")) RoundTrip();
             EditorGUILayout.Space();
             acknowledged = EditorGUILayout.ToggleLeft("静的用途を確認（動的・ビルド生成の変更は保証外）", acknowledged);
             using (new EditorGUI.DisabledScope(!CanEditRoot() || !acknowledged))
@@ -176,11 +225,11 @@ namespace NekoNeko.NNToon
             Material copy = null;
             try
             {
-                copy = NNGlobalMaskArrayBuilder.CopyTyped(m, Shader.Find(NNOptimizerPlanner.TargetShader(unused)));
+                copy = NNOptimizerPlanner.BuildCopy(m, unused);
                 string[] visibility = { "_NNVisibilityEnabled", "_NNVisibilityNormal", "_NNVisibilityMirrorVR",
                     "_NNVisibilityMirrorDesktop", "_NNVisibilityCameraVR", "_NNVisibilityCameraDesktop", "_NNVisibilityScreenshot" };
                 if (!m.HasProperty("_Color") || !copy.HasProperty("_Color") || copy.GetColor("_Color") != m.GetColor("_Color") ||
-                    visibility.Any(p => !m.HasProperty(p) || !copy.HasProperty(p) || m.GetFloat(p) != copy.GetFloat(p)))
+                    visibility.Any(p => m.HasProperty(p) && (!copy.HasProperty(p) || m.GetFloat(p) != copy.GetFloat(p))))
                     return "色または表示制御の保持に失敗";
                 return null;
             }
@@ -199,20 +248,20 @@ namespace NekoNeko.NNToon
                     .Where(a => a.runtimeAnimatorController).SelectMany(a => a.runtimeAnimatorController.animationClips))
                     .Where(c => c).Distinct().ToArray();
                 int unused = 0, normal = 0, blocked = 0, other = 0;
-                log.AppendLine("NN Optimizer audit / alpha.38 / read-only");
+                log.AppendLine("NN Optimizer audit / alpha.108 / read-only");
                 log.AppendLine("Materials: " + mats.Length + " / AnimationClips: " + clips.Length);
                 foreach (var m in mats.OrderBy(m => m.name))
                 {
-                    if (!m.shader || m.shader.name != NNGlobalMaskArrayBuilder.OriginalShader)
+                    if (!NNOptimizerPlanner.SupportsSource(m))
                     { other++; continue; }
                     string a = Evaluate(m, clips, true);
-                    if (a == null) { unused++; log.AppendLine("CANDIDATE 5機能除外: " + m.name); continue; }
+                    if (a == null) { unused++; log.AppendLine("CANDIDATE 未使用機能除外: " + m.name); continue; }
                     string b = Evaluate(m, clips, false);
-                    if (b == null) { normal++; log.AppendLine("CANDIDATE RGBA法線除外: " + m.name + " / 5機能保留: " + a); continue; }
+                    if (b == null) { normal++; log.AppendLine("CANDIDATE RGBA法線除外: " + m.name + " / 未使用機能保留: " + a); continue; }
                     blocked++;
                     log.AppendLine("KEEP: " + m.name + " / " + a + " / " + b);
                 }
-                log.AppendLine("Summary: 5機能=" + unused + " / 法線のみ=" + normal + " / 保留=" + blocked + " / 対象外=" + other);
+                log.AppendLine("Summary: 未使用機能=" + unused + " / 法線のみ=" + normal + " / 保留=" + blocked + " / 対象外=" + other);
                 log.AppendLine("元データ変更なし。自動置換なし。描画・VRChat実機は未検証。");
             }
             catch (Exception e) { log.AppendLine("検査中断: " + e.Message); }
@@ -246,7 +295,7 @@ namespace NekoNeko.NNToon
                 source.GetColor("_Color") != copy.GetColor("_Color")) return false;
             string[] props = { "_NNVisibilityEnabled", "_NNVisibilityNormal", "_NNVisibilityMirrorVR",
                 "_NNVisibilityMirrorDesktop", "_NNVisibilityCameraVR", "_NNVisibilityCameraDesktop", "_NNVisibilityScreenshot" };
-            return props.All(p => source.HasProperty(p) && copy.HasProperty(p) && source.GetFloat(p) == copy.GetFloat(p));
+            return props.All(p => !source.HasProperty(p) || (copy.HasProperty(p) && source.GetFloat(p) == copy.GetFloat(p)));
         }
 
         private void Generate()
@@ -254,14 +303,16 @@ namespace NekoNeko.NNToon
             if (!CanEditRoot() || !acknowledged) return;
             batch.Clear();
             generatedFor = root;
-            var log = new System.Text.StringBuilder("NN Optimizer batch / alpha.38 / generate only\n");
+            var log = new System.Text.StringBuilder("NN Optimizer batch / alpha.108 / generate only\n");
             try
             {
                 var clips = CurrentClips();
                 var candidates = new List<KeyValuePair<Material, bool>>();
                 foreach (var m in CurrentMaterials().OrderBy(m => m.name))
                 {
-                    if (!m.shader || m.shader.name != NNGlobalMaskArrayBuilder.OriginalShader) continue;
+                    if (!NNOptimizerPlanner.SupportsSource(m)) continue;
+                    if(root.GetComponentsInChildren<Renderer>(true).Any(r=>r.HasPropertyBlock()&&r.sharedMaterials.Contains(m)))
+                    {log.AppendLine("KEEP (PropertyBlock): "+m.name);continue;}
                     if (!EditorUtility.IsPersistent(m) || EditorUtility.IsDirty(m))
                     { log.AppendLine("KEEP (元マテリアル未保存): " + m.name); continue; }
                     if (Evaluate(m, clips, true) == null) candidates.Add(new KeyValuePair<Material, bool>(m, true));
@@ -309,21 +360,22 @@ namespace NekoNeko.NNToon
         private void Apply()
         {
             if (!CanEditRoot() || !acknowledged || generatedFor != root || batch.Count == 0) return;
-            var log = new System.Text.StringBuilder("NN Optimizer batch / alpha.38 / apply\n");
+            var log = new System.Text.StringBuilder("NN Optimizer batch / alpha.108 / apply\n");
             try
             {
                 var clips = CurrentClips();
                 var map = new Dictionary<Material, Material>();
+                var blockedMaterials=new HashSet<Material>(root.GetComponentsInChildren<Renderer>(true).Where(r=>r.HasPropertyBlock()).SelectMany(r=>r.sharedMaterials));
                 foreach (var info in batch)
                 {
-                    if (!info || !info.IsCurrent() || EditorUtility.IsDirty(info.generated) ||
+                    if (!info || !info.IsCurrent() || blockedMaterials.Contains(info.source) || EditorUtility.IsDirty(info.generated) ||
                         !PreservesKeyValues(info.source, info.generated) || Evaluate(info.source, clips, info.unusedProfile) != null)
                     { log.AppendLine("KEEP: 生成後に状態変化・検査不合格"); continue; }
                     // Detect manual changes in the generated copy, not just color/visibility.
                     Material expected = null;
                     try
                     {
-                        expected = NNGlobalMaskArrayBuilder.CopyTyped(info.source, info.generated.shader);
+                        expected = NNOptimizerPlanner.BuildCopy(info.source, info.unusedProfile);
                         if (!SameMaterialValues(expected, info.generated))
                         { log.AppendLine("KEEP (生成コピー変更): " + info.source.name); continue; }
                         map[info.source] = info.generated;
@@ -338,14 +390,15 @@ namespace NekoNeko.NNToon
             report = log.ToString(); Debug.Log(report);
         }
 
-        private static bool SameMaterialValues(Material a, Material b)
+        internal static bool SameMaterialValues(Material a, Material b)
         {
             if (!a || !b || a.shader != b.shader || a.renderQueue != b.renderQueue ||
                 a.enableInstancing != b.enableInstancing || a.doubleSidedGI != b.doubleSidedGI ||
                 a.globalIlluminationFlags != b.globalIlluminationFlags ||
                 !new HashSet<string>(a.shaderKeywords).SetEquals(b.shaderKeywords)) return false;
-            foreach (string pass in new[] { "FORWARD", "FORWARD_ADD", "SHADOW_CASTER", "META" })
-                if (a.GetShaderPassEnabled(pass) != b.GetShaderPassEnabled(pass)) return false;
+            if(a.GetTag("RenderType",false)!=b.GetTag("RenderType",false))return false;
+            foreach (string pass in Enumerable.Range(0,a.passCount).Select(a.GetPassName).Where(p=>!string.IsNullOrEmpty(p)).Distinct())
+                if (b.FindPass(pass)<0 || a.GetShaderPassEnabled(pass) != b.GetShaderPassEnabled(pass)) return false;
             var shader = a.shader;
             for (int i = 0; i < shader.GetPropertyCount(); i++)
             {
@@ -367,10 +420,76 @@ namespace NekoNeko.NNToon
             return true;
         }
 
+        private void RoundTrip()
+        {
+            if(!CanEditRoot())return;
+            var copies=new Dictionary<Material,Material>();var log=new System.Text.StringBuilder("NN OPTIMIZER ROUNDTRIP / alpha.108 / temporary preview\n");
+            UnityEngine.SceneManagement.Scene scene=default;
+            try
+            {
+                var clips=CurrentClips();int held=0,passed=0,slots=0;
+                var renderers=root.GetComponentsInChildren<Renderer>(true);
+                foreach(var m in CurrentMaterials().Where(NNOptimizerPlanner.SupportsSource))
+                {
+                    if(renderers.Any(r=>r.sharedMaterials.Contains(m)&&r.HasPropertyBlock()))
+                    {held++;log.AppendLine("HOLD / "+m.name+" / property block");continue;}
+                    bool profile=Evaluate(m,clips,true)==null;
+                    if(!profile&&Evaluate(m,clips,false)!=null){held++;log.AppendLine("HOLD / "+m.name+" / eligibility");continue;}
+                    var copy=NNOptimizerPlanner.BuildCopy(m,profile);copies.Add(m,copy);
+                    Material expected=null;
+                    try
+                    {
+                        expected=NNOptimizerPlanner.BuildCopy(m,profile);
+                        if(!SameMaterialValues(expected,copy)||!PreservesKeyValues(m,copy))
+                            throw new InvalidOperationException("copy mismatch "+m.name);
+                    }
+                    finally{if(expected)Object.DestroyImmediate(expected);}
+                }
+                scene=UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+                var reverse=copies.ToDictionary(k=>k.Value,k=>k.Key);
+                foreach(var r in renderers)
+                {
+                    var original=r.sharedMaterials;
+                    if(!original.Any(m=>m&&copies.ContainsKey(m)))continue;
+                    var go=new GameObject("NN Temporary Slots");
+                    UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go,scene);
+                    var preview=go.AddComponent<MeshRenderer>();
+                    preview.sharedMaterials=original;
+                    var a=preview.sharedMaterials;
+                    int count=MapSlots(a,copies);
+                    preview.sharedMaterials=a;
+                    var applied=preview.sharedMaterials;
+                    bool applyOK=applied.Length==original.Length && applied.SequenceEqual(original.Select(m=>m&&copies.TryGetValue(m,out var v)?v:m));
+                    int restored=MapSlots(applied,reverse);
+                    preview.sharedMaterials=applied;
+                    bool ok=applyOK&&count==restored&&preview.sharedMaterials.SequenceEqual(original)&&r.sharedMaterials.SequenceEqual(original);
+                    if(!ok)throw new InvalidOperationException("slot roundtrip mismatch "+r.name);
+                    slots+=count;passed++;
+                }
+                log.AppendLine("NN OPTIMIZER ROUNDTRIP "+(copies.Count>0&&passed>0&&held==0?"PASS":"HOLD")+" / materials="+copies.Count+" / held="+held+" / renderers="+passed+" / slots="+slots+" / clips="+clips.Length+" / temporary only / persistent save and real apply not tested");
+            }
+            catch(Exception e){log.AppendLine("NN OPTIMIZER ROUNDTRIP HOLD / "+e);}
+            finally
+            {
+                if(scene.IsValid())UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
+                foreach(var m in copies.Values)if(m)Object.DestroyImmediate(m);
+            }
+            report=log.ToString();Debug.Log(report);
+        }
+
+        private static int MapSlots(Material[] materials,Dictionary<Material,Material> map)
+        {
+            int count=0;
+            for(int i=0;i<materials.Length;i++)
+                if(materials[i]&&map.TryGetValue(materials[i],out var next)&&next&&next!=materials[i])
+                {materials[i]=next;count++;}
+            return count;
+        }
+
         private void Restore()
         {
             if (!CanEditRoot()) return;
-            var log = new System.Text.StringBuilder("NN Optimizer batch / alpha.38 / restore\n");
+            var log = new System.Text.StringBuilder("NN Optimizer batch / alpha.108 / restore\n");
             try
             {
                 var map = new Dictionary<Material, Material>();
@@ -402,11 +521,9 @@ namespace NekoNeko.NNToon
             {
                 if (apply && renderer.HasPropertyBlock()) continue;
                 var materials = renderer.sharedMaterials;
-                bool changed = false;
-                for (int i = 0; i < materials.Length; i++)
-                    if (materials[i] && map.TryGetValue(materials[i], out var next) && next && next != materials[i])
-                    { materials[i] = next; changed = true; slots++; }
-                if (changed) changes.Add(new KeyValuePair<Renderer, Material[]>(renderer, materials));
+                int changed=MapSlots(materials,map);
+                slots+=changed;
+                if (changed>0) changes.Add(new KeyValuePair<Renderer, Material[]>(renderer, materials));
             }
             if (changes.Count == 0) return 0;
             Undo.IncrementCurrentGroup();
@@ -444,7 +561,7 @@ namespace NekoNeko.NNToon
         }
         private void OnGUI()
         {
-            EditorGUILayout.HelpBox("通常Opaqueの最適化コピーを生成します。元マテリアル・Renderer・アニメーションは変更しません。",MessageType.Info);
+            EditorGUILayout.HelpBox("通常・アウトライン・対応透明描画の静的最適化コピーを生成します。元マテリアル・Renderer・アニメーションは変更しません。",MessageType.Info);
             EditorGUI.BeginChangeCheck();
             source=(Material)EditorGUILayout.ObjectField("元マテリアル",source,typeof(Material),false);
             if(EditorGUI.EndChangeCheck()){risks=null;packingRisks=null;acknowledged=false;}
@@ -469,8 +586,10 @@ namespace NekoNeko.NNToon
             }
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("コンパイル時除外",EditorStyles.boldLabel);
+            if(NNOptimizerPlanner.SupportsSource(source)&&source.shader.name!=NNGlobalMaskArrayBuilder.OriginalShader)unusedProfile=true;
             EditorGUI.BeginChangeCheck();
-            unusedProfile=EditorGUILayout.ToggleLeft("5機能OFF専用プロファイル（法線・カラー画像・発光・PBR・Global Mask）",unusedProfile);
+            using(new EditorGUI.DisabledScope(source.shader && source.shader.name!=NNGlobalMaskArrayBuilder.OriginalShader))
+                unusedProfile=EditorGUILayout.ToggleLeft("未使用機能除外プロファイル（描画方式に応じて自動判定）",unusedProfile);
             if(EditorGUI.EndChangeCheck()){risks=null;acknowledged=false;}
             string error=NNOptimizerPlanner.StaticStateError(source,unusedProfile);
             if(error!=null)EditorGUILayout.HelpBox(error,MessageType.Warning);
@@ -489,7 +608,7 @@ namespace NekoNeko.NNToon
             EditorGUILayout.HelpBox("検査は保存済みAnimationClipが対象。動的生成、外部スクリプト、MaterialPropertyBlock、ビルド時の追加処理は検出保証外。除外後はRGBA法線をONにしても反映されません。",MessageType.Warning);
             acknowledged=EditorGUILayout.ToggleLeft("静的用途を確認し、別コピーのみ生成する",acknowledged);
             using(new EditorGUI.DisabledScope(error!=null||risks==null||risks.Count!=0||scannedSource!=source||!acknowledged))
-            if(GUILayout.Button(unusedProfile?"5機能除外コピーを生成":"RGBA法線除外コピーを生成"))
+            if(GUILayout.Button(unusedProfile?"未使用機能除外コピーを生成":"RGBA法線除外コピーを生成"))
             {
                 string p=EditorUtility.SaveFilePanelInProject("最適化コピー",source.name+"_NNOpt","mat","別コピーとして保存");
                 if(!string.IsNullOrEmpty(p))
@@ -510,7 +629,8 @@ namespace NekoNeko.NNToon
                 .Where(a=>a && a.generated==m).Take(2).ToArray();
             if(matches.Length!=1){EditorGUILayout.HelpBox("管理情報なし・重複",MessageType.Warning);return;}
             var info=matches[0];
-            EditorGUILayout.LabelField(info.unusedProfile?"除外：RGBA法線・カラー画像・発光・PBR・Global Mask":"除外：RGBA法線");
+            EditorGUILayout.LabelField(info.unusedProfile?"除外：未使用機能プロファイル（描画方式別）":"除外：RGBA法線");
+            EditorGUILayout.LabelField("最適化方式",info.generated.shader.name);
             EditorGUILayout.LabelField(info.IsCurrent()?"元データ一致（アニメーションは別途再検査）":"元データ変更・再生成が必要");
             if(info.source && GUILayout.Button("元マテリアルを選択（復元用）"))
             {Selection.activeObject=info.source;EditorGUIUtility.PingObject(info.source);}

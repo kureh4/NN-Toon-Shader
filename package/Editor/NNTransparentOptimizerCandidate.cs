@@ -31,7 +31,7 @@ namespace NekoNeko.NNToon
             return t==ShaderPropertyType.Int?m.GetInteger(p)==0:
                 (t==ShaderPropertyType.Float||t==ShaderPropertyType.Range)&&m.GetFloat(p)==0;
         }
-        static string CheckStatic(Material m,Shader target,int profile)
+        internal static string CheckStatic(Material m,Shader target,int profile)
         {
             if(!m||!m.shader||m.shader.name!=Sources[profile])return "transparent profile mismatch";
             if(!target||!target.isSupported)return "candidate shader unsupported";
