@@ -110,11 +110,11 @@ namespace NekoNeko.NNToon
                     source=new Material(original);
                     source.SetTexture("_MainTex",Texture2D.whiteTexture);
                     source.SetColor("_Color",new Color(.25f,.45f,.65f,1));
-                    source.SetInteger("_UseShadow",0);
+                    SetToggle(source,"_UseShadow",0);
                     source.SetVector("_MainTexHSVG",mode==0||mode==4||mode==5?new Vector4(.3f,.7f,.75f,1):new Vector4(0,1,1,1));
-                    source.SetInteger("_UseMain2ndTex",mode==1||mode==4||mode==5?1:0);
-                    source.SetInteger("_UseMain3rdTex",mode==2||mode==4||mode==5?1:0);
-                    source.SetInteger("_UseRimShade",mode==3||mode==4||mode==5?1:0);
+                    SetToggle(source,"_UseMain2ndTex",mode==1||mode==4||mode==5?1:0);
+                    SetToggle(source,"_UseMain3rdTex",mode==2||mode==4||mode==5?1:0);
+                    SetToggle(source,"_UseRimShade",mode==3||mode==4||mode==5?1:0);
                     source.SetTexture("_Main2ndTex",Texture2D.whiteTexture);
                     source.SetTexture("_Main3rdTex",Texture2D.whiteTexture);
                     source.SetColor("_Color2nd",new Color(.8f,.15f,.3f,.7f));
@@ -174,6 +174,25 @@ namespace NekoNeko.NNToon
                 foreach(var t in masks)if(t)UnityEngine.Object.DestroyImmediate(t);
                 if(packed)UnityEngine.Object.DestroyImmediate(packed);
             }
+        }
+
+        // ShaderLab legacy Int is float-backed; true Integer uses separate storage.
+        private static void SetToggle(Material material,string property,int value)
+        {
+            int index=material.shader.FindPropertyIndex(property);
+            if(index<0)throw new InvalidOperationException("Missing toggle: "+property);
+            var type=material.shader.GetPropertyType(index);
+            if(type==UnityEngine.Rendering.ShaderPropertyType.Int)
+            {
+                material.SetInteger(property,value);
+                if(material.GetInteger(property)!=value)throw new InvalidOperationException("Toggle readback mismatch: "+property);
+            }
+            else if(type==UnityEngine.Rendering.ShaderPropertyType.Float || type==UnityEngine.Rendering.ShaderPropertyType.Range)
+            {
+                material.SetFloat(property,value);
+                if(material.GetFloat(property)!=value)throw new InvalidOperationException("Toggle readback mismatch: "+property);
+            }
+            else throw new InvalidOperationException("Unsupported toggle type: "+property+" / "+type);
         }
 
         private static float Diff(Color a,Color b)=>Mathf.Max(Mathf.Abs(a.r-b.r),Mathf.Abs(a.g-b.g),Mathf.Abs(a.b-b.b),Mathf.Abs(a.a-b.a));
