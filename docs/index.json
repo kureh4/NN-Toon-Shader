@@ -1549,6 +1549,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.89.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "cbaa6ac297fde5c730c3a0a77c5bb725c107fc8e7946d5731a3fe1a1f87771cd"
+        },
+        "0.2.0-alpha.90": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.90",
+          "unity": "2022.3",
+          "description": "Fix backlight thickness fixture to use readable linear RGBA32 masks with exact byte-based reference weights; shader and array validation unchanged.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.90.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "56e3a1c6edc2439bd191303b3687b1a8eca518ba2fddc4b58c78365b57cb2d50"
         }
       }
     }
