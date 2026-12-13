@@ -96,7 +96,12 @@ namespace NekoNeko.NNToon
         CustomSampler markerA,markerB;
         Recorder recA,recB;
         bool running,profilerChanged,oldProfilerEnabled,oldGpuArea;
-        int frames,lastFrame;
+        int frames,lastFrame,phase;
+        Mesh benchmarkMesh;
+        Matrix4x4 benchmarkMatrix;
+        int passA,passB;
+        readonly List<double> reductions=new List<double>();
+        static readonly string[] PhaseNames={"AA control 512 ABBA","AB 512 ABBA","AB 512 BAAB","AB 1024 ABBA"};
         double deadline;
         string status="空の検証用シーンでPlay Modeに入り、検証開始を押してください。";
         readonly List<double> samplesA=new List<double>(),samplesB=new List<double>();
@@ -131,7 +136,7 @@ namespace NekoNeko.NNToon
                 if(PlayerSettings.graphicsJobs)throw new InvalidOperationException("GPU profiling unsupported with Graphics Jobs enabled");
                 oldProfilerEnabled=Profiler.enabled;oldGpuArea=Profiler.GetAreaEnabled(ProfilerArea.GPU);profilerChanged=true;
                 Profiler.SetAreaEnabled(ProfilerArea.GPU,true);Profiler.enabled=true;
-                samplesA.Clear();samplesB.Clear();frames=0;lastFrame=-1;failure=null;
+                samplesA.Clear();samplesB.Clear();reductions.Clear();phase=0;frames=0;lastFrame=-1;failure=null;
                 Application.logMessageReceived+=OnLog;
                 scene=EditorSceneManager.NewPreviewScene();
                 var camGO=new GameObject("NN Mask GPU Camera",typeof(Camera));
@@ -171,17 +176,31 @@ namespace NekoNeko.NNToon
                 for(int ch=0;ch<4;ch++)original.SetTexture(MaskNames[ch],masks[ch]);
                 candidate=NNGlobalMaskArrayBuilder.CopyTyped(original,target);candidate.SetTexture("_NNPackedScalarMasks",packed);
                 renderer.sharedMaterial=original;
-                int pa=original.FindPass("FORWARD"),pb=candidate.FindPass("FORWARD");
-                if(pa<0||pb<0)throw new InvalidOperationException("FORWARD pass missing");
-                rt=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear);
+                passA=original.FindPass("FORWARD");passB=candidate.FindPass("FORWARD");
+                if(passA<0||passB<0)throw new InvalidOperationException("FORWARD pass missing");
+                benchmarkMesh=sphere.GetComponent<MeshFilter>().sharedMesh;benchmarkMatrix=sphere.transform.localToWorldMatrix;
+                BeginPhase();
+                running=true;EditorApplication.update+=Tick;EditorApplication.playModeStateChanged+=OnPlayModeChange;
+            }
+            catch(Exception e){Stop("SCALAR MASK GPU HOLD / "+e.Message);}
+        }
+
+        void BeginPhase()
+        {
+                if(recA!=null)recA.enabled=false;if(recB!=null)recB.enabled=false;
+                if(commands!=null){camera.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque,commands);commands.Release();commands=null;}
+                if(rt){camera.targetTexture=null;rt.Release();Object.DestroyImmediate(rt);rt=null;}
+                samplesA.Clear();samplesB.Clear();frames=0;lastFrame=-1;
+                int size=phase==3?1024:Size;
+                rt=new RenderTexture(size,size,24,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear);
                 rt.antiAliasing=1;rt.useMipMap=false;if(!rt.Create())throw new InvalidOperationException("RT creation failed");camera.targetTexture=rt;
-                markerA=CustomSampler.Create("NN Scalar Mask A Native",true);markerB=CustomSampler.Create("NN Scalar Mask B Packed",true);
+                markerA=CustomSampler.Create("NN Scalar Mask A phase "+phase,true);markerB=CustomSampler.Create("NN Scalar Mask B phase "+phase,true);
                 recA=markerA.GetRecorder();recB=markerB.GetRecorder();
                 if(!recA.isValid||!recB.isValid)throw new InvalidOperationException("GPU markers invalid");
                 commands=new CommandBuffer{name="NN Mask ABBA paired synthetic draws"};
-                var mesh=sphere.GetComponent<MeshFilter>().sharedMesh;var matrix=sphere.transform.localToWorldMatrix;
-                AddGroup(markerA,mesh,matrix,original,pa);AddGroup(markerB,mesh,matrix,candidate,pb);
-                AddGroup(markerB,mesh,matrix,candidate,pb);AddGroup(markerA,mesh,matrix,original,pa);
+                var bmat=phase==0?original:candidate;int bp=phase==0?passA:passB;
+                if(phase==2){AddGroup(markerB,benchmarkMesh,benchmarkMatrix,bmat,bp);AddGroup(markerA,benchmarkMesh,benchmarkMatrix,original,passA);AddGroup(markerA,benchmarkMesh,benchmarkMatrix,original,passA);AddGroup(markerB,benchmarkMesh,benchmarkMatrix,bmat,bp);}
+                else{AddGroup(markerA,benchmarkMesh,benchmarkMatrix,original,passA);AddGroup(markerB,benchmarkMesh,benchmarkMatrix,bmat,bp);AddGroup(markerB,benchmarkMesh,benchmarkMatrix,bmat,bp);AddGroup(markerA,benchmarkMesh,benchmarkMatrix,original,passA);}
                 camera.AddCommandBuffer(CameraEvent.AfterForwardOpaque,commands);
                 bool oldAsync=ShaderUtil.allowAsyncCompilation;
                 try{ShaderUtil.allowAsyncCompilation=false;camera.Render();}
@@ -189,9 +208,7 @@ namespace NekoNeko.NNToon
                 if(failure!=null)throw new InvalidOperationException(failure);
                 recA.enabled=true;recB.enabled=true;
                 deadline=EditorApplication.timeSinceStartup+45;
-                running=true;EditorApplication.update+=Tick;EditorApplication.playModeStateChanged+=OnPlayModeChange;status="Warmup / "+SystemInfo.graphicsDeviceName;
-            }
-            catch(Exception e){Stop("SCALAR MASK GPU HOLD / "+e.Message);}
+                status="Warmup / "+PhaseNames[phase]+" / "+SystemInfo.graphicsDeviceName;
         }
 
         void AddGroup(CustomSampler marker,Mesh mesh,Matrix4x4 matrix,Material material,int pass)
@@ -228,7 +245,7 @@ namespace NekoNeko.NNToon
                     if(samplesA.Count>=Samples){Report();return;}
                     camera.Render();
                 }
-                status="Warmup/frame "+frames+" / valid paired samples "+samplesA.Count+"/"+Samples;
+                status="Phase "+(phase+1)+"/4 "+PhaseNames[phase]+" / frame "+frames+" / valid paired samples "+samplesA.Count+"/"+Samples;
                 EditorApplication.QueuePlayerLoopUpdate();Repaint();
             }
             catch(Exception e){Stop("SCALAR MASK GPU HOLD / "+e.Message);}
@@ -242,10 +259,16 @@ namespace NekoNeko.NNToon
         {
             double a=Median(samplesA),b=Median(samplesB);
             double paired=Median(samplesA.Zip(samplesB,(x,y)=>100*(x-y)/x));
-            Stop("SCALAR MASK GPU MEASURED / samples="+samplesA.Count+" / "+SystemInfo.graphicsDeviceName+
-                " / DX11 synthetic FORWARD / "+Size+"x"+Size+" / ABBA "+Draws+" draws per block / median ms per draw A="+a.ToString("F6")+
+            reductions.Add(paired);
+            Debug.Log("SCALAR MASK GPU PHASE "+PhaseNames[phase]+" / samples="+samplesA.Count+" / "+SystemInfo.graphicsDeviceName+
+                " / DX11 synthetic FORWARD / "+Draws+" draws per block / median ms per draw A="+a.ToString("F6")+
                 " B="+b.ToString("F6")+" / paired median reduction="+paired.ToString("F2")+"% / A range="+samplesA.Min().ToString("F6")+".."+samplesA.Max().ToString("F6")+
                 " / B range="+samplesB.Min().ToString("F6")+".."+samplesB.Max().ToString("F6")+" / not VRChat FPS");
+            if(++phase<PhaseNames.Length){BeginPhase();return;}
+            bool control=Math.Abs(reductions[0])<=10;
+            bool order=Math.Abs(reductions[1]-reductions[2])<=10;
+            bool positive=reductions.Skip(1).All(x=>x>0);
+            Stop("SCALAR MASK GPU REPEAT "+(control&&order&&positive?"PASS":"HOLD")+" / AA bias="+reductions[0].ToString("F2")+"% / 512 ABBA="+reductions[1].ToString("F2")+"% / 512 BAAB="+reductions[2].ToString("F2")+"% / 1024 ABBA="+reductions[3].ToString("F2")+"% / AA within 10pp="+control+" / order within 10pp="+order+" / all improvements="+positive+" / synthetic only");
         }
 
         void Stop(string message)
