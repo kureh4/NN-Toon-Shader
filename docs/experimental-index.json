@@ -8,12 +8,12 @@
   "packages": {
     "jp.nekoneko.nntoon": {
       "versions": {
-        "0.2.0-alpha.97": {
+        "0.2.0-alpha.98": {
           "name": "jp.nekoneko.nntoon",
           "displayName": "NN - Toon Shader (EXPERIMENTAL TEST)",
-          "version": "0.2.0-alpha.97",
+          "version": "0.2.0-alpha.98",
           "unity": "2022.3",
-          "description": "Experimental scalar mask packing: fix shared sampling macro scope for all passes and update Unity mipmap API. Unity validation pending.",
+          "description": "Experimental scalar mask packing: correct float-backed toggle setters in render fixture; preserve alpha.97 shader fixes. CPU test passed in alpha.97; Unity render validation pending.",
           "author": {
             "name": "ねこねこ",
             "url": "https://github.com/kureh4"
@@ -21,9 +21,9 @@
           "license": "MIT",
           "vpmDependencies": {},
           "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
-          "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.97.zip",
+          "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.98.zip",
           "changelogUrl": "https://github.com/kureh4/NN-Toon-Shader/blob/dev/alpha96-scalar-mask-packing/docs/scalar-mask-packing-candidate.md",
-          "zipSHA256": "c0acaf00a8c8e0c756d7c03d273b94c114989e3d22904d5c55bb878375c5e45f"
+          "zipSHA256": "c8c3cc6f0cb4c6934c4565fc36bcbca436f43f0ebaeff244975cb6df96ff966b"
         }
       }
     }
