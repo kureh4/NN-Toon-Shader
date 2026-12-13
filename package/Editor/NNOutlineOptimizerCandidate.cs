@@ -95,8 +95,7 @@ namespace NekoNeko.NNToon
             return new[]{c.r,c.g,c.b,c.a}.All(v=>!float.IsNaN(v)&&!float.IsInfinity(v));
         }
 
-        [MenuItem("ねこねこツール/NN - Toon Shader/開発専用/Optimizer アウトライン検証")]
-        static void Validate()
+        internal static void Validate()
         {
             if(!EditorUtility.DisplayDialog("NN Outline","検証用プロジェクトで実行してください。元データは変更しません。","実行","キャンセル"))return;
             Material a=null,b=null,control=null;
@@ -161,8 +160,7 @@ namespace NekoNeko.NNToon
             finally{Application.logMessageReceived-=callback;foreach(var m in new[]{a,b,control})if(m)Object.DestroyImmediate(m);}
         }
 
-        [MenuItem("ねこねこツール/NN - Toon Shader/開発専用/Optimizer アウトライン適合性調査")]
-        static void Audit()
+        internal static void Audit()
         {
             var root=Selection.activeGameObject;
             if(!root){Debug.LogWarning("NN OUTLINE AVATAR HOLD / select avatar root");return;}

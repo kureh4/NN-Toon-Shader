@@ -16,7 +16,7 @@ namespace NekoNeko.NNToon
         static readonly string[] Targets={"Hidden/NNToonOptimizerTransparentCandidate","Hidden/NNToonOptimizerTwoPassTransparentOutlineCandidate"};
         const string NativePass="Hidden/NNToon_ltspass_transparent", OptimizedPass="Hidden/NNToon_ltspass_transparent_opt_candidate";
         static string[] Passes(int profile)=>profile==0?new[]{"FORWARD","FORWARD_ADD","SHADOW_CASTER","META"}:new[]{"FORWARD_BACK","FORWARD","FORWARD_OUTLINE","FORWARD_ADD","FORWARD_ADD_OUTLINE","SHADOW_CASTER_OUTLINE","META"};
-        static readonly string[] Switches=NNOptimizerPlanner.ProfileSwitches.Concat(new[]{"_NNPoiRGBANormalEnabled"}).Distinct().ToArray();
+        static readonly string[] Switches=new[]{"_NNPoiRGBATextureEnabled","_NNPoiRGBAEmissionEnabled","_NNPoiRGBAPBREnabled","_NNPoiRGBANormalEnabled"};
 
         static void RequireDX11()
         {
@@ -158,8 +158,7 @@ namespace NekoNeko.NNToon
             m.SetTexture("_OutlineTex",Texture2D.whiteTexture);m.SetColor("_OutlineColor",new Color(.8f,.1f,.2f,.65f));m.SetFloat("_OutlineWidth",.12f);
         }
         static int Changed(Color[] a,Color[] b,float threshold)=>a.Zip(b,(x,y)=>Diff(x,y)>threshold?1:0).Sum();
-        [MenuItem("ねこねこツール/NN - Toon Shader/開発専用/Optimizer 透明描画検証")]
-        static void Validate()
+        internal static void Validate()
         {
             if(!EditorUtility.DisplayDialog("NN Transparent","検証用プロジェクトで実行してください。元データは変更しません。","実行","キャンセル"))return;
             var errors=new List<string>();
@@ -221,8 +220,7 @@ namespace NekoNeko.NNToon
             catch(Exception e){Debug.LogError("NN TRANSPARENT FIXTURE HOLD / "+e);}
             finally{Application.logMessageReceived-=callback;}
         }
-        [MenuItem("ねこねこツール/NN - Toon Shader/開発専用/Optimizer 透明描画適合性調査")]
-        static void Audit()
+        internal static void Audit()
         {
             var root=Selection.activeGameObject;
             if(!root){Debug.LogWarning("NN TRANSPARENT AVATAR HOLD / select avatar root");return;}

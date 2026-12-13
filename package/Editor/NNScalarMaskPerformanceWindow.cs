@@ -46,8 +46,7 @@ namespace NekoNeko.NNToon
             throw new InvalidOperationException("Pass missing: "+name+" / "+passName);
         }
 
-        [MenuItem(Menu+"マスク統合 参照枠検証")]
-        static void BindingAudit()
+        internal static void BindingAudit()
         {
             if(!EditorUtility.DisplayDialog("NN scalar mask","DX11の指定バリアントをコンパイルして参照枠を比較します。検証用プロジェクトで実行してください。","実行","キャンセル"))return;
             try
@@ -80,8 +79,7 @@ namespace NekoNeko.NNToon
             catch(Exception e){Debug.LogError("SCALAR MASK BINDINGS HOLD: "+e);}
         }
 
-        [MenuItem(Menu+"マスク統合 GPU負荷検証")]
-        static void Open()
+        internal static void Open()
         {
             GetWindow<NNScalarMaskPerformanceWindow>("NN Mask GPU");
         }

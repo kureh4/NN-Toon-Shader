@@ -13,8 +13,7 @@ namespace NekoNeko.NNToon
     {
         static readonly string[] Names=NNScalarMaskPackingCandidate.Properties;
         const string Menu="ねこねこツール/NN - Toon Shader/開発専用/マスク統合 アバター適合性調査";
-        [MenuItem("ねこねこツール/NN - Toon Shader/開発専用/テクスチャ統合候補調査")]
-        static void Inventory()
+        internal static void Inventory()
         {
             var root=Selection.activeGameObject;
             if(!root){Debug.LogWarning("NN TEXTURE INVENTORY HOLD / select avatar root");return;}
@@ -40,8 +39,7 @@ namespace NekoNeko.NNToon
             Debug.Log("NN TEXTURE INVENTORY COMPLETE / materials="+mats.Length+" / READ ONLY / assigned properties are not compiled bindings");
         }
 
-        [MenuItem(Menu)]
-        static void Audit()
+        internal static void Audit()
         {
             var root=Selection.activeGameObject;
             if(!root){Debug.LogWarning("SCALAR MASK AVATAR HOLD / select avatar root in Hierarchy");return;}

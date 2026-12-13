@@ -88,8 +88,7 @@ namespace NekoNeko.NNToon
             return evidence.Length==0||evidence.Any(e=>e.Bindings==null)?"unknown":"not bound in tested fragments";
         }
 
-        [MenuItem(Menu)]
-        static void Audit()
+        internal static void Audit()
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode){Debug.LogWarning("NN RESOURCE AUDIT HOLD / Edit Mode required");return;}
             var root=Selection.activeGameObject;

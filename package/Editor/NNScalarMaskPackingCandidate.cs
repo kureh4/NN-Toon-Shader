@@ -68,8 +68,7 @@ namespace NekoNeko.NNToon
         }
 
         // Test only in a disposable project; no use of selected avatar or material assets.
-        [MenuItem("ねこねこツール/NN - Toon Shader/開発専用/マスク統合 描画検証")]
-        private static void RenderTest()
+        internal static void RenderTest()
         {
             if(!EditorUtility.DisplayDialog("Development only","複製・検証専用プロジェクトでのみ実行してください。描画エラーを検出した場合は中断します。","検証専用プロジェクトで実行","キャンセル"))return;
             var masks=new Texture2D[4];
@@ -204,8 +203,7 @@ namespace NekoNeko.NNToon
         }
 
         // CPU-only byte-level fixture. Does not compile, draw or switch any shader.
-        [MenuItem("ねこねこツール/NN - Toon Shader/開発専用/マスク統合 データ検証")]
-        private static void Test()
+        internal static void Test()
         {
             var input=new Texture2D[4];
             Texture2D packed=null, missing=null, mismatch=null, unexpected=null;
