@@ -8,12 +8,12 @@
   "packages": {
     "jp.nekoneko.nntoon": {
       "versions": {
-        "0.2.0-alpha.96": {
+        "0.2.0-alpha.97": {
           "name": "jp.nekoneko.nntoon",
           "displayName": "NN - Toon Shader (EXPERIMENTAL TEST)",
-          "version": "0.2.0-alpha.96",
+          "version": "0.2.0-alpha.97",
           "unity": "2022.3",
-          "description": "Opt-in scalar mask packing experiment. Original shaders retain alpha.95 behavior; depth rim stays disabled. No automatic material conversion. Unity validation pending.",
+          "description": "Experimental scalar mask packing: fix shared sampling macro scope for all passes and update Unity mipmap API. Unity validation pending.",
           "author": {
             "name": "ねこねこ",
             "url": "https://github.com/kureh4"
@@ -21,9 +21,9 @@
           "license": "MIT",
           "vpmDependencies": {},
           "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
-          "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.96.zip",
+          "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.97.zip",
           "changelogUrl": "https://github.com/kureh4/NN-Toon-Shader/blob/dev/alpha96-scalar-mask-packing/docs/scalar-mask-packing-candidate.md",
-          "zipSHA256": "de03da722824f6df60ef1bf5b1a41728ba4ae12630e824cbe92493ba6d973b67"
+          "zipSHA256": "c0acaf00a8c8e0c756d7c03d273b94c114989e3d22904d5c55bb878375c5e45f"
         }
       }
     }
