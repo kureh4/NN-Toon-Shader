@@ -1906,8 +1906,9 @@
 #endif
 
 //------------------------------------------------------------------------------------------------------------------------------
-// NN depth rim: desktop, non-oblique opaque ForwardBase pilot.
-#if defined(LIL_PASS_FORWARD_NORMAL_INCLUDED) && defined(NN_GLOBAL_MASK_COLOR_SUPPORTED) && defined(NN_OPAQUE_VISIBILITY_PILOT) && defined(LIL_BRP) && !defined(LIL_OUTLINE) && !defined(LIL_PASS_FORWARDADD) && LIL_RENDER == 0
+// NN depth rim: suspended in alpha.95 recovery. Keep saved material properties,
+// but compile no depth-rim code or sampling into any shipping variant.
+#if 0 // Recovery: observed 65/64 texture parameters in desktop opaque FORWARD DIRECTIONAL
     #define NN_DEPTH_RIM_SUPPORTED
     float _NNDepthRimEnabled, _NNDepthRimWidth, _NNDepthRimThreshold, _NNDepthRimSoftness, _NNDepthRimGain;
     float4 _NNDepthRimColor;

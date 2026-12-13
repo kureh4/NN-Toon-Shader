@@ -1,9 +1,9 @@
 {
   "name": "jp.nekoneko.nntoon",
   "displayName": "NN - Toon Shader (Foundation Alpha)",
-  "version": "0.2.0-alpha.94",
+  "version": "0.2.0-alpha.95",
   "unity": "2022.3",
-  "description": "Depth rim optimizer compatibility: 16 geometry cases and six optimizer safety cases; additional stereo-matrix exclusion, no XR certification.",
+  "description": "Recovery hotfix: compile out experimental depth rim after reported 65/64 texture parameter overflow; preserve material properties and suspend cross-preview render tests. Read-only avatar audit.",
   "author": {
     "name": "ねこねこ",
     "url": "https://github.com/kureh4"
@@ -11,6 +11,6 @@
   "license": "MIT",
   "vpmDependencies": {},
   "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
-  "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.94.zip",
+  "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.95.zip",
   "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html"
 }
