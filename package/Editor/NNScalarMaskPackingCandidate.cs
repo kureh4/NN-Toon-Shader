@@ -177,7 +177,7 @@ namespace NekoNeko.NNToon
         }
 
         // ShaderLab legacy Int is float-backed; true Integer uses separate storage.
-        private static void SetToggle(Material material,string property,int value)
+        internal static void SetToggle(Material material,string property,int value)
         {
             int index=material.shader.FindPropertyIndex(property);
             if(index<0)throw new InvalidOperationException("Missing toggle: "+property);
