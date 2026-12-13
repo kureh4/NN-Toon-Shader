@@ -1566,6 +1566,23 @@
           "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.90.zip",
           "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
           "zipSHA256": "56e3a1c6edc2439bd191303b3687b1a8eca518ba2fddc4b58c78365b57cb2d50"
+        },
+        "0.2.0-alpha.91": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (Foundation Alpha)",
+          "version": "0.2.0-alpha.91",
+          "unity": "2022.3",
+          "description": "Add 12 spatial backlight thickness validation cases using independently authored native alpha textures, RGBA selectors, UV transforms and neutral fallback. No shader changes.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://kureh4.github.io/NN-Toon-Shader/packages/jp.nekoneko.nntoon-0.2.0-alpha.91.zip",
+          "changelogUrl": "https://kureh4.github.io/NN-Toon-Shader/changelog.html",
+          "zipSHA256": "d9927db0a8479712df2b8210a5dd5b55540c9dfa2842d125f82987ce70c15a6f"
         }
       }
     }
