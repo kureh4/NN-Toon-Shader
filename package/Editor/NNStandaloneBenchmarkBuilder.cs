@@ -18,7 +18,7 @@ namespace NekoNeko.NNToon
         static void Need(bool ok,string reason){if(!ok)throw new InvalidOperationException(reason);}
         internal static void Build(GameObject root)
         {
-            if(!EditorUtility.DisplayDialog("NN Standalone Benchmark alpha.116","複製・検証用プロジェクトで実行してください。Edit Modeの現在姿勢を静止メッシュ化し、専用シーンとSDKなしの独立Unityプロジェクトをローカルに作成します。元アバターへの適用・アップロードは行いません。Windowsビルドは別プロジェクトで行います。","作成","キャンセル"))return;
+            if(!EditorUtility.DisplayDialog("NN Standalone Benchmark alpha.117","複製・検証用プロジェクトで実行してください。Edit Modeの現在姿勢を静止メッシュ化し、専用シーンとSDKなしの独立Unityプロジェクトをローカルに作成します。元アバターへの適用・アップロードは行いません。Windowsビルドは別プロジェクトで行います。","作成","キャンセル"))return;
             Scene scene=default,activeScene=SceneManager.GetActiveScene();
             string folder=null,output=null;
             try
@@ -121,7 +121,7 @@ namespace NekoNeko.NNToon
                 if(activeScene.IsValid())SceneManager.SetActiveScene(activeScene);
                 EditorSceneManager.CloseScene(scene,true);scene=default;
                 NNBenchmarkProjectExport.Export(scenePath,output,items.Count,optimized.Count,slots);
-                Debug.Log("NN STANDALONE EXPORT PASS / alpha.116 / "+output+" / candidates="+optimized.Count+" / slots="+slots+" / renderers="+items.Count+" / snapshot retained at "+folder+" / isolated build pending");
+                Debug.Log("NN STANDALONE EXPORT PASS / alpha.117 / "+output+" / candidates="+optimized.Count+" / slots="+slots+" / renderers="+items.Count+" / snapshot retained at "+folder+" / isolated build pending");
                 EditorUtility.RevealInFinder(output);
                 EditorUtility.DisplayDialog("NN Standalone Benchmark","専用プロジェクトの作成完了。Unityを終了し、Build_Benchmark.cmd を実行してください。成功後 Run_Benchmark.cmd を実行します。失敗時は NN_Build.log を送ってください。","OK");
             }

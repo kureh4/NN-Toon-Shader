@@ -21,6 +21,15 @@ namespace NekoNeko.NNToon
         {".unity",".mat",".asset",".png",".jpg",".jpeg",".tga",".psd",".psb",".dds",".exr",".hdr",".bmp",".tif",".tiff",".gif",".iff",".pict",".ktx",".ktx2",".fbx",".obj",".blend",".dae"};
         static readonly HashSet<string> builtin=new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {"Resources/unity_builtin_extra","Library/unity default resources","Library/unity editor resources"};
+        // Permit only ordinary imported image data from SDK packages, never the package itself.
+        static readonly HashSet<string> imageExt=new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {".png",".jpg",".jpeg",".tga",".psd",".psb",".dds",".exr",".hdr",".bmp",".tif",".tiff",".gif",".iff",".pict",".ktx",".ktx2"};
+        static bool ExternalImage(string path)
+        {
+            return imageExt.Contains(Path.GetExtension(path))&&
+                AssetImporter.GetAtPath(path) is TextureImporter&&
+                typeof(Texture).IsAssignableFrom(AssetDatabase.GetMainAssetTypeAtPath(path)??typeof(object));
+        }
         [Serializable] sealed class Settings
         {
             public string scene;
@@ -52,9 +61,14 @@ namespace NekoNeko.NNToon
             var assets=new HashSet<string>(StringComparer.Ordinal);
             var packages=new HashSet<string>(StringComparer.Ordinal){NN};
             var queue=new Queue<string>();
-            Action<string> enqueue=p=>{if(!string.IsNullOrEmpty(p)&&!builtin.Contains(p)&&assets.Add(p))queue.Enqueue(p);};
-            foreach(var p in AssetDatabase.GetDependencies(scene,true))enqueue(p);
-            enqueue(scene);
+            var origin=new Dictionary<string,string>(StringComparer.Ordinal);
+            var relocated=new Dictionary<string,string>(StringComparer.Ordinal);
+            Action<string,string> add=(p,parent)=>{
+                if(!string.IsNullOrEmpty(p)&&!builtin.Contains(p)&&assets.Add(p))
+                {queue.Enqueue(p);origin[p]=parent;}
+            };
+            Action<string> enqueue=p=>add(p,"explicit shader/source scan");
+            add(scene,"snapshot scene");
             string runner="Packages/"+NN+"/Benchmark/NNStandaloneBenchmark.cs";
             string asm="Packages/"+NN+"/Benchmark/NNToon.Benchmark.asmdef";
             enqueue(runner);enqueue(asm);
@@ -69,7 +83,19 @@ namespace NekoNeko.NNToon
                     string pkg=PackageName(path);
                     if(pkg!=null)
                     {
-                        Need(AllowedPackage(pkg),"dependency requires non-allowlisted package: "+path);
+                        if(!AllowedPackage(pkg))
+                        {
+                            Need(ExternalImage(path),"dependency requires non-allowlisted package: "+path+" / referenced by "+origin[path]);
+                            // Keep the GUID and TextureImporter settings, but do not create an SDK package.
+                            // Do not follow executable or custom serialized dependencies from this exception.
+                            var unexpected=AssetDatabase.GetDependencies(path,false).Where(p=>p!=path&&!builtin.Contains(p)).ToArray();
+                            Need(unexpected.Length==0,"external image has other dependencies: "+path+" / "+string.Join(",",unexpected));
+                            string guid=AssetDatabase.AssetPathToGUID(path);
+                            Need(!string.IsNullOrEmpty(guid),"external image missing GUID: "+path);
+                            relocated.Add(path,"Assets/NNBenchmarkExternalImages/"+guid+Path.GetExtension(path));
+                            Debug.Log("NN ISOLATED IMAGE ONLY / "+path+" -> "+relocated[path]+" / referenced by "+origin[path]);
+                            continue;
+                        }
                         packages.Add(pkg);
                     }
                     else Need(path.StartsWith("Assets/",StringComparison.Ordinal),"unsupported dependency: "+path);
@@ -82,7 +108,7 @@ namespace NekoNeko.NNToon
                         Need(type!=null&&(typeof(Texture).IsAssignableFrom(type)||typeof(Mesh).IsAssignableFrom(type)||typeof(Material).IsAssignableFrom(type)),"unsupported serialized asset: "+path+" / "+type);
                     }
                     if(!knownCode)
-                        foreach(var dep in AssetDatabase.GetDependencies(path,false))enqueue(dep);
+                        foreach(var dep in AssetDatabase.GetDependencies(path,false))add(dep,path);
                     string src=SourcePath(path);
                     Need(File.Exists(src),"missing dependency file: "+path);
                     if(shaderExt.Contains(ext))
@@ -131,7 +157,7 @@ namespace NekoNeko.NNToon
             // Every asset retains the original GUID through its .meta file.
             foreach(string path in assets.OrderBy(x=>x,StringComparer.Ordinal))
             {
-                string src=SourcePath(path),dst=Path.Combine(project,path);
+                string src=SourcePath(path),dst=Path.Combine(project,relocated.TryGetValue(path,out var target)?target:path);
                 Copy(src,dst);
                 if(File.Exists(src+".meta"))Copy(src+".meta",dst+".meta");
                 else Need(shaderExt.Contains(Path.GetExtension(path))&&string.IsNullOrEmpty(AssetDatabase.AssetPathToGUID(path)),"missing required meta: "+path);
@@ -160,8 +186,8 @@ namespace NekoNeko.NNToon
                 "if errorlevel 1 goto fail\r\nif not exist \"%~dp0NN_Build_OK.txt\" goto fail\r\nif not exist \"%~dp0Player\\NN_Benchmark.exe\" goto fail\r\necho BUILD OK. Run Run_Benchmark.cmd next.\r\npause\r\nexit /b 0\r\n:fail\r\necho BUILD HOLD. Send NN_Build.log.\r\npause\r\nexit /b 1\r\n");
             Write(Path.Combine(output,"Run_Benchmark.cmd"),
                 "@echo off\r\ncd /d \"%~dp0Player\"\r\nif not exist \"%~dp0NN_Build_OK.txt\" (echo Build_Benchmark.cmd first. & pause & exit /b 1)\r\nif not exist \"%~dp0Player\\NN_Benchmark.exe\" (echo Player missing. & pause & exit /b 1)\r\nstart \"\" /wait \"%~dp0Player\\NN_Benchmark.exe\" -force-d3d11 -screen-fullscreen 0 -logFile \"%~dp0Player\\NN_Player.log\"\r\n");
-            Write(Path.Combine(output,"NN_ExportManifest.txt"),"alpha.116 / local data only\r\n"+string.Join("\r\n",assets.OrderBy(x=>x,StringComparer.Ordinal)));
-            Debug.Log("NN ISOLATED EXPORT / assets="+assets.Count+" / shader packages="+string.Join(",",packages)+" / no SDK DLLs or source scripts / project="+project);
+            Write(Path.Combine(output,"NN_ExportManifest.txt"),"alpha.117 / local data only\r\n"+string.Join("\r\n",assets.OrderBy(x=>x,StringComparer.Ordinal).Select(p=>relocated.TryGetValue(p,out var target)?p+" -> "+target:p)));
+            Debug.Log("NN ISOLATED EXPORT / assets="+assets.Count+" / shader packages="+string.Join(",",packages)+" / external images="+relocated.Count+" / no SDK DLLs or source scripts / project="+project);
         }
     }
 }
