@@ -186,7 +186,7 @@ namespace NekoNeko.NNToon
                 "if errorlevel 1 goto fail\r\nif not exist \"%~dp0NN_Build_OK.txt\" goto fail\r\nif not exist \"%~dp0Player\\NN_Benchmark.exe\" goto fail\r\necho BUILD OK. Run Run_Benchmark.cmd next.\r\npause\r\nexit /b 0\r\n:fail\r\necho BUILD HOLD. Send NN_Build.log.\r\npause\r\nexit /b 1\r\n");
             Write(Path.Combine(output,"Run_Benchmark.cmd"),
                 "@echo off\r\ncd /d \"%~dp0Player\"\r\nif not exist \"%~dp0NN_Build_OK.txt\" (echo Build_Benchmark.cmd first. & pause & exit /b 1)\r\nif not exist \"%~dp0Player\\NN_Benchmark.exe\" (echo Player missing. & pause & exit /b 1)\r\nstart \"\" /wait \"%~dp0Player\\NN_Benchmark.exe\" -force-d3d11 -screen-fullscreen 0 -logFile \"%~dp0Player\\NN_Player.log\"\r\n");
-            Write(Path.Combine(output,"NN_ExportManifest.txt"),"alpha.117 / local data only\r\n"+string.Join("\r\n",assets.OrderBy(x=>x,StringComparer.Ordinal).Select(p=>relocated.TryGetValue(p,out var target)?p+" -> "+target:p)));
+            Write(Path.Combine(output,"NN_ExportManifest.txt"),"alpha.118 / local data only\r\n"+string.Join("\r\n",assets.OrderBy(x=>x,StringComparer.Ordinal).Select(p=>relocated.TryGetValue(p,out var target)?p+" -> "+target:p)));
             Debug.Log("NN ISOLATED EXPORT / assets="+assets.Count+" / shader packages="+string.Join(",",packages)+" / external images="+relocated.Count+" / no SDK DLLs or source scripts / project="+project);
         }
     }

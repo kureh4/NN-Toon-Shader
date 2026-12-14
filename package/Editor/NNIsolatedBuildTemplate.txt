@@ -66,12 +66,12 @@ public static class NNIsolatedBuild
                 }
             }
             Need(actualSlots==cfg.slots,"candidate slot count mismatch");
-            Debug.Log("NN ISOLATED BUILD PRECHECK PASS / alpha.117 / renderers="+cfg.renderers+" / candidates="+cfg.candidates+" / slots="+actualSlots+" / SDK absent");
+            Debug.Log("NN ISOLATED BUILD PRECHECK PASS / alpha.118 / renderers="+cfg.renderers+" / candidates="+cfg.candidates+" / slots="+actualSlots+" / SDK absent");
             AssetDatabase.SaveAssets();
             string exe=Path.Combine(output,"Player","NN_Benchmark.exe");
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{cfg.scene},locationPathName=exe,target=BuildTarget.StandaloneWindows64,options=BuildOptions.None});
             Need(report!=null&&report.summary.result==BuildResult.Succeeded&&File.Exists(exe),"isolated build failed");
-            File.WriteAllText(Path.Combine(output,"NN_Build_OK.txt"),"alpha.117 build PASS; player timing untested");
+            File.WriteAllText(Path.Combine(output,"NN_Build_OK.txt"),"alpha.118 build PASS; player timing untested");
             Debug.Log("NN ISOLATED BUILD PASS / "+exe);
         }
         catch(Exception ex)

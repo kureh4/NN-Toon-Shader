@@ -16,7 +16,7 @@ namespace NekoNeko.NNToon
     internal sealed class NNAvatarOptimizerGPU : EditorWindow
     {
         const int Warmup=90, Samples=64, MaxMeasuredFrames=600;
-        const string Revision="alpha.117";
+        const string Revision="alpha.118";
         const int ProbeWarmup=30, ProbeAttempts=48;
         static readonly string[] ProbeNames={"reference 64 draws","reference 256 draws R1","reference 256 draws R2","avatar A with reference"};
         readonly List<double> probeReferenceMs=new List<double>();
