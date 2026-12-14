@@ -1,9 +1,9 @@
 {
   "name": "jp.nekoneko.nntoon",
   "displayName": "NN - Toon Shader (EXPERIMENTAL TEST)",
-  "version": "0.2.0-alpha.112",
+  "version": "0.2.0-alpha.113",
   "unity": "2022.3",
-  "description": "Avatar GPU measurement: temporary camera isolation, frozen material snapshots, two orders at each resolution, raw variability diagnostics and version marker.",
+  "description": "Fixed-attempt GPU diagnostics for camera and frame pacing; optional full benchmark in original environment.",
   "author": {
     "name": "ねこねこ",
     "url": "https://github.com/kureh4"
@@ -11,6 +11,6 @@
   "license": "MIT",
   "vpmDependencies": {},
   "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
-  "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.112.zip",
+  "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.113.zip",
   "changelogUrl": "https://github.com/kureh4/NN-Toon-Shader/blob/dev/alpha96-scalar-mask-packing/docs/scalar-mask-packing-candidate.md"
 }
