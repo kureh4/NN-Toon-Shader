@@ -1,7 +1,9 @@
 {
     "name": "NNToon.Editor",
     "rootNamespace": "",
-    "references": [],
+    "references": [
+        "NNToon.Benchmark"
+    ],
     "includePlatforms": [
         "Editor"
     ],

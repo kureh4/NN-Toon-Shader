@@ -16,7 +16,7 @@ namespace NekoNeko.NNToon
     internal sealed class NNAvatarOptimizerGPU : EditorWindow
     {
         const int Warmup=90, Samples=64, MaxMeasuredFrames=600;
-        const string Revision="alpha.114";
+        const string Revision="alpha.115";
         const int ProbeWarmup=30, ProbeAttempts=48;
         static readonly string[] ProbeNames={"reference 64 draws","reference 256 draws R1","reference 256 draws R2","avatar A with reference"};
         readonly List<double> probeReferenceMs=new List<double>();
@@ -91,6 +91,9 @@ namespace NekoNeko.NNToon
                 if(GUILayout.Button("Hierarchyの選択を使用"))root=Selection.activeGameObject;
             }
             EditorGUILayout.LabelField(status,EditorStyles.wordWrappedLabel);
+            using(new EditorGUI.DisabledScope(running||!root||EditorApplication.isPlayingOrWillChangePlaymode))
+                if(GUILayout.Button("専用Windowsベンチマーク作成（Edit Mode）"))NNStandaloneBenchmarkBuilder.Build(root);
+            EditorGUILayout.HelpBox("専用ベンチマークを優先してください。複製プロジェクトのEdit Modeで作成し、Unity終了後に出力先のRun_Benchmark.cmdを実行します。旧Editor測定は参考用です。",MessageType.Info);
             if(running){if(GUILayout.Button("中断"))Stop("NN AVATAR GPU HOLD / cancelled");}
             else using(new EditorGUI.DisabledScope(!root||!EditorApplication.isPlaying||EditorApplication.isPaused))
             {
