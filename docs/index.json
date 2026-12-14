@@ -1974,6 +1974,23 @@
           "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.115.zip",
           "changelogUrl": "https://github.com/kureh4/NN-Toon-Shader/blob/dev/alpha96-scalar-mask-packing/docs/scalar-mask-packing-candidate.md",
           "zipSHA256": "ed3a3c305c8da083c1a787a001261937c9f15b5a024694693e29893f573f5326"
+        },
+        "0.2.0-alpha.116": {
+          "name": "jp.nekoneko.nntoon",
+          "displayName": "NN - Toon Shader (EXPERIMENTAL TEST)",
+          "version": "0.2.0-alpha.116",
+          "unity": "2022.3",
+          "description": "SDK-free local isolated benchmark project export; separate Windows build and player validation.",
+          "author": {
+            "name": "ねこねこ",
+            "url": "https://github.com/kureh4"
+          },
+          "license": "MIT",
+          "vpmDependencies": {},
+          "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
+          "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.116.zip",
+          "changelogUrl": "https://github.com/kureh4/NN-Toon-Shader/blob/dev/alpha96-scalar-mask-packing/docs/scalar-mask-packing-candidate.md",
+          "zipSHA256": "5de2e77c1cf2ab39bd34b1c030c67f3746110c1dcdfd21fc7df11682f615657b"
         }
       }
     }
