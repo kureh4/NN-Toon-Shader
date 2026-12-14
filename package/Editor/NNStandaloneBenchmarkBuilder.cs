@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
-using UnityEditor.Build.Reporting;
+using UnityEditor.PackageManager;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -18,10 +18,9 @@ namespace NekoNeko.NNToon
         static void Need(bool ok,string reason){if(!ok)throw new InvalidOperationException(reason);}
         internal static void Build(GameObject root)
         {
-            if(!EditorUtility.DisplayDialog("NN Standalone Benchmark alpha.115","複製・検証用プロジェクトで実行してください。Edit Modeの現在姿勢を静止メッシュ化し、専用シーンとWindows実行ファイルをローカルに作成します。元アバターへの適用・アップロードは行いません。通常のUnityビルド処理と他パッケージのビルドコールバックは実行されます。","作成","キャンセル"))return;
+            if(!EditorUtility.DisplayDialog("NN Standalone Benchmark alpha.116","複製・検証用プロジェクトで実行してください。Edit Modeの現在姿勢を静止メッシュ化し、専用シーンとSDKなしの独立Unityプロジェクトをローカルに作成します。元アバターへの適用・アップロードは行いません。Windowsビルドは別プロジェクトで行います。","作成","キャンセル"))return;
             Scene scene=default,activeScene=SceneManager.GetActiveScene();
             string folder=null,output=null;
-            bool changed=false,oldTiming=PlayerSettings.enableFrameTimingStats;
             try
             {
                 Need(root&&!EditorUtility.IsPersistent(root)&&root.scene.IsValid(),"select scene avatar");
@@ -30,7 +29,7 @@ namespace NekoNeko.NNToon
                 Need(BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone,BuildTarget.StandaloneWindows64),"Windows build support missing");
                 Need(GraphicsSettings.currentRenderPipeline==null,"Built-in pipeline required");
                 Need(SystemInfo.graphicsDeviceType==GraphicsDeviceType.Direct3D11,"DX11 Editor required");
-                for(int i=0;i<SceneManager.sceneCount;i++)Need(!SceneManager.GetSceneAt(i).isDirty,"save existing scenes first");
+                Need(!root.scene.isDirty,"save avatar source scene first: "+root.scene.path);
                 var renderers=root.GetComponentsInChildren<Renderer>(true).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&(r is MeshRenderer||r is SkinnedMeshRenderer)).ToArray();
                 Need(renderers.Length>0&&!renderers.Any(r=>r.HasPropertyBlock()),"no mesh or property blocks present");
                 var clips=NNOptimizerPlanner.ProjectClips().Concat(root.GetComponentsInChildren<Animator>(true).Where(x=>x.runtimeAnimatorController).SelectMany(x=>x.runtimeAnimatorController.animationClips)).Where(x=>x).Distinct().ToArray();
@@ -44,11 +43,11 @@ namespace NekoNeko.NNToon
                         Need(!t||EditorUtility.IsPersistent(t)&&!EditorUtility.IsDirty(t),"nonpersistent or dirty texture: "+m.name+" / "+n);
                     }
                 }
-                string parent=EditorUtility.OpenFolderPanel("専用ベンチマークの保存先（Assets外）",Path.GetDirectoryName(Application.dataPath),"");
+                string parent=EditorUtility.OpenFolderPanel("専用ベンチマークの保存先（元プロジェクト外）",Path.GetDirectoryName(Application.dataPath),"");
                 if(string.IsNullOrEmpty(parent))return;
-                string assetRoot=Path.GetFullPath(Application.dataPath).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar);
+                string assetRoot=Path.GetFullPath(Path.GetDirectoryName(Application.dataPath)).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar);
                 string fullParent=Path.GetFullPath(parent).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar);
-                Need(!fullParent.Equals(assetRoot,StringComparison.OrdinalIgnoreCase)&&!fullParent.StartsWith(assetRoot+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase),"choose outside Assets");
+                Need(!fullParent.Equals(assetRoot,StringComparison.OrdinalIgnoreCase)&&!fullParent.StartsWith(assetRoot+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase),"choose outside source Unity project");
                 string id=Guid.NewGuid().ToString("N").Substring(0,12);
                 folder="Assets/NN_StandaloneBenchmark_"+id;
                 output=Path.Combine(fullParent,"NN_Benchmark_"+id);
@@ -121,20 +120,14 @@ namespace NekoNeko.NNToon
                 AssetDatabase.SaveAssets();
                 if(activeScene.IsValid())SceneManager.SetActiveScene(activeScene);
                 EditorSceneManager.CloseScene(scene,true);scene=default;
-                PlayerSettings.enableFrameTimingStats=true;changed=true;
-                string exe=Path.Combine(output,"NN_Benchmark.exe");
-                Debug.Log("NN STANDALONE BUILD START / alpha.115 / candidates="+optimized.Count+" / slots="+slots+" / renderers="+items.Count+" / scene="+scenePath);
-                var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{scenePath},locationPathName=exe,target=BuildTarget.StandaloneWindows64,options=BuildOptions.None});
-                Need(report!=null&&report.summary.result==BuildResult.Succeeded&&File.Exists(exe),"standalone build failed; inspect Editor.log");
-                File.WriteAllText(Path.Combine(output,"Run_Benchmark.cmd"),"@echo off\r\ncd /d \"%~dp0\"\r\nstart \"\" /wait \"%~dp0NN_Benchmark.exe\" -force-d3d11 -screen-fullscreen 0 -logFile \"%~dp0NN_Player.log\"\r\n");
-                Debug.Log("NN STANDALONE BUILD PASS / "+output+" / snapshot assets retained at "+folder+" / player not yet tested");
+                NNBenchmarkProjectExport.Export(scenePath,output,items.Count,optimized.Count,slots);
+                Debug.Log("NN STANDALONE EXPORT PASS / alpha.116 / "+output+" / candidates="+optimized.Count+" / slots="+slots+" / renderers="+items.Count+" / snapshot retained at "+folder+" / isolated build pending");
                 EditorUtility.RevealInFinder(output);
-                EditorUtility.DisplayDialog("NN Standalone Benchmark","作成完了。Unityを終了してから Run_Benchmark.cmd を実行し、NN_Player.log と NN_Benchmark_Result.txt を送ってください。","OK");
+                EditorUtility.DisplayDialog("NN Standalone Benchmark","専用プロジェクトの作成完了。Unityを終了し、Build_Benchmark.cmd を実行してください。成功後 Run_Benchmark.cmd を実行します。失敗時は NN_Build.log を送ってください。","OK");
             }
             catch(Exception e){Debug.LogError("NN STANDALONE BUILD HOLD / "+e+" / snapshot="+folder+" / output="+output);}
             finally
             {
-                if(changed)PlayerSettings.enableFrameTimingStats=oldTiming;
                 if(activeScene.IsValid()&&activeScene.isLoaded)SceneManager.SetActiveScene(activeScene);
                 if(scene.IsValid()&&scene.isLoaded)EditorSceneManager.CloseScene(scene,true);
             }

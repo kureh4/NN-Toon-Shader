@@ -32,7 +32,7 @@ namespace NekoNeko.NNToon
             yield break;
 #else
             Application.logMessageReceived+=OnError;
-            Log("NN PLAYER START / alpha.115 / "+SystemInfo.graphicsDeviceName+" / "+SystemInfo.graphicsDeviceType+" / candidates="+candidateCount+" / slots="+slotCount+" / renderers="+(items==null?0:items.Length));
+            Log("NN PLAYER START / alpha.116 / "+SystemInfo.graphicsDeviceName+" / "+SystemInfo.graphicsDeviceType+" / candidates="+candidateCount+" / slots="+slotCount+" / renderers="+(items==null?0:items.Length));
             if(!cameraToMeasure||items==null||items.Length==0||candidateCount<=0||slotCount<=0||SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Direct3D11||GraphicsSettings.currentRenderPipeline!=null||!FrameTimingManager.IsFeatureEnabled())
             {Fail("unsupported player or invalid scene");Finish();yield break;}
             if(UnityEngine.XR.XRSettings.enabled){Fail("XR active; disable VR for this benchmark");Finish();yield break;}

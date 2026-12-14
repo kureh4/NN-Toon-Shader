@@ -1,0 +1,83 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using NekoNeko.NNToon;
+
+public static class NNIsolatedBuild
+{
+    [Serializable] sealed class Settings
+    {
+        public string scene;
+        public int colorSpace,pixelLights,anisotropic,maximumLOD;
+        public float lodBias;
+        public int renderers,candidates,slots;
+    }
+    static void Need(bool ok,string why){if(!ok)throw new InvalidOperationException(why);}
+    public static void Run()
+    {
+        string project=Path.GetFullPath(Path.Combine(Application.dataPath,".."));
+        string output=Path.GetDirectoryName(project);
+        try
+        {
+            var cfg=JsonUtility.FromJson<Settings>(File.ReadAllText(Path.Combine(project,"ProjectSettings","NNBenchmark.json")));
+            Need(cfg!=null&&!string.IsNullOrEmpty(cfg.scene),"missing settings");
+            Need(GraphicsSettings.currentRenderPipeline==null,"unexpected render pipeline");
+            Need(!UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().Any(p=>p.name.StartsWith("com.vrchat.")||p.name.StartsWith("nadena.")||p.name.StartsWith("com.vrcfury.")),"SDK package present");
+            Need(!Directory.GetFiles(project,"VRCCore-Editor.dll",SearchOption.AllDirectories).Any(),"SDK assembly present");
+            PlayerSettings.colorSpace=(ColorSpace)cfg.colorSpace;
+            PlayerSettings.enableFrameTimingStats=true;
+            PlayerSettings.graphicsJobs=false;
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64,false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64,new[]{GraphicsDeviceType.Direct3D11});
+            PlayerSettings.SetScriptingBackend(BuildTargetGroup.Standalone,ScriptingImplementation.Mono2x);
+            int old=QualitySettings.GetQualityLevel();
+            for(int q=0;q<QualitySettings.names.Length;q++)
+            {
+                QualitySettings.SetQualityLevel(q,false);
+                QualitySettings.pixelLightCount=cfg.pixelLights;
+                QualitySettings.anisotropicFiltering=(AnisotropicFiltering)cfg.anisotropic;
+                QualitySettings.maximumLODLevel=cfg.maximumLOD;
+                QualitySettings.lodBias=cfg.lodBias;
+                QualitySettings.vSyncCount=0;
+                QualitySettings.antiAliasing=0;
+            }
+            QualitySettings.SetQualityLevel(old,false);
+            var scene=EditorSceneManager.OpenScene(cfg.scene,OpenSceneMode.Single);
+            var roots=scene.GetRootGameObjects();
+            var runner=roots.SelectMany(x=>x.GetComponentsInChildren<NNStandaloneBenchmark>(true)).Single();
+            Need(runner.items!=null&&runner.items.Length==cfg.renderers&&runner.candidateCount==cfg.candidates&&runner.slotCount==cfg.slots,"snapshot counts mismatch");
+            Need(runner.cameraToMeasure&&roots.SelectMany(x=>x.GetComponentsInChildren<Camera>(true)).Count()==1,"camera mismatch");
+            Need(!roots.SelectMany(x=>x.GetComponentsInChildren<Transform>(true)).Any(t=>GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject)>0),"missing script");
+            int actualSlots=0;
+            foreach(var item in runner.items)
+            {
+                Need(item.renderer&&item.renderer.GetComponent<MeshFilter>()&&item.renderer.GetComponent<MeshFilter>().sharedMesh,"missing mesh");
+                Need(item.original!=null&&item.optimized!=null&&item.original.Length==item.optimized.Length,"slot shape mismatch");
+                for(int i=0;i<item.original.Length;i++)
+                {
+                    var a=item.original[i];var b=item.optimized[i];
+                    Need(a&&b&&a.shader&&b.shader&&a.shader.name!="Hidden/InternalErrorShader"&&b.shader.name!="Hidden/InternalErrorShader","missing material/shader");
+                    if(a!=b)actualSlots++;
+                }
+            }
+            Need(actualSlots==cfg.slots,"candidate slot count mismatch");
+            Debug.Log("NN ISOLATED BUILD PRECHECK PASS / alpha.116 / renderers="+cfg.renderers+" / candidates="+cfg.candidates+" / slots="+actualSlots+" / SDK absent");
+            AssetDatabase.SaveAssets();
+            string exe=Path.Combine(output,"Player","NN_Benchmark.exe");
+            var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{cfg.scene},locationPathName=exe,target=BuildTarget.StandaloneWindows64,options=BuildOptions.None});
+            Need(report!=null&&report.summary.result==BuildResult.Succeeded&&File.Exists(exe),"isolated build failed");
+            File.WriteAllText(Path.Combine(output,"NN_Build_OK.txt"),"alpha.116 build PASS; player timing untested");
+            Debug.Log("NN ISOLATED BUILD PASS / "+exe);
+        }
+        catch(Exception ex)
+        {
+            Debug.LogError("NN ISOLATED BUILD HOLD / "+ex);
+            EditorApplication.Exit(1);
+        }
+    }
+}
