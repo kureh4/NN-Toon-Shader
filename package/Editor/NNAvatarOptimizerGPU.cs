@@ -16,14 +16,19 @@ namespace NekoNeko.NNToon
     internal sealed class NNAvatarOptimizerGPU : EditorWindow
     {
         const int Warmup=90, Samples=64, MaxMeasuredFrames=600;
-        const string Revision="alpha.113";
+        const string Revision="alpha.114";
         const int ProbeWarmup=30, ProbeAttempts=48;
-        static readonly string[] ProbeNames={"baseline R1","camera off only R","baseline R2","60 fps only R","baseline R3","baseline A"};
+        static readonly string[] ProbeNames={"reference 64 draws","reference 256 draws R1","reference 256 draws R2","avatar A with reference"};
+        readonly List<double> probeReferenceMs=new List<double>();
+        readonly List<double> frameGpuSamples=new List<double>(),frameGpuMedians=new List<double>(),frameGpuSpreads=new List<double>();
+        readonly FrameTiming[] frameTiming=new FrameTiming[1];
+        bool frameTimingEnabled;
+        ulong lastFrameTimestamp;
         readonly List<double> probeRates=new List<double>();
         bool probing,diagnosticOnly;
         int probeIndex,probeCameraCount,probeOriginalRate,probeEnvironmentChanges;
         const double InactivityLimit=60, PhaseLimit=300;
-        const int ReferenceDraws=8;
+        const int ReferenceDraws=256, WeakReferenceDraws=64;
         sealed class Entry
         {
             public MeshRenderer Renderer;
@@ -79,7 +84,7 @@ namespace NekoNeko.NNToon
         void OnGUI()
         {
             EditorGUILayout.LabelField("実アバター GPU負荷比較 / "+Revision,EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("複製・検証用プロジェクトを使用。Play Mode中の静止メッシュを一時シーンに再構築します。Profilerの対象はPlaymode、Deep ProfileはOFF、Graphics JobsはOFF。短時間診断でカメラ停止のみ・60fps目標のみを別々に比較し、本測定は通常状態で行います。Sceneビューを閉じ、他のGPU使用アプリを停止してください。影・FX・VR・スキニングは測定外。",MessageType.Info);
+            EditorGUILayout.HelpBox("複製・検証用プロジェクトを使用。Play Mode中の静止メッシュを一時シーンに再構築します。Profilerの対象はPlaymode、Deep ProfileはOFF、Graphics JobsはOFF。基準描画64/256回の負荷差を確認します。フレームレート・カメラ設定は変更しません。Frame Timing Statsが有効ならフレーム全体のGPU時間も補助測定します。Sceneビューを閉じ、他のGPU使用アプリを停止してください。影・FX・VR・スキニングは測定外。",MessageType.Info);
             using(new EditorGUI.DisabledScope(running))
             {
                 root=(GameObject)EditorGUILayout.ObjectField("アバター",root,typeof(GameObject),true);
@@ -96,7 +101,7 @@ namespace NekoNeko.NNToon
         static void Need(bool ok,string reason){if(!ok)throw new InvalidOperationException(reason);}
         void StartTest(bool onlyDiagnostic)
         {
-            if(!EditorUtility.DisplayDialog("NN Avatar GPU","現在の姿勢を固定した一時メッシュで測定します。元マテリアルは変更しません。診断中のみカメラ停止と60fps目標を別々に試し、各診断後に復元します。本測定は元の設定で実行します。","開始","キャンセル"))return;
+            if(!EditorUtility.DisplayDialog("NN Avatar GPU","現在の姿勢を固定した一時メッシュで測定します。元マテリアルは変更しません。カメラとフレームレートは変更せず、基準描画の負荷差を確認してから本測定します。","開始","キャンセル"))return;
             try
             {
                 Need(root&&!EditorUtility.IsPersistent(root)&&root.scene.IsValid(),"select scene avatar");
@@ -105,8 +110,10 @@ namespace NekoNeko.NNToon
                 Need(SystemInfo.supportsGpuRecorder&&!PlayerSettings.graphicsJobs,"GPU recorder unsupported or Graphics Jobs enabled");
                 Need(SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat),"HDR render target unsupported");
                 failure=null;phase=0;slots=0;medians.Clear();spreads.Clear();referenceMedians.Clear();acceptedRates.Clear();
-                probing=true;diagnosticOnly=onlyDiagnostic;probeIndex=0;probeRates.Clear();probeOriginalRate=Application.targetFrameRate;
-                Debug.Log("NN AVATAR GPU REVISION / "+Revision+" / six fixed-attempt probes then optional 24 blocks / original environment / raw sample gates unchanged");
+                probing=true;diagnosticOnly=onlyDiagnostic;probeIndex=0;probeRates.Clear();probeReferenceMs.Clear();frameGpuMedians.Clear();frameGpuSpreads.Clear();lastFrameTimestamp=0;probeOriginalRate=Application.targetFrameRate;
+                frameTimingEnabled=FrameTimingManager.IsFeatureEnabled();
+                Debug.Log("NN AVATAR GPU FRAME TIMING / enabled="+frameTimingEnabled+" / whole frame diagnostic, not camera scope");
+                Debug.Log("NN AVATAR GPU REVISION / "+Revision+" / four workload calibration probes then optional 24 blocks / original environment / raw sample gates unchanged");
                 Application.logMessageReceived+=OnLog;
                 var all=root.GetComponentsInChildren<Renderer>(true);
                 var active=all.Where(r=>r.enabled&&r.gameObject.activeInHierarchy).ToArray();
@@ -203,17 +210,14 @@ namespace NekoNeko.NNToon
                 var referencePosition=cam.transform.position+cam.transform.forward*(radius*.4f+.1f)+
                     (cam.transform.right+cam.transform.up)*(s*.85f);
                 referenceMatrix=Matrix4x4.TRS(referencePosition,cam.transform.rotation,Vector3.one*(s*.10f));
-                marker=CustomSampler.Create("NN Avatar GPU Camera Interval 113",true);
-                referenceMarker=CustomSampler.Create("NN Avatar GPU Reference Draw 113",true);
+                marker=CustomSampler.Create("NN Avatar GPU Camera Interval 114",true);
+                referenceMarker=CustomSampler.Create("NN Avatar GPU Reference Draw 114",true);
                 referenceRecorder=referenceMarker.GetRecorder();Need(referenceRecorder.isValid,"reference GPU marker invalid");
                 recorder=marker.GetRecorder();Need(recorder.isValid,"GPU marker invalid");
                 // Native camera renders opaque, outline, additive and transparent passes between these events.
                 // Cross-buffer GPU scope is backend-dependent: sample count, empty controls and repeat gates
                 // must pass; never replace missing GPU time with CPU or wall clock time.
-                begin=new CommandBuffer{name="NN Avatar GPU Begin"};begin.BeginSample(marker);
-                begin.BeginSample(referenceMarker);
-                for(int i=0;i<ReferenceDraws;i++)begin.DrawMesh(referenceMesh,referenceMatrix,referenceMaterial,0,0);
-                begin.EndSample(referenceMarker);
+                begin=new CommandBuffer{name="NN Avatar GPU Begin"};BuildReference(ReferenceDraws);
                 end=new CommandBuffer{name="NN Avatar GPU End"};end.EndSample(marker);
                 cam.AddCommandBuffer(CameraEvent.BeforeForwardOpaque,begin);
                 cam.AddCommandBuffer(CameraEvent.AfterForwardAlpha,end);
@@ -271,9 +275,15 @@ namespace NekoNeko.NNToon
             suspendedCameras.Clear();
             if(pacingChanged){pacingChanged=false;Application.targetFrameRate=oldTargetRate;}
         }
+        void BuildReference(int draws)
+        {
+            begin.Clear();begin.BeginSample(marker);begin.BeginSample(referenceMarker);
+            for(int i=0;i<draws;i++)begin.DrawMesh(referenceMesh,referenceMatrix,referenceMaterial,0,0);
+            begin.EndSample(referenceMarker);
+        }
         void ResetReadings(double limit)
         {
-            samples.Clear();referenceSamples.Clear();frameIntervals.Clear();
+            samples.Clear();referenceSamples.Clear();frameIntervals.Clear();frameGpuSamples.Clear();
             previousFrameAt=EditorApplication.timeSinceStartup;
             frames=zeroNs=wrongCount=referenceInvalid=submitted=0;lastFrame=Time.frameCount;
             lastValid=previousFrameAt;deadline=lastValid+limit;
@@ -282,12 +292,8 @@ namespace NekoNeko.NNToon
         {
             recorder.enabled=false;referenceRecorder.enabled=false;
             RestoreEnvironment();
-            if(probeIndex==1)
-                foreach(var other in Camera.allCameras.Where(x=>x&&x!=cam&&x.cameraType==CameraType.Game&&x.enabled))
-                {suspendedCameras.Add(other);other.enabled=false;}
-            if(probeIndex==3)
-            {oldTargetRate=Application.targetFrameRate;pacingChanged=true;Application.targetFrameRate=60;}
-            MakeRT(512);SetMode(probeIndex==5?"A":"R");
+            BuildReference(probeIndex==0?WeakReferenceDraws:ReferenceDraws);
+            MakeRT(512);SetMode(probeIndex==3?"A":"R");
             probeCameraCount=ActiveGameCameras();probeEnvironmentChanges=0;
             ResetReadings(60);
             Debug.Log("NN AVATAR GPU PROBE START / "+ProbeNames[probeIndex]+" / active Game cameras="+probeCameraCount+
@@ -300,10 +306,10 @@ namespace NekoNeko.NNToon
             int attempts=Math.Max(0,frames-ProbeWarmup);
             double rate=100.0*samples.Count/Math.Max(1,attempts);
             bool environmentOK=probeEnvironmentChanges==0&&ActiveGameCameras()==probeCameraCount&&
-                Application.targetFrameRate==(probeIndex==3?60:probeOriginalRate);
-            bool applied=probeIndex==1?suspendedCameras.Count>0:probeIndex!=3||probeOriginalRate!=60;
+                Application.targetFrameRate==probeOriginalRate;
+            bool applied=true;
             bool ok=attempts==ProbeAttempts&&rate>=70&&environmentOK;
-            probeRates.Add(ok&&applied?rate:-1);
+            probeRates.Add(ok?rate:-1);probeReferenceMs.Add(referenceSamples.Count>0?Median(referenceSamples):0);
             Debug.Log("NN AVATAR GPU PROBE "+(!applied?"N/A":ok?"PASS":"HOLD")+" / "+ProbeNames[probeIndex]+
                 " / valid="+samples.Count+"/"+attempts+" / rate="+rate.ToString("F2")+"% / wrong count="+wrongCount+
                 " / zero ns="+zeroNs+" / reference invalid="+referenceInvalid+" / environment changes="+probeEnvironmentChanges+
@@ -313,12 +319,15 @@ namespace NekoNeko.NNToon
             RestoreEnvironment();
             if(++probeIndex<ProbeNames.Length){BeginProbe();return;}
             probing=false;
-            bool baselineOK=new[]{0,2,4,5}.All(i=>probeRates[i]>=70);
+            double weak=probeReferenceMs[0],strong=(probeReferenceMs[1]+probeReferenceMs[2])*.5;
+            double scaling=weak>0?strong/weak:0;
+            double repeat=Drift(probeReferenceMs[1],probeReferenceMs[2]);
+            bool baselineOK=probeRates.All(x=>x>=70)&&weak>0&&strong>=.02&&scaling>=2&&repeat<=20;
             Debug.Log("NN AVATAR GPU PROBE COMPLETE "+(baselineOK?"BASELINE READY":"BASELINE HOLD")+
-                " / baseline R1/R2/R3/A="+string.Join(",",new[]{0,2,4,5}.Select(i=>probeRates[i].ToString("F2")))+
-                " / camera only="+probeRates[1].ToString("F2")+" / 60fps only="+probeRates[3].ToString("F2")+
-                " / -1=failed or inapplicable / diagnostic availability only, no speed conclusion");
-            if(diagnosticOnly||!baselineOK){Stop("NN AVATAR GPU "+(baselineOK?"DIAGNOSTIC COMPLETE":"HOLD / baseline probe failed")+" / "+Revision);return;}
+                " / valid rates="+string.Join(",",probeRates.Select(x=>x.ToString("F2")))+
+                " / weak ms="+weak.ToString("F6")+" / strong ms="+strong.ToString("F6")+" / scaling="+scaling.ToString("F2")+
+                " / strong repeat drift="+repeat.ToString("F2")+"% / require strong >=.02ms, scaling >=2, repeat <=20%; no speed conclusion");
+            if(diagnosticOnly||!baselineOK){Stop("NN AVATAR GPU "+(baselineOK?"DIAGNOSTIC COMPLETE":"HOLD / calibration failed")+" / "+Revision);return;}
             phase=0;BeginPhase();
         }
         void BeginPhase()
@@ -351,8 +360,21 @@ namespace NekoNeko.NNToon
                 if(Time.frameCount!=lastFrame)
                 {
                     lastFrame=Time.frameCount;frames++;
-                    if(probing&&(ActiveGameCameras()!=probeCameraCount||Application.targetFrameRate!=(probeIndex==3?60:probeOriginalRate)))probeEnvironmentChanges++;
+                    if(probing&&(ActiveGameCameras()!=probeCameraCount||Application.targetFrameRate!=probeOriginalRate))probeEnvironmentChanges++;
                     if(frames>warm)frameIntervals.Add((now-previousFrameAt)*1000);
+                    if(frameTimingEnabled)
+                    {
+                        FrameTimingManager.CaptureFrameTimings();
+                        if(FrameTimingManager.GetLatestTimings(1,frameTiming)>0)
+                        {
+                            var f=frameTiming[0];
+                            if(f.frameStartTimestamp>lastFrameTimestamp)
+                            {
+                                lastFrameTimestamp=f.frameStartTimestamp;
+                                if(frames>warm&&f.gpuFrameTime>0&&!double.IsNaN(f.gpuFrameTime)&&!double.IsInfinity(f.gpuFrameTime))frameGpuSamples.Add(f.gpuFrameTime);
+                            }
+                        }
+                    }
                     previousFrameAt=now;
                     if(frames>warm)
                     {
@@ -386,12 +408,16 @@ namespace NekoNeko.NNToon
             var a=samples.OrderBy(x=>x).ToArray();double m=Median(a),spread=100*(a[57]-a[6])/Math.Max(.000001,m);
             medians.Add(m);spreads.Add(spread);referenceMedians.Add(Median(referenceSamples));
             double accepted=100.0*samples.Count/Math.Max(1,frames-Warmup);acceptedRates.Add(accepted);
+            var fg=frameGpuSamples.OrderBy(x=>x).ToArray();
+            double fm=fg.Length>=32?Median(fg):0,fs=fm>0?100*(fg[(fg.Length-1)*9/10]-fg[(fg.Length-1)/10])/fm:double.PositiveInfinity;
+            frameGpuMedians.Add(fm);frameGpuSpreads.Add(fs);
+            Debug.Log("NN AVATAR GPU FRAME BLOCK / "+Blocks[phase].Size+" / "+Blocks[phase].Label+" / unique valid frames="+fg.Length+" / median ms="+fm.ToString("F6")+" / spread="+fs.ToString("F2")+"% / whole frame, diagnostic only");
             Debug.Log("NN AVATAR GPU BLOCK / "+Blocks[phase].Size+" / "+Blocks[phase].Label+" / samples="+a.Length+
                 " / median ms="+m.ToString("F6")+" / p10="+a[6].ToString("F6")+" / p90="+a[57].ToString("F6")+" / spread="+spread.ToString("F2")+"% / valid rate="+accepted.ToString("F2")+"% / frames="+frames+" / zero ns="+zeroNs+
                 " / wrong count="+wrongCount+" / reference invalid="+referenceInvalid+" / reference median ms="+referenceMedians.Last().ToString("F6")+" / editor frame interval median ms="+Median(frameIntervals).ToString("F3"));
             if(spread>20&&Blocks[phase].Mode!="R")Debug.Log("NN AVATAR GPU VARIABILITY / "+Blocks[phase].Label+" / raw spread exceeds 20%; retained without filtering");
             if(++phase<Blocks.Length){BeginPhase();return;}
-            bool valid=true,improved=true;
+            bool valid=true,improved=true,corroborated=true;
             for(int i=0;i<2;i++)
             {
                 int o=i*12;
@@ -438,8 +464,20 @@ namespace NekoNeko.NNToon
                     "% / reference repeat="+refRepeat.ToString("F2")+"% / first order="+orderGains[0].ToString("F2")+"% / second order="+orderGains[1].ToString("F2")+
                     "% / order difference="+orderDifference.ToString("F2")+"pp / conservative noise gate="+noise.ToString("F2")+"% / improvement beyond gate="+gainClear);
                 Debug.Log("NN AVATAR GPU GATES / "+(i==0?512:1024)+" / "+(ok?"PASS":string.Join(", ",failed)));
+                var fgA=group.Where(x=>x.block.Mode=="A").Select(x=>frameGpuMedians[x.index]).ToArray();
+                var fgB=group.Where(x=>x.block.Mode=="B").Select(x=>frameGpuMedians[x.index]).ToArray();
+                bool frameAvailable=frameTimingEnabled&&frameGpuMedians.Skip(o+1).Take(10).All(x=>x>0);
+                double fgGain=frameAvailable?100*(fgA.Average()-fgB.Average())/fgA.Average():0;
+                double fgAA=frameAvailable?Drift(frameGpuMedians[o+1],frameGpuMedians[o+2]):double.PositiveInfinity;
+                double fgRepeat=frameAvailable?Math.Max(Drift(fgA.Min(),fgA.Max()),Drift(fgB.Min(),fgB.Max())):double.PositiveInfinity;
+                double fgSpread=frameGpuSpreads.Skip(o+1).Take(10).Max();
+                double fgNoise=Math.Max(2,Math.Max(fgAA,Math.Max(fgRepeat,fgSpread)));
+                bool frameOK=frameAvailable&&fgAA<=10&&fgRepeat<=10&&fgSpread<=20&&fgGain>fgNoise;
+                corroborated&=frameOK;
+                Debug.Log("NN AVATAR GPU FRAME CROSSCHECK / "+(i==0?512:1024)+" / "+(!frameAvailable?"UNAVAILABLE":frameOK?"DIRECTION SUPPORT":"INCONCLUSIVE")+
+                    " / whole-frame reduction="+fgGain.ToString("F2")+"% / AA="+fgAA.ToString("F2")+"% / repeat="+fgRepeat.ToString("F2")+"% / spread="+fgSpread.ToString("F2")+"% / includes unrelated rendering; not independent hardware validation");
             }
-            Stop("NN AVATAR GPU COMPLETE "+(!valid?"HOLD":improved?"MEASURED IMPROVEMENT":"MEASURED NO CLEAR IMPROVEMENT")+
+            Stop("NN AVATAR GPU COMPLETE "+(!valid?"HOLD":improved?(corroborated?"MEASURED IMPROVEMENT / whole-frame direction support":"HOLD / camera gain lacks whole-frame corroboration"):"MEASURED NO CLEAR IMPROVEMENT")+
                 " / candidates="+copies.Count+" / slots="+slots+" / static single-view forward interval; not VRChat FPS");
         }
         void Stop(string message)
