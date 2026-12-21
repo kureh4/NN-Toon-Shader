@@ -300,10 +300,7 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
             if (_NNPoiOutlineEnabled > 0.5 && _NNPoiRGBAEnabled > 0.5 && _NNPoiRGBAEmissionEnabled > 0.5)
             {
                 float4 nnOutlineEmissionMask = saturate(LIL_SAMPLE_2D(_NNPoiRGBAMask, sampler_MainTex, fd.uvMain));
-                fd.col.rgb += nnOutlineEmissionMask.r * _NNPoiRGBAREmissionColor.rgb * max(0.0, _NNPoiRGBAREmissionStrength);
-                fd.col.rgb += nnOutlineEmissionMask.g * _NNPoiRGBAGEmissionColor.rgb * max(0.0, _NNPoiRGBAGEmissionStrength);
-                fd.col.rgb += nnOutlineEmissionMask.b * _NNPoiRGBABEmissionColor.rgb * max(0.0, _NNPoiRGBABEmissionStrength);
-                fd.col.rgb += nnOutlineEmissionMask.a * _NNPoiRGBAAEmissionColor.rgb * max(0.0, _NNPoiRGBAAEmissionStrength);
+                NN_RGBA_ADD_EMISSION(fd.col.rgb, nnOutlineEmissionMask)
             }
         #endif
         // Premultiply
@@ -610,10 +607,7 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
                     if (_NNPoiRGBAEnabled > 0.5 && _NNPoiRGBAPBREnabled > 0.5)
                     {
                         float4 nnBlurMask = saturate(NN_RGBA_READ_MASK(fd.uvMain));
-                        fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBARSmoothness), saturate(nnBlurMask.r * _NNPoiRGBARSmoothnessWeight));
-                        fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBAGSmoothness), saturate(nnBlurMask.g * _NNPoiRGBAGSmoothnessWeight));
-                        fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBABSmoothness), saturate(nnBlurMask.b * _NNPoiRGBABSmoothnessWeight));
-                        fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBAASmoothness), saturate(nnBlurMask.a * _NNPoiRGBAASmoothnessWeight));
+                        NN_RGBA_APPLY_SMOOTHNESS(nnBlurMask)
                     }
                 #endif
                 fd.perceptualRoughness = fd.perceptualRoughness - fd.smoothness * fd.perceptualRoughness;
@@ -705,10 +699,7 @@ float4 frag(v2f input LIL_VFACE(facing)) : SV_Target
                 if (_NNPoiRGBAEnabled > 0.5 && _NNPoiRGBAEmissionEnabled > 0.5)
                 {
                     float4 nnEmissionMask = saturate(NN_RGBA_READ_MASK(fd.uvMain));
-                    fd.emissionColor += nnEmissionMask.r * _NNPoiRGBAREmissionColor.rgb * max(0.0, _NNPoiRGBAREmissionStrength);
-                    fd.emissionColor += nnEmissionMask.g * _NNPoiRGBAGEmissionColor.rgb * max(0.0, _NNPoiRGBAGEmissionStrength);
-                    fd.emissionColor += nnEmissionMask.b * _NNPoiRGBABEmissionColor.rgb * max(0.0, _NNPoiRGBABEmissionStrength);
-                    fd.emissionColor += nnEmissionMask.a * _NNPoiRGBAAEmissionColor.rgb * max(0.0, _NNPoiRGBAAEmissionStrength);
+                    NN_RGBA_ADD_EMISSION(fd.emissionColor, nnEmissionMask)
                 }
             #endif
 

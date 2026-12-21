@@ -369,6 +369,16 @@
     #if defined(NN_GLOBAL_MASK_COLOR_SUPPORTED) && !defined(LIL_OUTLINE)
         #include "NNGlobalMask.hlsl"
     #endif
+    #define NN_RGBA_APPLY_SMOOTHNESS(mask) \
+        fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBARSmoothness), saturate((mask).r * _NNPoiRGBARSmoothnessWeight)); \
+        fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBAGSmoothness), saturate((mask).g * _NNPoiRGBAGSmoothnessWeight)); \
+        fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBABSmoothness), saturate((mask).b * _NNPoiRGBABSmoothnessWeight)); \
+        fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBAASmoothness), saturate((mask).a * _NNPoiRGBAASmoothnessWeight));
+    #define NN_RGBA_ADD_EMISSION(dst, mask) \
+        (dst) += (mask).r * _NNPoiRGBAREmissionColor.rgb * max(0.0, _NNPoiRGBAREmissionStrength); \
+        (dst) += (mask).g * _NNPoiRGBAGEmissionColor.rgb * max(0.0, _NNPoiRGBAGEmissionStrength); \
+        (dst) += (mask).b * _NNPoiRGBABEmissionColor.rgb * max(0.0, _NNPoiRGBABEmissionStrength); \
+        (dst) += (mask).a * _NNPoiRGBAAEmissionColor.rgb * max(0.0, _NNPoiRGBAAEmissionStrength);
     #define NN_POI_MAIN_CHROMATIZE fd.col.rgb = NNPoiChromatizeMain(fd.col.rgb, _NNPoiChromatize);
     #if (defined(LIL_PASS_FORWARD_NORMAL_INCLUDED) || defined(LIL_PASS_FORWARD_FUR_INCLUDED) || defined(LIL_PASS_META_INCLUDED) || (defined(LIL_PASS_FORWARD_GEM_INCLUDED) && !defined(LIL_GEM_PRE))) && !defined(LIL_LITE) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER)
         #if defined(NN_OPT_NO_RGBA_ALBEDO)
@@ -1585,10 +1595,7 @@
                 #if !defined(LIL_LITE) && !defined(LIL_GEM) && !defined(LIL_FAKESHADOW) && !defined(LIL_BAKER) && !defined(NN_OPT_NO_RGBA_PBR)
                     if (nnPBRActive)
                     {
-                        fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBARSmoothness), saturate(nnPBRMask.r * _NNPoiRGBARSmoothnessWeight));
-                        fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBAGSmoothness), saturate(nnPBRMask.g * _NNPoiRGBAGSmoothnessWeight));
-                        fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBABSmoothness), saturate(nnPBRMask.b * _NNPoiRGBABSmoothnessWeight));
-                        fd.smoothness = lerp(fd.smoothness, saturate(_NNPoiRGBAASmoothness), saturate(nnPBRMask.a * _NNPoiRGBAASmoothnessWeight));
+                        NN_RGBA_APPLY_SMOOTHNESS(nnPBRMask)
                     }
                 #endif
                 GSAAForSmoothness(fd.smoothness, fd.N, _GSAAStrength);

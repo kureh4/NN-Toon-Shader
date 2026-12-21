@@ -51,6 +51,9 @@ float4 NNGlobalArraySample(float2 uv, int slot)
     return LIL_SAMPLE_2D_ARRAY(_NNGlobalMaskArray, sampler_MainTex, uv * st.xy + st.zw, slot);
 }
 #endif
+#define NN_GLOBAL_SAMPLE_SLOT0(uv) LIL_SAMPLE_2D(_NNGlobalMask0, sampler_MainTex, (uv) * _NNGlobalMask0_ST.xy + _NNGlobalMask0_ST.zw)
+#define NN_GLOBAL_SAMPLE_SLOT1(uv) LIL_SAMPLE_2D(_NNGlobalMask1, sampler_MainTex, (uv) * _NNGlobalMask1_ST.xy + _NNGlobalMask1_ST.zw)
+#define NN_GLOBAL_SAMPLE_SLOT2(uv) LIL_SAMPLE_2D(_NNGlobalMask2, sampler_MainTex, (uv) * _NNGlobalMask2_ST.xy + _NNGlobalMask2_ST.zw)
 // A fragment-local cache for two emission layers. No texture or uniform is added.
 // Both layers use identical UV0/ST and sampler; reuse the whole RGBA sample.
 struct NNGlobalEmissionCache
@@ -64,9 +67,9 @@ float4 NNGlobalEmissionSample(float2 uv, int slot)
         return NNGlobalArraySample(uv, slot);
     #else
         UNITY_BRANCH
-        if (slot == 0) return LIL_SAMPLE_2D(_NNGlobalMask0, sampler_MainTex, uv * _NNGlobalMask0_ST.xy + _NNGlobalMask0_ST.zw);
-        if (slot == 1) return LIL_SAMPLE_2D(_NNGlobalMask1, sampler_MainTex, uv * _NNGlobalMask1_ST.xy + _NNGlobalMask1_ST.zw);
-        return LIL_SAMPLE_2D(_NNGlobalMask2, sampler_MainTex, uv * _NNGlobalMask2_ST.xy + _NNGlobalMask2_ST.zw);
+        if (slot == 0) return NN_GLOBAL_SAMPLE_SLOT0(uv);
+        if (slot == 1) return NN_GLOBAL_SAMPLE_SLOT1(uv);
+        return NN_GLOBAL_SAMPLE_SLOT2(uv);
     #endif
 }
 float NNGlobalEmissionWeightCached(float localMask, float2 uv, float selector, float blend, inout NNGlobalEmissionCache cache)
@@ -133,11 +136,11 @@ void NNGlobalColorWeights(float2 uv, out float chroma, out float hue)
     #else
     float4 m0 = 1, m1 = 1, m2 = 1;
     UNITY_BRANCH
-    if (NNGlobalNeedsSlot(a,b,0)) m0 = LIL_SAMPLE_2D(_NNGlobalMask0, sampler_MainTex, uv * _NNGlobalMask0_ST.xy + _NNGlobalMask0_ST.zw);
+    if (NNGlobalNeedsSlot(a,b,0)) m0 = NN_GLOBAL_SAMPLE_SLOT0(uv);
     UNITY_BRANCH
-    if (NNGlobalNeedsSlot(a,b,1)) m1 = LIL_SAMPLE_2D(_NNGlobalMask1, sampler_MainTex, uv * _NNGlobalMask1_ST.xy + _NNGlobalMask1_ST.zw);
+    if (NNGlobalNeedsSlot(a,b,1)) m1 = NN_GLOBAL_SAMPLE_SLOT1(uv);
     UNITY_BRANCH
-    if (NNGlobalNeedsSlot(a,b,2)) m2 = LIL_SAMPLE_2D(_NNGlobalMask2, sampler_MainTex, uv * _NNGlobalMask2_ST.xy + _NNGlobalMask2_ST.zw);
+    if (NNGlobalNeedsSlot(a,b,2)) m2 = NN_GLOBAL_SAMPLE_SLOT2(uv);
     if (a != 0) chroma = NNGlobalBlend(_NNGlobalMaskChromaLocal, NNGlobalRead(a,m0,m1,m2), _NNGlobalMaskChromaBlend);
     if (b != 0) hue = NNGlobalBlend(_NNGlobalMaskHueLocal, NNGlobalRead(b,m0,m1,m2), _NNGlobalMaskHueBlend);
     #endif

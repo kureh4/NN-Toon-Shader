@@ -2,6 +2,9 @@
 using UnityEditor;
 using UnityEngine;
 using System;
+using System.Linq;
+using System.Text;
+using UnityEngine.Rendering;
 namespace NekoNeko.NNToon
 {
     internal sealed class NNDevelopmentValidationCenter : EditorWindow
@@ -61,11 +64,66 @@ namespace NekoNeko.NNToon
             }
             else
             {
+                Run("描画方式・DX11参照枠監査（alpha.119）",AuditVariants,edit);
                 Run("テクスチャ統合候補調査",NNScalarMaskAvatarAudit.Inventory,edit&&selected);
                 Run("未使用機能・重複参照調査",NNResourceOpportunityAudit.Audit,edit&&selected);
             }
             EditorGUILayout.EndScrollView();
             EditorGUILayout.HelpBox("適合性・テクスチャ調査は Hierarchy でアバターのルートを選択してください。",MessageType.None);
+        }
+        static void AuditVariants()
+        {
+            var log=new StringBuilder("NN VARIANT AUDIT / alpha.119 / read-only\n");
+            string[] features={"_NNPoiRGBAEnabled","_NNPoiRGBATextureEnabled","_NNPoiRGBANormalEnabled","_NNPoiRGBAPBREnabled","_NNPoiRGBAEmissionEnabled","_NNGlobalMaskEnabled","_NNEmission3rdEnabled","_NNEmission4thEnabled","_NNPathEnabled","_NNDepthRimEnabled","_NNBacklightInvert","_NNVisibilityEnabled","_NNFlipbookEnabled"};
+            var assets=AssetDatabase.FindAssets("t:Shader",new[]{"Packages/jp.nekoneko.nntoon/Shader"}).Select(AssetDatabase.GUIDToAssetPath)
+                .Where(p=>p.EndsWith(".shader",StringComparison.OrdinalIgnoreCase)&&System.IO.Path.GetFileName(p).StartsWith("lts")&&!System.IO.Path.GetFileName(p).StartsWith("ltspass"))
+                .Distinct().OrderBy(p=>p).ToArray();
+            int found=0,missing=0;
+            foreach(string path in assets)
+            {
+                var s=AssetDatabase.LoadAssetAtPath<Shader>(path);
+                if(!s){missing++;log.AppendLine("DECLARATION HOLD / "+path);continue;}
+                var props=Enumerable.Range(0,s.GetPropertyCount()).Select(s.GetPropertyName).ToArray();
+                log.AppendLine("DECLARATION / "+s.name+" / total="+props.Length+" / NN="+props.Count(p=>p.StartsWith("_NN"))+" / "+string.Join(" / ",features.Select(p=>p+"="+(props.Contains(p)?"Y":"-"))));
+                found++;
+            }
+            if(SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Direct3D11||GraphicsSettings.currentRenderPipeline!=null||EditorUserBuildSettings.activeBuildTarget!=BuildTarget.StandaloneWindows64)
+            {log.AppendLine("NN VARIANT AUDIT HOLD / DX11 Built-in Windows64 required / declarations="+found);Debug.Log(log.ToString());return;}
+            int tested=0,passed=0;
+            foreach(string mode in new[]{"opaque","cutout","transparent"})
+            {
+                string name="Hidden/NNToon_ltspass_"+mode;
+                foreach(string passName in (mode=="transparent"?new[]{"FORWARD_BACK","FORWARD","FORWARD_OUTLINE","FORWARD_ADD","FORWARD_ADD_OUTLINE"}:new[]{"FORWARD","FORWARD_OUTLINE","FORWARD_ADD","FORWARD_ADD_OUTLINE"}))
+                {
+                    tested++;
+                    try
+                    {
+                        var shader=Shader.Find(name);
+                        if(!shader||!shader.isSupported)throw new InvalidOperationException("unsupported shader");
+                        var sub=ShaderUtil.GetShaderData(shader).GetSubshader(0);
+                        bool matched=false;
+                        for(int i=0;i<sub.PassCount;i++)
+                        {
+                            var p=sub.GetPass(i);if(p.Name!=passName)continue;
+                            matched=true;
+                            var info=p.CompileVariant(UnityEditor.Rendering.ShaderType.Fragment,new[]{"DIRECTIONAL"},
+                                UnityEditor.Rendering.ShaderCompilerPlatform.D3D,BuildTarget.StandaloneWindows64,Graphics.activeTier);
+                            if(!info.Success||info.ShaderData==null||info.ShaderData.Length==0||info.TextureBindings==null)
+                                throw new InvalidOperationException("compile failed / "+string.Join(" | ",info.Messages==null?Array.Empty<string>():info.Messages.Select(m=>m.message)));
+                            int slots=info.TextureBindings.Select(t=>t.Index).Distinct().Count();
+                            bool ok=slots>0&&slots<=64;
+                            if(ok)passed++;
+                            log.AppendLine("DX11 "+(ok?"PASS":"HOLD")+" / "+mode+" / "+passName+" / DIRECTIONAL / fragment binding slots="+slots+" / headroom to project sentinel="+(64-slots)+" / bytecode="+info.ShaderData.Length);
+                            log.AppendLine("BINDINGS / "+string.Join(", ",info.TextureBindings.Select(t=>t.Name+"@"+t.Index)));
+                            break;
+                        }
+                        if(!matched)throw new InvalidOperationException("pass missing");
+                    }
+                    catch(Exception e){log.AppendLine("DX11 HOLD / "+mode+" / "+passName+" / "+e.Message);}
+                }
+            }
+            log.AppendLine("NN VARIANT AUDIT "+(found>0&&missing==0&&passed==tested?"PASS":"HOLD")+" / declarations="+found+" / missing="+missing+" / selected DX11 fragments="+passed+"/"+tested+" / not full keyword, vertex, shadow, meta or visual parity");
+            Debug.Log(log.ToString());
         }
         void OnSelectionChange(){Repaint();}
     }
