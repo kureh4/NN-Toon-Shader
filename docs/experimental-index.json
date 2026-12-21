@@ -8,12 +8,12 @@
   "packages": {
     "jp.nekoneko.nntoon": {
       "versions": {
-        "0.2.0-alpha.118": {
+        "0.2.0-alpha.119": {
           "name": "jp.nekoneko.nntoon",
           "displayName": "NN - Toon Shader (EXPERIMENTAL TEST)",
-          "version": "0.2.0-alpha.118",
+          "version": "0.2.0-alpha.119",
           "unity": "2022.3",
-          "description": "Isolated benchmark with 1/2/4 repeated native camera views, workload scaling controls and unfiltered timing diagnostics.",
+          "description": "Variant declaration and DX11 fragment binding audit; RGBA and Global Mask expression consolidation.",
           "author": {
             "name": "ねこねこ",
             "url": "https://github.com/kureh4"
@@ -21,9 +21,9 @@
           "license": "MIT",
           "vpmDependencies": {},
           "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
-          "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.118.zip",
+          "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.119.zip",
           "changelogUrl": "https://github.com/kureh4/NN-Toon-Shader/blob/dev/alpha96-scalar-mask-packing/docs/scalar-mask-packing-candidate.md",
-          "zipSHA256": "6d7e40939f0d0e8de51ba2c2b0441f39cc8f14566429463422b19d72f1c20024"
+          "zipSHA256": "d62092a3adb7b64bd124e9f5871ed0c53b81db167347efe51f707549fed0a4dd"
         }
       }
     }
