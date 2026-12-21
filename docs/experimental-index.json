@@ -8,12 +8,12 @@
   "packages": {
     "jp.nekoneko.nntoon": {
       "versions": {
-        "0.2.0-alpha.121": {
+        "0.2.0-alpha.122": {
           "name": "jp.nekoneko.nntoon",
           "displayName": "NN - Toon Shader (EXPERIMENTAL TEST)",
-          "version": "0.2.0-alpha.121",
+          "version": "0.2.0-alpha.122",
           "unity": "2022.3",
-          "description": "Imported RGBA dual-array mip byte and persistent copy validation; read-only avatar eligibility audit.",
+          "description": "Imported RGBA direct material snapshot and save diagnostics; Unity mip limit API update.",
           "author": {
             "name": "ねこねこ",
             "url": "https://github.com/kureh4"
@@ -21,9 +21,9 @@
           "license": "MIT",
           "vpmDependencies": {},
           "documentationUrl": "https://github.com/kureh4/NN-Toon-Shader",
-          "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.121.zip",
+          "url": "https://raw.githubusercontent.com/kureh4/NN-Toon-Shader/dev/alpha96-scalar-mask-packing/docs/packages/jp.nekoneko.nntoon-0.2.0-alpha.122.zip",
           "changelogUrl": "https://github.com/kureh4/NN-Toon-Shader/blob/dev/alpha96-scalar-mask-packing/docs/scalar-mask-packing-candidate.md",
-          "zipSHA256": "0eb4f219d13127914f12b755a21a3fbaf3aa415fd96ea930b3cd3f52935964e7"
+          "zipSHA256": "df721dac2086bd9a56a9a53623d47f4e9162ed3337299d1dbcc16d8e3c1292c8"
         }
       }
     }
