@@ -98,7 +98,7 @@ namespace NekoNeko.NNToon
             return new[]{c.r,c.g,c.b,c.a}.All(v=>!float.IsNaN(v)&&!float.IsInfinity(v));
         }
 
-        static Texture2D Capture(Material front,Material back,bool reverse)
+        internal static Texture2D Capture(Material front,Material back,bool reverse)
         {
             var scene=UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
             var previous=RenderTexture.active;

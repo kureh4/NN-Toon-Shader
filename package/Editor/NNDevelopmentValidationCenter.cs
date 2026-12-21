@@ -64,6 +64,7 @@ namespace NekoNeko.NNToon
             }
             else
             {
+                Run("RGBA配列化・参照枠と描画検証（alpha.120）",NNRGBADualCandidate.Run,edit);
                 Run("描画方式・DX11参照枠監査（alpha.119）",AuditVariants,edit);
                 Run("テクスチャ統合候補調査",NNScalarMaskAvatarAudit.Inventory,edit&&selected);
                 Run("未使用機能・重複参照調査",NNResourceOpportunityAudit.Audit,edit&&selected);
