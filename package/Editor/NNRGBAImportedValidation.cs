@@ -31,7 +31,7 @@ namespace NekoNeko.NNToon
                 if(t.width!=first.width||t.height!=first.height||t.format!=first.format||t.graphicsFormat!=first.graphicsFormat||t.mipmapCount!=first.mipmapCount)return "dimensions/format/color space/mips differ";
                 if(t.filterMode!=first.filterMode||t.wrapModeU!=first.wrapModeU||t.wrapModeV!=first.wrapModeV||t.anisoLevel!=first.anisoLevel||t.mipMapBias!=first.mipMapBias)return "sampling settings differ";
             }
-            if(QualitySettings.masterTextureLimit!=0)return "global mipmap limit must be zero";
+            if(QualitySettings.globalTextureMipmapLimit!=0)return "global mipmap limit must be zero";
             return null;
         }
         static bool Exact(Texture2DArray array,Texture2D[] layers)
@@ -114,6 +114,7 @@ namespace NekoNeko.NNToon
             if(!EditorUtility.DisplayDialog("NN RGBA imported","新規検証フォルダに画像・配列・コピーを作成します。元データは変更しません。","実行","キャンセル"))return;
             string name="NN_RGBA_ImportedValidation_"+Guid.NewGuid().ToString("N"),folder="Assets/"+name;
             int bytes=0,renders=0,negative=0;var errors=new List<string>();
+            Debug.Log("NN RGBA IMPORTED / alpha.122 / direct snapshot readback");
             Texture2D mask=null;
             Application.LogCallback cb=(m,t,l)=>{if(l==LogType.Error||l==LogType.Exception||l==LogType.Assert||m.IndexOf("incompatible keyword space",StringComparison.OrdinalIgnoreCase)>=0||m.IndexOf("texture parameters",StringComparison.OrdinalIgnoreCase)>=0)errors.Add(m);};
             Application.logMessageReceived+=cb;
@@ -194,7 +195,7 @@ namespace NekoNeko.NNToon
                 if(reasons.Count>0){held++;Debug.Log("NN RGBA AVATAR HOLD / "+m.name+" / "+string.Join(" | ",reasons.Distinct().Take(12)));}
                 else{eligible++;Debug.Log("NN RGBA AVATAR CANDIDATE / "+m.name+" / "+colors[0].format+" / "+normals[0].format+" / static data preflight only");}
             }
-            Debug.Log("NN RGBA AVATAR AUDIT / alpha.121 / materials="+mats.Length+" / clips="+clips.Length+" / candidates="+eligible+" / held="+held+" / outside="+unsupported+" / no originals edited, no actual avatar rendering or runtime/build-generated animation certification");
+            Debug.Log("NN RGBA AVATAR AUDIT / alpha.122 / materials="+mats.Length+" / clips="+clips.Length+" / candidates="+eligible+" / held="+held+" / outside="+unsupported+" / no originals edited, no actual avatar rendering or runtime/build-generated animation certification");
         }
     }
 }

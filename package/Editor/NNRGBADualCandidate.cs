@@ -67,6 +67,68 @@ namespace NekoNeko.NNToon
             }
             catch{Object.DestroyImmediate(b);throw;}
         }
+        // Capture immutable values directly from the object being saved.
+        // A second Material constructor is not a serialization oracle.
+        static Dictionary<string,object> Snapshot(Material m)
+        {
+            var d=new Dictionary<string,object>();
+            d["shader"]=m.shader;d["renderQueue"]=m.renderQueue;
+            d["RenderType"]=m.GetTag("RenderType",false);
+            d["instancing"]=m.enableInstancing;d["doubleSidedGI"]=m.doubleSidedGI;
+            d["GIFlags"]=m.globalIlluminationFlags;
+            d["keywords"]=string.Join("|",m.shaderKeywords.OrderBy(k=>k,StringComparer.Ordinal));
+            for(int i=0;i<m.passCount;i++)
+            {
+                string n=m.GetPassName(i);
+                d["passName/"+i]=n;
+                if(!string.IsNullOrEmpty(n))d["passEnabled/"+n]=m.GetShaderPassEnabled(n);
+            }
+            for(int i=0;i<m.shader.GetPropertyCount();i++)
+            {
+                string p=m.shader.GetPropertyName(i),k="property/"+p;
+                var type=m.shader.GetPropertyType(i);d[k+"/type"]=type;
+                switch(type)
+                {
+                    case ShaderPropertyType.Color:d[k]=m.GetColor(p);break;
+                    case ShaderPropertyType.Vector:d[k]=m.GetVector(p);break;
+                    case ShaderPropertyType.Int:d[k]=m.GetInteger(p);break;
+                    case ShaderPropertyType.Range:
+                    case ShaderPropertyType.Float:d[k]=m.GetFloat(p);break;
+                    case ShaderPropertyType.Texture:
+                        d[k]=m.GetTexture(p);d[k+"/scale"]=m.GetTextureScale(p);
+                        d[k+"/offset"]=m.GetTextureOffset(p);break;
+                    default:throw new InvalidOperationException("unknown property type "+p);
+                }
+            }
+            return d;
+        }
+        static bool EqualValue(object a,object b)
+        {
+            if(a is Object||b is Object)return (a as Object)==(b as Object);
+            return object.Equals(a,b);
+        }
+        static string Describe(object value)
+        {
+            if(value is Object o)return o?o.name+" ("+AssetDatabase.GetAssetPath(o)+", instance="+o.GetInstanceID()+")":"null/destroyed";
+            if(value is float f)return f.ToString("R",System.Globalization.CultureInfo.InvariantCulture);
+            if(value is Vector2 v)return "("+v.x.ToString("R")+", "+v.y.ToString("R")+")";
+            if(value is Vector4 v4)return "("+v4.x.ToString("R")+", "+v4.y.ToString("R")+", "+v4.z.ToString("R")+", "+v4.w.ToString("R")+")";
+            if(value is Color c)return "("+c.r.ToString("R")+", "+c.g.ToString("R")+", "+c.b.ToString("R")+", "+c.a.ToString("R")+")";
+            return value==null?"null":value.ToString();
+        }
+        static bool CompareSnapshot(Dictionary<string,object> before,Dictionary<string,object> after,string label)
+        {
+            int mismatches=0;
+            foreach(string key in before.Keys.Union(after.Keys).OrderBy(k=>k,StringComparer.Ordinal))
+            {
+                bool hasA=before.TryGetValue(key,out object a),hasB=after.TryGetValue(key,out object b);
+                if(hasA&&hasB&&EqualValue(a,b))continue;
+                mismatches++;
+                Debug.Log("NN RGBA SAVE DIFF / "+label+" / "+key+" / before="+(hasA?Describe(a):"<missing>")+" / after="+(hasB?Describe(b):"<missing>"));
+            }
+            Debug.Log("NN RGBA SAVE SNAPSHOT "+(mismatches==0?"PASS":"HOLD")+" / "+label+" / compared="+before.Count+" / differences="+mismatches);
+            return mismatches==0;
+        }
         internal static bool Render(int mode,Texture2D[] colors,Texture2D[] normals,Texture2D mask,Texture2DArray ca,Texture2DArray na,string savePath=null,string label="synthetic")
         {
             Material a=null,b=null;
@@ -92,20 +154,35 @@ namespace NekoNeko.NNToon
                     a.SetFloat(p+"Blend",0);a.SetFloat(p+"TextureWeight",1);a.SetFloat(p+"NormalStrength",.75f);
                 }
                 b=Copy(a,target,ca,na);
+                bool saveOK=true;
                 if(!string.IsNullOrEmpty(savePath))
                 {
-                    var expected=new Material(b);
-                    try
+                    string id=label+" / "+Sources[mode];
+                    // Record render and property state before any serialization; report clone differences separately.
+                    var before=Snapshot(b);
+                    var clone=new Material(b);
+                    try{CompareSnapshot(before,Snapshot(clone),id+" / clone diagnostic only");}
+                    finally{Object.DestroyImmediate(clone);}
+                    var preSave=Grab(b);
+                    AssetDatabase.CreateAsset(b,savePath);
+                    AssetDatabase.SaveAssetIfDirty(b);
+                    AssetDatabase.ImportAsset(savePath,ImportAssetOptions.ForceSynchronousImport|ImportAssetOptions.ForceUpdate);
+                    b=AssetDatabase.LoadAssetAtPath<Material>(savePath);
+                    if(!b)throw new InvalidOperationException("saved material missing");
+                    saveOK=CompareSnapshot(before,Snapshot(b),id+" / reimport");
+                    bool refs=b.GetTexture(AA)==ca&&b.GetTexture(NA)==na;
+                    if(!refs)throw new InvalidOperationException("saved array reference mismatch");
+                    var postSave=Grab(b);
+                    float saveMax=0;int saveInvalid=0;
+                    for(int i=0;i<preSave.Length;i++)
                     {
-                        AssetDatabase.CreateAsset(b,savePath);
-                        AssetDatabase.SaveAssetIfDirty(b);
-                        AssetDatabase.ImportAsset(savePath,ImportAssetOptions.ForceSynchronousImport|ImportAssetOptions.ForceUpdate);
-                        b=AssetDatabase.LoadAssetAtPath<Material>(savePath);
-                        if(!b||!NNOptimizerAuditWindow.SameMaterialValues(expected,b)||b.GetTexture(AA)!=ca||b.GetTexture(NA)!=na)
-                            throw new InvalidOperationException("saved copy readback mismatch");
-                        Debug.Log("NN RGBA IMPORTED COPY PASS / "+label+" / "+savePath);
+                        if(!Valid(preSave[i])||!Valid(postSave[i])){saveInvalid++;continue;}
+                        saveMax=Mathf.Max(saveMax,Diff(preSave[i],postSave[i]));
                     }
-                    finally{Object.DestroyImmediate(expected);}
+                    bool imageOK=saveMax<=.001f&&saveInvalid==0;
+                    saveOK=saveOK&&imageOK;
+                    Debug.Log("NN RGBA IMPORTED COPY "+(saveOK?"PASS":"HOLD")+" / "+id+" / "+savePath+" / save max="+saveMax.ToString("F6")+" / invalid="+saveInvalid);
+                    // A failed save gate must not prevent independent render diagnostics, but cannot pass overall.
                 }
                 var x=Grab(a);var y=Grab(b);var r=Grab(b);
                 Toggle(a,"_NNPoiRGBATextureEnabled",0);var offA=Grab(a);Toggle(a,"_NNPoiRGBATextureEnabled",1);
@@ -122,7 +199,7 @@ namespace NekoNeko.NNToon
                 }
                 bool ok=max<=.001f&&repeat<=.001f&&invalid==0&&error==0&&visible>500&&effectA>100&&effectN>100;
                 Debug.Log("NN RGBA DUAL RENDER "+(ok?"PASS":"HOLD")+" / "+label+" / "+Sources[mode]+" / max="+max.ToString("F6")+" / repeat="+repeat.ToString("F6")+" / visible="+visible+" / invalid="+invalid+" / error colors="+error+" / albedo effect="+effectA+" / normal effect="+effectN);
-                return ok;
+                return ok&&saveOK;
             }
             finally{if(a)Object.DestroyImmediate(a);if(b&&!EditorUtility.IsPersistent(b))Object.DestroyImmediate(b);}
         }
