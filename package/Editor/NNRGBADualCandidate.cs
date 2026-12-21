@@ -13,8 +13,8 @@ namespace NekoNeko.NNToon
     internal static class NNRGBADualCandidate
     {
         static readonly string[] Modes={"opaque","cutout","transparent"};
-        static readonly string[] Sources={"NN/NNToon Shader","Hidden/NNToonCutout","Hidden/NNToonTransparent","Hidden/NNToonTwoPassTransparentOutline"};
-        static readonly string[] Targets={"Hidden/NNToonRGBADualOpaqueCandidate","Hidden/NNToonRGBADualCutoutCandidate","Hidden/NNToonRGBADualTransparentCandidate","Hidden/NNToonRGBADualTwoPassOutlineCandidate"};
+        internal static readonly string[] Sources={"NN/NNToon Shader","Hidden/NNToonCutout","Hidden/NNToonTransparent","Hidden/NNToonTwoPassTransparentOutline"};
+        internal static readonly string[] Targets={"Hidden/NNToonRGBADualOpaqueCandidate","Hidden/NNToonRGBADualCutoutCandidate","Hidden/NNToonRGBADualTransparentCandidate","Hidden/NNToonRGBADualTwoPassOutlineCandidate"};
         static readonly string[] Albedo="RGBA".Select(c=>"_NNPoiRGBA"+c+"AlbedoTex").ToArray();
         static readonly string[] Normal="RGBA".Select(c=>"_NNPoiRGBA"+c+"NormalMap").ToArray();
         const string AA="_NNPoiRGBAAlbedoArray",NA="_NNPoiRGBANormalArray";
@@ -56,7 +56,7 @@ namespace NekoNeko.NNToon
             try{return t.GetPixels();}finally{Object.DestroyImmediate(t);}
         }
         static void Toggle(Material m,string p,int v){if(m.HasProperty(p))NNScalarMaskPackingCandidate.SetToggle(m,p,v);}
-        static Material Copy(Material a,Shader shader,Texture2DArray ca,Texture2DArray na)
+        internal static Material Copy(Material a,Shader shader,Texture2DArray ca,Texture2DArray na)
         {
             var b=NNGlobalMaskArrayBuilder.CopyTyped(a,shader);
             try
@@ -67,7 +67,7 @@ namespace NekoNeko.NNToon
             }
             catch{Object.DestroyImmediate(b);throw;}
         }
-        static bool Render(int mode,Texture2D[] colors,Texture2D[] normals,Texture2D mask,Texture2DArray ca,Texture2DArray na)
+        internal static bool Render(int mode,Texture2D[] colors,Texture2D[] normals,Texture2D mask,Texture2DArray ca,Texture2DArray na,string savePath=null,string label="synthetic")
         {
             Material a=null,b=null;
             try
@@ -92,6 +92,21 @@ namespace NekoNeko.NNToon
                     a.SetFloat(p+"Blend",0);a.SetFloat(p+"TextureWeight",1);a.SetFloat(p+"NormalStrength",.75f);
                 }
                 b=Copy(a,target,ca,na);
+                if(!string.IsNullOrEmpty(savePath))
+                {
+                    var expected=new Material(b);
+                    try
+                    {
+                        AssetDatabase.CreateAsset(b,savePath);
+                        AssetDatabase.SaveAssetIfDirty(b);
+                        AssetDatabase.ImportAsset(savePath,ImportAssetOptions.ForceSynchronousImport|ImportAssetOptions.ForceUpdate);
+                        b=AssetDatabase.LoadAssetAtPath<Material>(savePath);
+                        if(!b||!NNOptimizerAuditWindow.SameMaterialValues(expected,b)||b.GetTexture(AA)!=ca||b.GetTexture(NA)!=na)
+                            throw new InvalidOperationException("saved copy readback mismatch");
+                        Debug.Log("NN RGBA IMPORTED COPY PASS / "+label+" / "+savePath);
+                    }
+                    finally{Object.DestroyImmediate(expected);}
+                }
                 var x=Grab(a);var y=Grab(b);var r=Grab(b);
                 Toggle(a,"_NNPoiRGBATextureEnabled",0);var offA=Grab(a);Toggle(a,"_NNPoiRGBATextureEnabled",1);
                 Toggle(a,"_NNPoiRGBANormalEnabled",0);var offN=Grab(a);Toggle(a,"_NNPoiRGBANormalEnabled",1);
@@ -106,10 +121,10 @@ namespace NekoNeko.NNToon
                     if(Diff(x[i],offN[i])>.005f)effectN++;
                 }
                 bool ok=max<=.001f&&repeat<=.001f&&invalid==0&&error==0&&visible>500&&effectA>100&&effectN>100;
-                Debug.Log("NN RGBA DUAL RENDER "+(ok?"PASS":"HOLD")+" / "+Sources[mode]+" / max="+max.ToString("F6")+" / repeat="+repeat.ToString("F6")+" / visible="+visible+" / invalid="+invalid+" / error colors="+error+" / albedo effect="+effectA+" / normal effect="+effectN);
+                Debug.Log("NN RGBA DUAL RENDER "+(ok?"PASS":"HOLD")+" / "+label+" / "+Sources[mode]+" / max="+max.ToString("F6")+" / repeat="+repeat.ToString("F6")+" / visible="+visible+" / invalid="+invalid+" / error colors="+error+" / albedo effect="+effectA+" / normal effect="+effectN);
                 return ok;
             }
-            finally{if(a)Object.DestroyImmediate(a);if(b)Object.DestroyImmediate(b);}
+            finally{if(a)Object.DestroyImmediate(a);if(b&&!EditorUtility.IsPersistent(b))Object.DestroyImmediate(b);}
         }
         internal static void Run()
         {
